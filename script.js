@@ -997,6 +997,7 @@
     if (!panel || !grid) return;
 
     const search = panel.querySelector("#shop-search");
+    const clearSearch = panel.querySelector(".shop-search-clear");
     const sort = panel.querySelector("#shop-sort");
     const status = panel.querySelector("#filter-status");
     const clear = panel.querySelector("#clear-filters");
@@ -1009,7 +1010,6 @@
 
     const cards = [...grid.querySelectorAll("[data-product]")].map((card, index) => {
       const product = productsById.get(card.dataset.productId);
-      const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
       return {
         card,
         index,
@@ -1026,10 +1026,7 @@
         facets: {
           type: [product.type],
           profile: product.profile ? [product.profile] : [],
-          aesthetic: [...new Set([
-            ...(product.aesthetics || []),
-            ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
-          ])],
+          aesthetic: productAestheticList(product),
           component: productComponentList(product),
         },
       };
@@ -1127,6 +1124,7 @@
         if (!entry.card.hidden) visibleCount += 1;
       }
 
+      clearSearch.hidden = search.value === "";
       clear.hidden = activeGroups.length === 0 && terms.length === 0;
       empty.hidden = visibleCount !== 0;
       const noun = cards.length === 1 ? "piece" : "pieces";
@@ -1188,6 +1186,11 @@
     search.addEventListener("input", () => {
       updateShopUrl();
       updateProducts();
+    });
+    clearSearch.addEventListener("click", () => {
+      search.value = "";
+      search.focus();
+      search.dispatchEvent(new Event("input", { bubbles: true }));
     });
     sort.addEventListener("change", () => {
       sortProducts();
@@ -1302,39 +1305,57 @@
     return catalog.productProfiles?.[product.profile]?.label || "";
   }
 
+  function productAestheticList(product) {
+    const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
+    return [...new Set([
+      ...(product.aesthetics || []),
+      ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
+    ])];
+  }
+
   function renderProductSpecs(product, context = "card") {
-    const detailPage = context === "detail";
-    const shopCard = context === "shop";
     const measurements = product.specifications || {};
-    const advertisedLength = measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : "";
-    const dimensions = [
-      measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm wide` : "",
-      measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
-    ].filter(Boolean).join(" × ");
-    const displayedDimensions = measurements.approximateDimensions && dimensions ? `Approximately ${dimensions}` : dimensions;
-    const physicalComponents = (product.components || [])
-      .filter((component) => component !== "lore")
-      .map((component) => SHOP_COMPONENTS[component] || component);
-    const material = shopCard ? [product.material, ...physicalComponents].filter(Boolean).join(" · ") : product.material;
-    const specs = [
-      [shopCard ? "Components" : "Material", material],
-      ...(detailPage ? [
+    const width = measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm` : "";
+    const approximate = (value) => measurements.approximateDimensions && value ? `Approximately ${value}` : value;
+    let specs;
+
+    if (context === "shop") {
+      const aesthetics = productAestheticList(product)
+        .map((id) => catalog.productAesthetics?.[id]?.label || id)
+        .join(" · ");
+      const physicalComponents = (product.components || [])
+        .filter((component) => component !== "lore")
+        .map((component) => SHOP_COMPONENTS[component] || component);
+      specs = [
+        ["Profile", productProfileLabel(product)],
+        ["Aesthetic", aesthetics],
+        ["Components", [product.material, ...physicalComponents].filter(Boolean).join(" · ")],
+      ];
+    } else if (context === "detail") {
+      specs = [
         ["Weave", product.weave],
         ["Profile", productProfileLabel(product)],
-        ["Weight", measurements.weightGrams ? `${measurements.weightGrams} g` : ""],
-        ["Construction", measurements.construction],
-        ["Care", measurements.care],
-      ] : []),
-      ...(shopCard ? [] : [["Clasp", product.clasp]]),
-      ["Finished length", advertisedLength],
-      ["Dimensions", displayedDimensions || product.dimensions],
-    ].filter(([, value]) => String(value || "").trim());
+        ["Width", approximate(width)],
+      ];
+    } else {
+      const dimensions = [
+        width ? `${width} wide` : "",
+        measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
+      ].filter(Boolean).join(" × ");
+      specs = [
+        ["Material", product.material],
+        ["Clasp", product.clasp],
+        ["Finished length", measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : ""],
+        ["Dimensions", approximate(dimensions) || product.dimensions],
+      ];
+    }
 
-    if (!specs.length) return "";
+    const visibleSpecs = specs.filter(([, value]) => String(value || "").trim());
+    if (!visibleSpecs.length) return "";
 
     return `
-      <dl class="product-specs${detailPage ? " product-specs--page" : ""}">
-        ${specs
+      <dl class="product-specs${context === "detail" ? " product-specs--page" : ""}">
+        ${visibleSpecs
           .map(([term, value]) => `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(value)}</dd></div>`)
           .join("")}
       </dl>
@@ -1546,7 +1567,7 @@
                   <input type="radio" name="clasp" value="${escapeHtml(option.id)}" ${index === 0 ? "checked" : ""} />
                   <span class="clasp-option__image">${image}</span>
                   <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
-                  <span class="clasp-option__meta">${escapeHtml(option.provisional ? "Provisional option" : option.dimensions || "Measurement to be added")}</span>
+                  ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
                   <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
                 </label>
               `;

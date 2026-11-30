@@ -634,16 +634,38 @@ nav a[aria-current="page"]::after {
   text-transform: uppercase;
 }
 
-.shop-filter-search input {
+.shop-search-field {
+  position: relative;
+  display: grid;
+  max-width: 26rem;
+}
+
+.shop-search-field input {
   box-sizing: border-box;
   width: 100%;
-  max-width: 26rem;
   min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 2.75rem 0.5rem 0.75rem;
   border: 1px solid var(--line-strong);
   background: #090b0a;
   color: var(--bone);
   font: inherit;
+}
+
+.shop-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.shop-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blood-bright);
+  font: 700 1.35rem / 1 var(--sans);
+  cursor: pointer;
 }
 
 [data-shop-filters] .shop-sort {
