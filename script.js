@@ -428,9 +428,7 @@
     const collectionTag = collection
       ? `<a class="product-collection-link" href="${escapeHtml(collection.url)}">${escapeHtml(collection.name)}</a>`
       : "";
-    const orderable = productCanBePurchased(product);
     const price = productPrice(product);
-    const madeToOrder = orderable && /made to order/i.test(product.status || "");
 
     return `
       <article
@@ -442,8 +440,6 @@
         data-collection="${escapeHtml(product.collection || "")}"
         data-components="${escapeHtml(components.join(" "))}"
         data-price-value="${price === null ? "" : escapeHtml(String(price))}"
-        data-orderable="${orderable ? "true" : "false"}"
-        data-made-to-order="${madeToOrder ? "true" : "false"}"
       >
         ${productMedia(product)}
         <div class="product-details">
@@ -1021,18 +1017,16 @@
             ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
           ])],
           component: productComponentList(product),
-          availability: card.dataset.orderable === "true" ? ["made-to-order"] : [],
         },
       };
     });
 
-    // Preserve old component and availability URLs even if their pieces are currently archived.
+    // Preserve old component URLs even if their pieces are currently archived.
     const groupLabels = {
       type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
       profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
       aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
       component: { ...SHOP_COMPONENTS, fossil: "Fossil" },
-      availability: { "made-to-order": "Available to order" },
     };
 
     const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
@@ -1077,6 +1071,7 @@
 
     function updateShopUrl() {
       const params = new URLSearchParams(location.search);
+      params.delete("availability");
       for (const group of groups) {
         const values = group.values.filter((value) => group.selected.has(value));
         values.length ? params.set(group.name, values.join(",")) : params.delete(group.name);
@@ -1130,7 +1125,6 @@
       const params = new URLSearchParams(location.search);
       for (const group of groups) {
         const values = params.getAll(group.name).flatMap((value) => value.split(",").map((part) => part.trim()));
-        if (group.name === "availability" && params.get("sort") === "made-to-order") values.push("made-to-order");
         group.selected = new Set(values.filter((value) => group.values.includes(value)));
         renderFilterOptions(group);
       }
@@ -1139,6 +1133,7 @@
       sort.value = [...sort.options].some((option) => option.value === requestedSort && !option.hidden)
         ? requestedSort
         : "default";
+      if (params.has("availability") || requestedSort === "made-to-order") updateShopUrl();
       sortProducts();
       updateProducts();
     }
@@ -1303,8 +1298,6 @@
       measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
     ].filter(Boolean).join(" × ");
     const displayedDimensions = measurements.approximateDimensions && dimensions ? `Approximately ${dimensions}` : dimensions;
-    const status = product.status === "Price to be confirmed" && product.placeholderPrice &&
-      catalog.previewCheckout !== true ? "" : product.status;
     const physicalComponents = (product.components || [])
       .filter((component) => component !== "lore")
       .map((component) => SHOP_COMPONENTS[component] || component);
@@ -1321,7 +1314,6 @@
       ...(shopCard ? [] : [["Clasp", product.clasp]]),
       ["Finished length", advertisedLength],
       ["Dimensions", displayedDimensions || product.dimensions],
-      ["Status", status],
     ].filter(([, value]) => String(value || "").trim());
 
     if (!specs.length) return "";
@@ -2044,7 +2036,7 @@
             ${(config.buyingGuide || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
           </ul>
         </details>
-        <div class="filter-panel" aria-label="${escapeHtml(config.title)} filters">
+        <div class="filter-panel" aria-label="${escapeHtml(config.title)} sorting">
           <fieldset class="filter-group filter-group--sort">
             <legend>Sort by</legend>
             <div class="filter-options filter-options--sort">
@@ -2052,32 +2044,25 @@
                 <option value="default">Default</option>
                 <option value="price-ascending">Price: Low-to-high</option>
                 <option value="price-descending">Price: High-to-low</option>
-                <option value="made-to-order">Available (Made to order)</option>
               </select>
             </div>
           </fieldset>
           <div class="filter-summary">
-            <p data-type-filter-status aria-live="polite">Showing ${typeProducts.length} pieces.</p>
+            <p>Showing ${typeProducts.length} pieces.</p>
           </div>
         </div>
         <div class="product-grid" data-product-grid data-type="${escapeHtml(type)}" data-type-grid></div>
-        <div class="empty-state" data-type-empty hidden>
-          <p class="eyebrow">Nothing here yet</p>
-          <h3>This path is still growing.</h3>
-        </div>
       </section>
     `;
 
     renderProductGrids();
     initialiseProductGalleries();
-    initialiseTypePageFilters(root);
+    initialiseTypePageSorting(root);
   }
 
-  function initialiseTypePageFilters(root = document) {
+  function initialiseTypePageSorting(root) {
     const grid = root.querySelector("[data-type-grid]");
     const sortSelect = root.querySelector("[data-type-sort]");
-    const status = root.querySelector("[data-type-filter-status]");
-    const empty = root.querySelector("[data-type-empty]");
     if (!grid || !sortSelect) return;
 
     const cards = [...grid.querySelectorAll("[data-product]")];
@@ -2110,17 +2095,10 @@
         return defaultOrder.get(a) - defaultOrder.get(b);
       });
 
-      let visible = 0;
-      sorted.forEach((card) => {
-        const show = sortSelect.value !== "made-to-order" || card.dataset.orderable === "true";
-        card.hidden = !show;
-        if (show) visible += 1;
-      });
       grid.append(...sorted);
-      if (status) status.textContent = `Showing ${visible} of ${cards.length} pieces.`;
-      if (empty) empty.hidden = visible !== 0;
 
       const next = new URLSearchParams(location.search);
+      next.delete("availability");
       sortSelect.value === "default" ? next.delete("sort") : next.set("sort", sortSelect.value);
       history.replaceState(null, "", `${location.pathname}${next.toString() ? `?${next}` : ""}${location.hash}`);
     }
