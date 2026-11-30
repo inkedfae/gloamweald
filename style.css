@@ -973,19 +973,21 @@ nav a[aria-current="page"]::after {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .product-photo:has(> .shop-photo-hover) {
-    position: relative;
+  .product-gallery--shop-hover .product-photo {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .product-gallery--shop-hover .product-photo > img {
+    grid-area: 1 / 1;
+    transform: none;
   }
 
   .product-photo > img.shop-photo-hover {
-    position: absolute;
-    inset: 0;
     display: block;
     background: #050605;
     opacity: 0;
     pointer-events: none;
-    transform: none;
-    transition: opacity 100ms ease-out;
+    transition: opacity 125ms ease-out;
   }
 
   [data-shop-photo-at-start] .product-photo:hover > .shop-photo-hover {

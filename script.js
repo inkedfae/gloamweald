@@ -388,7 +388,7 @@
       return `
         <div class="product-visual product-visual--photo">
           <div
-            class="product-gallery"
+            class="product-gallery${hoverPhoto ? " product-gallery--shop-hover" : ""}"
             tabindex="0"
             data-product-gallery
             ${hoverPhoto ? "data-shop-photo-at-start" : ""}
@@ -498,7 +498,7 @@
     const atStart = gallery.scrollLeft <= 2;
     previous.disabled = atStart;
     next.disabled = gallery.scrollLeft >= maximum - 2;
-    if (gallery.querySelector(".shop-photo-hover")) {
+    if (gallery.classList.contains("product-gallery--shop-hover")) {
       gallery.toggleAttribute("data-shop-photo-at-start", atStart);
     }
   }
