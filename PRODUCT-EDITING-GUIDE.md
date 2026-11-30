@@ -58,20 +58,22 @@ measurements are confirmed. Other lengths go through the custom order enquiry.
 
 Global clasp information is stored once in `CLASP_OPTIONS`.
 
-Each product then lists which clasp IDs are compatible:
+For a launch product, add `alternativeClasps` to its catalogue entry:
 
 ```js
-includedOptionId: "lobster",
-allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
+alternativeClasps: {
+  "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 },
+},
 ```
 
-The `includedOptionId` is the clasp supplied at no extra cost for that specific product. The included clasp must also appear in `allowedOptionIds`.
+The carabiner is selected by default. Each listed alternative adds its own
+`priceDelta` and disables extenders. A product with a single compatible clasp
+assigns it automatically. Wallet chains use their fixed carabiner hardware.
 
-Set these fields under the product’s `customisation.clasp` and include `enabled: true`. An entry with one compatible clasp assigns it automatically. Add a second compatible ID to show the clasp selection. Only add hardware suitable for the design.
-Use `optionOverrides` under the product's clasp configuration when one piece
-needs its own option price or images. The pendant configuration supports the
-same overrides. Check both the default and pendant-free gallery before selling
-a wallet chain.
+For other custom clasp configurations, use `customisation.clasp` with
+`enabled: true`, an `includedOptionId` included in `allowedOptionIds`, and
+optional `optionOverrides` for product-specific pricing, images or extender
+compatibility.
 
 ## Change extender options
 

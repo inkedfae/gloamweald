@@ -396,6 +396,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A slender Half Persian chainmail bracelet with a tightly interlocking, directional structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered alongside other jewellery.",
     archivedSourceId: "half-persian-bracelet-light-build",
+    alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
     specifications: {
       finishedWidthMm: 6,
       finishedThicknessMm: 3,
@@ -438,7 +439,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Heavy-gauge steel woven into a broad, deeply textured Half Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
     archivedSourceId: "half-persian-bracelet-heavy-build",
-    provisionalClaspId: "bayonet",
+    alternativeClasps: { bayonet: { priceDelta: 4 } },
     specifications: {
       finishedWidthMm: 11,
       finishedThicknessMm: 6,
@@ -460,6 +461,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A fine Half Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear or layering with heavier chains and pendants.",
     archivedSourceId: "half-persian-necklace-light-build",
+    alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 3,
@@ -482,7 +484,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
       "A textured steel necklace built from interlocking Half Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone.",
     archivedSourceId: "small-half-persian-necklace",
     images: [],
-    provisionalClaspId: "ring-clasp",
     specifications: {
       finishedWidthMm: 6,
       finishedThicknessMm: 3.5,
@@ -502,6 +503,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "Heavy-gauge steel rings interlock into a continuous Half Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
+    alternativeClasps: { bayonet: { priceDelta: 4 } },
   },
   {
     id: "half-persian-wallet-chain",
@@ -538,7 +540,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial physical presence.",
-    provisionalClaspId: "bayonet",
   },
   {
     id: "full-flat-persian-wallet-chain",
@@ -570,7 +571,10 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
     archivedSourceId: "jpl-bracelet-light-build",
-    provisionalClaspId: "toggle",
+    alternativeClasps: {
+      toggle: { name: "Toggle (Straight bar)", priceDelta: 1 },
+      "ring-clasp": { dimensions: "12 mm", priceDelta: 3 },
+    },
     specifications: {
       finishedWidthMm: 4,
       finishedThicknessMm: 4,
@@ -672,7 +676,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "folkloric"],
     description:
       "Repeating units of interlocking steel rings form an intricate, geometric chain. The open spaces and layered circular forms of Celtic Visions give this bracelet an ornamental character reminiscent of old metalwork.",
-    provisionalClaspId: "toggle",
+    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1 } },
   },
   {
     id: "barbed-celtic-visions-bracelet",
@@ -688,7 +692,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn — hard.",
     archivedSourceId: "barbed-wire-bracelet-heavy-build",
-    provisionalClaspId: "toggle",
+    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1 } },
     specifications: {
       finishedWidthMm: 20,
       finishedThicknessMm: 9,
@@ -739,6 +743,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "dark-romantic"],
     description:
       "Intricate Persian chainmail woven on a miniature scale. Tiny interlocking steel rings form a finely articulated, ridged structure reminiscent of overlapping scales, bringing the complexity of heavier maille into a delicate silhouette.",
+    alternativeClasps: { toggle: { name: "Toggle (Straight bar)", priceDelta: 1 } },
     specifications: {
       referenceRing: { internalDiameterMm: 3.6, wireDiameterMm: 0.7 },
     },
@@ -2376,24 +2381,21 @@ const PROVISIONAL_LENGTHS = Object.freeze({
 
 const WALLET_HARDWARE_NOTE = "A carabiner at each end. The finished length includes both attachments.";
 
-function launchClasp(provisionalId, twoEnded, includedOptionId = "carabiner") {
+function launchClasp(alternatives, twoEnded, includedOptionId = "carabiner") {
+  const alternativeEntries = Object.entries(alternatives ?? {});
   const optionOverrides = twoEnded
     ? { [includedOptionId]: { name: "Carabiner pair" } }
     : {};
 
-  if (provisionalId) {
-    optionOverrides[provisionalId] = {
-      priceDelta: 0,
-      provisional: true,
-      ...(twoEnded ? { name: `${CLASP_OPTIONS[provisionalId].name} pair` } : {}),
-    };
+  for (const [id, option] of alternativeEntries) {
+    optionOverrides[id] = { supportsExtender: false, ...option };
   }
 
   return {
     enabled: true,
     required: false,
     includedOptionId,
-    allowedOptionIds: provisionalId ? [includedOptionId, provisionalId] : [includedOptionId],
+    allowedOptionIds: [includedOptionId, ...alternativeEntries.map(([id]) => id)],
     optionOverrides,
   };
 }
@@ -2411,7 +2413,7 @@ function removablePendant(includedOptionId, optionOverrides = {}) {
 function launchProduct({
   id,
   archivedSourceId,
-  provisionalClaspId,
+  alternativeClasps,
   pendantId,
   lengthPrices,
   defaultLengthCm,
@@ -2466,7 +2468,7 @@ function launchProduct({
       ...details.customisation,
       length: length ?? PROVISIONAL_LENGTHS[details.type],
       clasp: details.customisation?.clasp ?? launchClasp(
-        isWalletChain ? undefined : provisionalClaspId,
+        isWalletChain ? undefined : alternativeClasps,
         isWalletChain,
         isWalletChain ? source?.customisation?.clasp?.includedOptionId : undefined,
       ),

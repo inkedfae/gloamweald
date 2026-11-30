@@ -10,6 +10,7 @@ import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.
 import { normaliseOrder } from "../src/checkout-order.js";
 import { paypalOrderPayload, signOrder, stripeCheckoutSessionForm, verifyOrderToken } from "../src/checkout-shared.js";
 import {
+  claspOptionsForProduct,
   configuredBaseAmount,
   configuredCartLine,
   configuredUnitAmount,
@@ -279,16 +280,36 @@ test("necklace size and optional extender stay exact from cart to payment record
   }
 });
 
-test("checkout rejects extenders with an incompatible alternative clasp", () => {
-  const productId = "half-persian-bracelet-heavy";
-  const selections = { length: 19, clasp: "bayonet" };
-  const orderForSelection = (options) => normaliseOrder({
-    ...input,
-    items: [{ productId, selections: { ...selections, ...options } }],
-  });
-  assert.equal(orderForSelection({}).items[0].selections.clasp.id, "bayonet");
-  for (const extender of [3, 5, 7]) {
-    assert.throws(() => orderForSelection({ extender }), /not available with this clasp/);
+test("only the listed launch clasps are offered at the correct prices and exclude extenders", () => {
+  const expected = {
+    "half-persian-bracelet-heavy": [["bayonet", 4]],
+    "half-persian-necklace-heavy": [["bayonet", 4]],
+    "half-persian-bracelet-light": [["ring-clasp", 2.75]],
+    "half-persian-necklace-light": [["ring-clasp", 2.75]],
+    "jens-pind-bracelet-light": [["toggle", 1], ["ring-clasp", 3]],
+    "celtic-visions-bracelet-standard": [["toggle", 1]],
+    "barbed-celtic-visions-bracelet": [["toggle", 1]],
+    "persian-dragonback-bracelet-micromaille": [["toggle", 1]],
+  };
+
+  for (const product of GLOAMWEALD_PRODUCTS) {
+    const options = claspOptionsForProduct(product);
+    assert.match(options[0].name, /^Carabiner/);
+    assert.equal(options[0].priceDelta, 0);
+    assert.deepEqual(options.slice(1).map(({ id, priceDelta }) => [id, priceDelta]), expected[product.id] ?? []);
+    const orderWith = (selections) => normaliseOrder({
+      ...input,
+      items: [{ productId: product.id, selections }],
+    }).items[0];
+    const base = orderWith({}).unitAmount;
+
+    for (const alternative of options.slice(1)) {
+      const selections = { clasp: alternative.id };
+      assert.equal(orderWith(selections).unitAmount, base + alternative.priceDelta);
+      for (const { value } of product.customisation.extender.options) {
+        assert.throws(() => orderWith({ ...selections, extender: value }), /not available with this clasp/);
+      }
+    }
   }
 });
 
