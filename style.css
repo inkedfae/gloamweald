@@ -634,16 +634,59 @@ nav a[aria-current="page"]::after {
   text-transform: uppercase;
 }
 
-.shop-filter-search input {
+.shop-search-field {
+  position: relative;
+  display: grid;
+  max-width: 26rem;
+}
+
+.shop-search-field input {
   box-sizing: border-box;
   width: 100%;
-  max-width: 26rem;
   min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 2.75rem 0.5rem 0.75rem;
   border: 1px solid var(--line-strong);
   background: #090b0a;
   color: var(--bone);
   font: inherit;
+}
+
+.shop-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.shop-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blood-bright);
+  font: 700 1.35rem / 1 var(--sans);
+  cursor: pointer;
+}
+
+.shop-scroll-top {
+  position: fixed;
+  z-index: 30;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgb(9 11 10 / 64%);
+  color: var(--bone);
+  font: 700 1.35rem / 1 var(--sans);
+  cursor: pointer;
+}
+
+.shop-scroll-top:hover,
+.shop-scroll-top:focus-visible {
+  border-color: var(--bone);
 }
 
 [data-shop-filters] .shop-sort {
@@ -819,6 +862,10 @@ nav a[aria-current="page"]::after {
   border-bottom: 1px solid var(--line);
 }
 
+[data-shop-grid] .product-specs > div {
+  column-gap: 1.15rem;
+}
+
 .product-specs dt,
 .product-specs dd {
   margin: 0;
@@ -938,6 +985,13 @@ nav a[aria-current="page"]::after {
   background: var(--blood-bright);
 }
 
+/* The hover preview uses the slide's alignment, backing colour, and image styles. */
+.product-photo,
+.shop-photo-hover {
+  background: #050605;
+  place-items: center;
+}
+
 .product-photo {
   display: grid;
   min-width: 100%;
@@ -947,10 +1001,8 @@ nav a[aria-current="page"]::after {
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: #050605;
   color: inherit;
   cursor: zoom-in;
-  place-items: center;
   scroll-snap-align: start;
   touch-action: pan-x pan-y pinch-zoom;
 }
@@ -966,6 +1018,29 @@ nav a[aria-current="page"]::after {
 
 .product-photo:hover img {
   transform: scale(1.012);
+}
+
+.shop-photo-hover {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-photo:has(> .shop-photo-hover) {
+    position: relative;
+  }
+
+  .product-photo > .shop-photo-hover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 125ms ease-out;
+  }
+
+  [data-shop-photo-at-start] .product-photo:hover > .shop-photo-hover {
+    opacity: 1;
+  }
 }
 
 .gallery-arrow,
@@ -1614,6 +1689,12 @@ button.product-photo {
   grid-template-columns: minmax(0, 1.05fr) minmax(20rem, 0.95fr);
   gap: clamp(1.5rem, 4vw, 4rem);
   align-items: start;
+}
+
+.product-page__return {
+  grid-column: -2 / -1;
+  justify-self: stretch;
+  border-color: var(--bone);
 }
 
 .product-page__media-stack,

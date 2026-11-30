@@ -4,6 +4,8 @@
   Edit launch products in LAUNCH_PRODUCT_DEFINITIONS. Keep IDs and slugs stable
   when editing titles, and use lowercase, URL-safe values. Public purchase needs
   a confirmed price, placeholderPrice: false, and orderable: true.
+  List photos in gallery order under images: [{ src, alt }]. On desktop shop
+  cards, the second photo also previews when the pointer is over the first.
 
   Every launch product can override its shared settings with product-specific
   values. Verify provisional length and clasp settings before accepting orders.

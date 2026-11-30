@@ -32,7 +32,7 @@
   <main id="main-content">
     <header class="page-hero page-hero--shop">
       <p class="eyebrow">From the bench</p>
-      <h1>The shop</h1>
+      <h1 tabindex="-1">The shop</h1>
       <p>Browse by product type, profile, aesthetic or component.</p>
     </header>
 
@@ -41,7 +41,10 @@
       <div class="filter-panel" data-shop-filters>
         <div class="shop-filter-search">
           <label for="shop-search">Search pieces</label>
-          <input type="search" id="shop-search" />
+          <div class="shop-search-field">
+            <input type="search" id="shop-search" />
+            <button class="shop-search-clear" type="button" aria-label="Clear search" hidden>×</button>
+          </div>
         </div>
 
         <fieldset class="filter-group" data-shop-filter="type" hidden>
@@ -93,6 +96,8 @@
       </div>
     </section>
   </main>
+
+  <button class="shop-scroll-top" type="button" aria-label="Scroll to top" hidden>↑</button>
 
   <footer>
     <a class="footer-brand" href="index.html">Gloamweald</a>

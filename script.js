@@ -339,8 +339,12 @@
     }, 80);
   }
 
-  function productMedia(product) {
+  function productMedia(product, context) {
     if (product.images?.length) {
+      // The second catalogue photo is the hover preview for the first slide on desktop shop cards.
+      const hoverPhoto = context === "shop" && window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        ? product.images[1]
+        : null;
       const images = product.images
         .map(
           (image, index) => `
@@ -356,6 +360,11 @@
                 alt="${escapeHtml(image.alt)}"
                 ${index === 0 ? "" : 'loading="lazy"'}
               />
+              ${index === 0 && hoverPhoto
+                ? `<span class="shop-photo-hover" aria-hidden="true">
+                    <img src="${escapeHtml(hoverPhoto.src)}" alt="" loading="lazy" />
+                  </span>`
+                : ""}
             </button>
           `,
         )
@@ -385,6 +394,7 @@
             class="product-gallery"
             tabindex="0"
             data-product-gallery
+            ${hoverPhoto ? "data-shop-photo-at-start" : ""}
             aria-label="${escapeHtml(product.name)} product photographs"
           >
             ${images}
@@ -441,7 +451,7 @@
         data-components="${escapeHtml(components.join(" "))}"
         data-price-value="${price === null ? "" : escapeHtml(String(price))}"
       >
-        ${productMedia(product)}
+        ${productMedia(product, context)}
         <div class="product-details">
           <div class="product-tags" aria-label="Product categories">
             <span>${escapeHtml(productTypes[product.type]?.label || product.type)}</span>
@@ -488,8 +498,12 @@
     if (!previous || !next) return;
 
     const maximum = gallery.scrollWidth - gallery.clientWidth;
-    previous.disabled = gallery.scrollLeft <= 2;
+    const atStart = gallery.scrollLeft <= 2;
+    previous.disabled = atStart;
     next.disabled = gallery.scrollLeft >= maximum - 2;
+    if (gallery.querySelector(".shop-photo-hover")) {
+      gallery.toggleAttribute("data-shop-photo-at-start", atStart);
+    }
   }
 
   function handleGalleryScroll(event) {
@@ -983,10 +997,12 @@
     if (!panel || !grid) return;
 
     const search = panel.querySelector("#shop-search");
+    const clearSearch = panel.querySelector(".shop-search-clear");
     const sort = panel.querySelector("#shop-sort");
     const status = panel.querySelector("#filter-status");
     const clear = panel.querySelector("#clear-filters");
     const empty = document.querySelector("#empty-state");
+    const scrollTopButton = document.querySelector(".shop-scroll-top");
     const profiles = catalog.productProfiles || {};
     const aesthetics = catalog.productAesthetics || {};
     const profileOrder = Object.keys(profiles);
@@ -995,7 +1011,6 @@
 
     const cards = [...grid.querySelectorAll("[data-product]")].map((card, index) => {
       const product = productsById.get(card.dataset.productId);
-      const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
       return {
         card,
         index,
@@ -1012,10 +1027,7 @@
         facets: {
           type: [product.type],
           profile: product.profile ? [product.profile] : [],
-          aesthetic: [...new Set([
-            ...(product.aesthetics || []),
-            ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
-          ])],
+          aesthetic: productAestheticList(product),
           component: productComponentList(product),
         },
       };
@@ -1099,6 +1111,10 @@
       grid.append(...sorted.map(({ card }) => card));
     }
 
+    function updateScrollTopButton() {
+      scrollTopButton.hidden = panel.getBoundingClientRect().bottom > 0;
+    }
+
     function updateProducts() {
       const activeGroups = groups.filter((group) => group.selected.size > 0);
       const terms = searchable(search.value.trim()).split(/\s+/).filter(Boolean);
@@ -1113,12 +1129,14 @@
         if (!entry.card.hidden) visibleCount += 1;
       }
 
+      clearSearch.hidden = search.value === "";
       clear.hidden = activeGroups.length === 0 && terms.length === 0;
       empty.hidden = visibleCount !== 0;
       const noun = cards.length === 1 ? "piece" : "pieces";
       status.textContent = clear.hidden
         ? `Showing all ${cards.length} ${noun}.`
         : `Showing ${visibleCount} of ${cards.length} ${noun}.`;
+      updateScrollTopButton();
     }
 
     function restoreShopState() {
@@ -1175,11 +1193,22 @@
       updateShopUrl();
       updateProducts();
     });
+    clearSearch.addEventListener("click", () => {
+      search.value = "";
+      search.focus();
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     sort.addEventListener("change", () => {
       sortProducts();
       updateShopUrl();
     });
 
+    scrollTopButton.addEventListener("click", () => {
+      document.querySelector(".page-hero--shop h1")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+    window.addEventListener("scroll", updateScrollTopButton, { passive: true });
+    window.addEventListener("resize", updateScrollTopButton);
     window.addEventListener("popstate", restoreShopState);
     restoreShopState();
   }
@@ -1288,39 +1317,57 @@
     return catalog.productProfiles?.[product.profile]?.label || "";
   }
 
+  function productAestheticList(product) {
+    const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
+    return [...new Set([
+      ...(product.aesthetics || []),
+      ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
+    ])];
+  }
+
   function renderProductSpecs(product, context = "card") {
-    const detailPage = context === "detail";
-    const shopCard = context === "shop";
     const measurements = product.specifications || {};
-    const advertisedLength = measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : "";
-    const dimensions = [
-      measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm wide` : "",
-      measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
-    ].filter(Boolean).join(" × ");
-    const displayedDimensions = measurements.approximateDimensions && dimensions ? `Approximately ${dimensions}` : dimensions;
-    const physicalComponents = (product.components || [])
-      .filter((component) => component !== "lore")
-      .map((component) => SHOP_COMPONENTS[component] || component);
-    const material = shopCard ? [product.material, ...physicalComponents].filter(Boolean).join(" · ") : product.material;
-    const specs = [
-      [shopCard ? "Components" : "Material", material],
-      ...(detailPage ? [
+    const width = measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm` : "";
+    const approximate = (value) => measurements.approximateDimensions && value ? `Approximately ${value}` : value;
+    let specs;
+
+    if (context === "shop") {
+      const aesthetics = productAestheticList(product)
+        .map((id) => catalog.productAesthetics?.[id]?.label || id)
+        .join(" · ");
+      const physicalComponents = (product.components || [])
+        .filter((component) => component !== "lore")
+        .map((component) => SHOP_COMPONENTS[component] || component);
+      specs = [
+        ["Profile", productProfileLabel(product)],
+        ["Aesthetic", aesthetics],
+        ["Components", [product.material, ...physicalComponents].filter(Boolean).join(" · ")],
+      ];
+    } else if (context === "detail") {
+      specs = [
         ["Weave", product.weave],
         ["Profile", productProfileLabel(product)],
-        ["Weight", measurements.weightGrams ? `${measurements.weightGrams} g` : ""],
-        ["Construction", measurements.construction],
-        ["Care", measurements.care],
-      ] : []),
-      ...(shopCard ? [] : [["Clasp", product.clasp]]),
-      ["Finished length", advertisedLength],
-      ["Dimensions", displayedDimensions || product.dimensions],
-    ].filter(([, value]) => String(value || "").trim());
+        ["Width", approximate(width)],
+      ];
+    } else {
+      const dimensions = [
+        width ? `${width} wide` : "",
+        measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
+      ].filter(Boolean).join(" × ");
+      specs = [
+        ["Material", product.material],
+        ["Clasp", product.clasp],
+        ["Finished length", measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : ""],
+        ["Dimensions", approximate(dimensions) || product.dimensions],
+      ];
+    }
 
-    if (!specs.length) return "";
+    const visibleSpecs = specs.filter(([, value]) => String(value || "").trim());
+    if (!visibleSpecs.length) return "";
 
     return `
-      <dl class="product-specs${detailPage ? " product-specs--page" : ""}">
-        ${specs
+      <dl class="product-specs${context === "detail" ? " product-specs--page" : ""}">
+        ${visibleSpecs
           .map(([term, value]) => `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(value)}</dd></div>`)
           .join("")}
       </dl>
@@ -1532,7 +1579,7 @@
                   <input type="radio" name="clasp" value="${escapeHtml(option.id)}" ${index === 0 ? "checked" : ""} />
                   <span class="clasp-option__image">${image}</span>
                   <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
-                  <span class="clasp-option__meta">${escapeHtml(option.provisional ? "Provisional option" : option.dimensions || "Measurement to be added")}</span>
+                  ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
                   <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
                 </label>
               `;
@@ -1894,10 +1941,14 @@
       return;
     }
 
+    const continueUrl = continueShoppingUrl(product);
+    const returnPath = continueUrl.split(/[?#]/, 1)[0];
+    const shopUrl = ["/shop", "/shop.html"].includes(returnPath) ? continueUrl : "shop.html";
+
     updateProductMeta(product);
     root.innerHTML = `
       <section class="section product-page">
-        <a class="quiet-button product-back-link" href="${escapeHtml(continueShoppingUrl(product))}" data-continue-shopping>Continue shopping</a>
+        <a class="quiet-button product-back-link" href="${escapeHtml(continueUrl)}" data-continue-shopping>Continue shopping</a>
         <div class="product-page-layout${productHasLore(product) ? " product-page-layout--has-lore" : ""}">
           <div class="product-page__media-stack">
             <div class="product-page__media" data-product-page-gallery>
@@ -1919,6 +1970,7 @@
               ${renderCustomisationForm(product)}
             </div>
           </div>
+          <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
         </div>
       </section>
     `;
@@ -2183,6 +2235,7 @@
       const gallery = galleryButton
         .closest(".product-visual")
         ?.querySelector("[data-product-gallery]");
+      gallery?.removeAttribute("data-shop-photo-at-start");
       gallery?.scrollBy({
         left: Number(galleryButton.dataset.galleryNav) * gallery.clientWidth,
         behavior: "smooth",
