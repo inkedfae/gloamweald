@@ -51,6 +51,7 @@
         productProfiles: PRODUCT_PROFILES,
         productAesthetics: PRODUCT_AESTHETICS,
         products: GLOAMWEALD_PRODUCTS,
+        testProducts: GLOAMWEALD_TEST_PRODUCTS,
         archivedProductById,
         archivedProductBySlug,
         publishedProductForLegacySlug,
@@ -58,6 +59,7 @@
         cartLineKey,
         checkoutConfiguredLineItem,
         claspOptionsForProduct,
+        claspSupportsExtender,
         configuredCartLine,
         configuredUnitAmount,
         customisationForProduct,
@@ -84,11 +86,12 @@
     const catalog = evaluateCatalog(loadCatalogSource());
     const checkoutConfig = loadPreviewConfig();
     const previewCheckout = checkoutConfig?.previewCheckout === true;
-    const lookupOptions = { includeTestProducts: previewCheckout };
+    const checkoutOptions = { includeTestProducts: previewCheckout };
+    const visibleTestProducts = catalog.testProducts.filter((product) => product.showInCatalogue === true);
     window.GLOAMWEALD_COLLECTIONS = catalog.collections;
     window.GLOAMWEALD_PRODUCT_TYPES = catalog.productTypes;
     window.GLOAMWEALD_CLASP_OPTIONS = catalog.CLASP_OPTIONS;
-    window.GLOAMWEALD_PRODUCTS = catalog.products.map((product) => ({
+    window.GLOAMWEALD_PRODUCTS = [...catalog.products, ...visibleTestProducts].map((product) => ({
       ...product,
       displayPrice: catalog.productDisplayPrice(product),
     }));
@@ -97,10 +100,12 @@
       products: window.GLOAMWEALD_PRODUCTS,
       checkoutConfig,
       previewCheckout,
-      productById: (id) => catalog.productById(id, lookupOptions),
-      productBySlug: (slug) => catalog.productBySlug(slug, lookupOptions),
-      configuredCartLine: (input) => catalog.configuredCartLine(input, lookupOptions),
-      canPurchaseProduct: (product) => catalog.canPurchaseProduct(product, lookupOptions),
+      productById: (id) => catalog.productById(id, checkoutOptions) ||
+        visibleTestProducts.find((product) => product.id === id),
+      productBySlug: (slug) => catalog.productBySlug(slug, checkoutOptions) ||
+        visibleTestProducts.find((product) => catalog.productSlug(product) === slug),
+      configuredCartLine: (input) => catalog.configuredCartLine(input, checkoutOptions),
+      canPurchaseProduct: (product) => catalog.canPurchaseProduct(product, checkoutOptions),
     };
   } catch (error) {
     console.error("Gloamweald product catalogue could not be loaded.", error);

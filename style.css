@@ -1886,6 +1886,19 @@ a.weight-option:focus-visible,
   opacity: 0.72;
 }
 
+.extender-option-details img {
+  display: block;
+  width: min(100%, 10rem);
+  max-height: 8rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+
+[data-wearing-length]:empty {
+  margin: 0;
+}
+
 .measuring-guide,
 .type-buying-guide {
   margin-top: 0.85rem;
@@ -2825,7 +2838,7 @@ footer p {
   }
 
   .product-page-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "heading"
       "media"
@@ -2845,6 +2858,10 @@ footer p {
 
   .product-page__media {
     grid-area: media;
+  }
+
+  .product-page-gallery--placeholder .product-visual {
+    min-height: 0;
   }
 
   .product-page__info {

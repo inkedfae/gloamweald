@@ -6,7 +6,7 @@ accessories. It uses HTML, CSS, and a little JavaScript.
 ## Pages
 
 - `index.html` — Home
-- `shop.html` — The public catalogue, with type, profile, aesthetic, and search filters
+- `shop.html` — The public catalogue, with type, profile, aesthetic, components, and search filters
 - `product.html` — The shared product page behind `/products/<slug>`
 - `weald.html` — World, lore, and collection hub
 - `collection-*.html` — One story and product page per collection
@@ -64,7 +64,7 @@ Accepted `components`:
 
 - `gemstone`
 - `bone`
-- `fossil`
+- `glass`
 
 Components are written inside square brackets. A piece can have none, one, or
 several:
@@ -104,9 +104,10 @@ related-product thumbnails in the lore dialog.
 
 ## Launch catalogue and checkout eligibility
 
-The 18 launch pieces use AUD $1.00 as a placeholder base price. Customers can
-browse the catalogue and configure pieces, and the public checkout rejects
-placeholder-priced items. Before enabling real purchases for a piece, confirm
+The 18 launch pieces and the Functional Wallet Chain Product display AUD $1.00
+as a placeholder base price. Visitors can browse and configure the test product
+in the shop. Public checkout rejects both placeholder-priced and test products.
+Before enabling real purchases for a piece, confirm
 its retail price, length rules, compatible hardware, imagery, and availability.
 Set its final `price.amount`, set `placeholderPrice: false`, and enable `orderable`
 when the piece is ready to sell.
@@ -148,9 +149,9 @@ URLs and configure items in a test cart:
 npx wrangler pages dev . --binding CATALOG_PREVIEW_CHECKOUT=true
 ```
 
-Open the local URL Wrangler prints. The dedicated fixture is at
-`/products/functional-wallet-chain-product`. It stays out of the public
-catalogue and can be opened directly in the enabled preview.
+Open the local URL Wrangler prints. The test product is listed in the shop and
+can also be opened at `/products/functional-wallet-chain-product`. Cart and
+payment testing requires an enabled Preview environment and sandbox providers.
 
 Set `CATALOG_PREVIEW_CHECKOUT=true` in Cloudflare's **Preview** environment
 for deployed branch previews. Use a Cloudflare Pages deployment or branch

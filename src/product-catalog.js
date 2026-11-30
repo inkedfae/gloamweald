@@ -114,13 +114,13 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
     label: "Necklace",
     title: "Necklaces",
     description:
-      "Necklaces are generally made to the advertised length, with small length adjustments available on the individual product page where suitable.",
+      "Single-weave necklaces are offered at finished lengths of 41, 46, 51 and 56 cm, including the clasp and attachment hardware. The individual product page shows the options for that design.",
     buyingGuideTitle: "Sizing & customisation guide",
     buyingGuide: [
       "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
       "Measure the string against a ruler before choosing a length.",
-      "Small listed-length adjustments allow up to 5 cm shorter or 2 cm longer than the advertised length.",
-      "For larger changes, contact Gloamweald before ordering so a custom length can be priced properly.",
+      "A compatible optional 5 cm extender adds to the selected finished length.",
+      "Contact Gloamweald for a custom length before ordering.",
       "Pendants may alter the visual drop even when the chain length is unchanged.",
     ],
     fallbackUrl: "/types/necklaces",
@@ -322,6 +322,32 @@ export const GLOAMWEALD_COLLECTIONS = Object.freeze({
   },
 });
 
+const SINGLE_WEAVE_NECKLACE_CUSTOMISATION = Object.freeze({
+  length: {
+    enabled: true,
+    required: true,
+    label: "Finished necklace length",
+    mode: "standard-necklace",
+    defaultValue: 51,
+    customOrder: true,
+    options: createLengthOptions([{ from: 41, to: 56, step: 5 }]),
+    helperText: "Measure end to end, including the clasp and attachment hardware.",
+    toleranceNote: "The finished length may vary slightly depending on the weave and clasp.",
+  },
+  extender: {
+    enabled: true,
+    options: [{
+      value: 5,
+      label: "5 cm",
+      name: "5 cm stainless steel extender",
+      material: "Stainless steel",
+      dimensions: "5 cm",
+      description: "Adds 5 cm to the selected finished necklace length.",
+      priceDelta: 1,
+    }],
+  },
+});
+
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
@@ -384,6 +410,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     id: "half-persian-necklace-light",
     name: "Half Persian Necklace — Light",
     type: "necklaces",
+    customisation: SINGLE_WEAVE_NECKLACE_CUSTOMISATION,
     weave: "Half Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-necklace",
@@ -395,7 +422,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 3,
-      advertisedLengthCm: 45,
       approximateDimensions: true,
       referenceRing: { internalDiameterMm: 5, wireDiameterMm: 1 },
     },
@@ -404,6 +430,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     id: "half-persian-necklace-standard",
     name: "Half Persian Necklace — Standard",
     type: "necklaces",
+    customisation: SINGLE_WEAVE_NECKLACE_CUSTOMISATION,
     weave: "Half Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-necklace",
@@ -419,7 +446,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     specifications: {
       finishedWidthMm: 6,
       finishedThicknessMm: 3.5,
-      advertisedLengthCm: 47,
       referenceRing: { internalDiameterMm: 7.5, wireDiameterMm: 1.5 },
     },
   },
@@ -533,6 +559,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     id: "jens-pind-necklace-standard",
     name: "Jens Pind Necklace — Standard",
     type: "necklaces",
+    customisation: SINGLE_WEAVE_NECKLACE_CUSTOMISATION,
     weave: "Jens Pind Linkage (JPL)",
     weaveFamily: "Spiral",
     productFamily: "jens-pind-necklace",
@@ -544,7 +571,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 5,
-      advertisedLengthCm: 47,
       approximateDimensions: true,
       referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
     },
@@ -553,6 +579,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     id: "jens-pind-necklace-heavy",
     name: "Jens Pind Necklace — Heavy",
     type: "necklaces",
+    customisation: SINGLE_WEAVE_NECKLACE_CUSTOMISATION,
     weave: "Jens Pind Linkage (JPL)",
     weaveFamily: "Spiral",
     productFamily: "jens-pind-necklace",
@@ -564,7 +591,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     specifications: {
       finishedWidthMm: 7,
       finishedThicknessMm: 7,
-      advertisedLengthCm: 50,
       approximateDimensions: true,
     },
   },
@@ -2308,11 +2334,14 @@ function launchProduct({
   const length = details.customisation?.length ?? source?.customisation?.length;
   const provisionalLength = !length?.enabled && Boolean(PROVISIONAL_LENGTHS[details.type]);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
-  const dimensions = isWalletChain
-    ? (finishedWidthMm && finishedThicknessMm
-      ? `Custom finished length x ${finishedWidthMm}mm x ${finishedThicknessMm}mm`
-      : undefined)
-    : source?.dimensions;
+  let dimensions = source?.dimensions;
+  if (isWalletChain || length?.mode === "standard-necklace") {
+    const lengthLabel = isWalletChain ? "Custom finished length" : "Selected finished length";
+    const approximation = details.specifications?.approximateDimensions ? "approximately " : "";
+    dimensions = finishedWidthMm && finishedThicknessMm
+      ? `${lengthLabel} x ${approximation}${finishedWidthMm}mm x ${finishedThicknessMm}mm`
+      : undefined;
+  }
   const supportsExtender = details.type === "bracelets" || details.type === "necklaces";
   let status = "Price to be confirmed";
   if (placeholderPrice === false && Number.isFinite(price?.amount)) {
@@ -2378,6 +2407,7 @@ export const GLOAMWEALD_TEST_PRODUCTS = Object.freeze([
     id: "functional-wallet-chain-product",
     slug: "functional-wallet-chain-product",
     name: "Functional Wallet Chain Product",
+    showInCatalogue: true,
     dimensions: "Custom finished length x 12mm x 12mm",
     specifications: { finishedWidthMm: 12, finishedThicknessMm: 12 },
     clasp: "Carabiner at each end",
@@ -2607,6 +2637,42 @@ export function findExtenderOption(product, value) {
   return options.find((option) => valuesMatch(option.value, wanted)) || null;
 }
 
+export function claspSupportsExtender(product, claspId, extenderOption) {
+  const config = customisationForProduct(product);
+  if (!config.extender?.enabled) return false;
+
+  const clasp = findClaspOption(product, claspId);
+  if (config.clasp?.enabled && (!clasp || clasp.supportsExtender === false)) return false;
+
+  return [config.extender.compatibleClaspIds, extenderOption?.compatibleClaspIds].every(
+    (allowedIds) => allowedIds === undefined || (Array.isArray(allowedIds) && allowedIds.includes(clasp?.id)),
+  );
+}
+
+function lengthBuildData(length, finishedTargetCm, claspId) {
+  const construction = length.construction;
+  if (!construction) return null;
+
+  // The base is the measured weave length before any additional full repeats.
+  const { wovenBaseCm, repeatCm, toleranceCm } = construction;
+  const hardwareCm = construction.hardwareCmByClasp?.[claspId] ?? construction.hardwareCm;
+  if (!Number.isFinite(finishedTargetCm) || finishedTargetCm <= 0 ||
+      !Number.isFinite(wovenBaseCm) || wovenBaseCm < 0 ||
+      !Number.isFinite(repeatCm) || repeatCm <= 0 ||
+      !Number.isFinite(toleranceCm) || toleranceCm < 0 ||
+      !Number.isFinite(hardwareCm) || hardwareCm < 0) {
+    throw new Error("This product's finished length settings need confirmation.");
+  }
+
+  const repeats = Math.max(0, Math.round((finishedTargetCm - hardwareCm - wovenBaseCm) / repeatCm));
+  const wovenCm = Math.round((wovenBaseCm + repeats * repeatCm) * 1000) / 1000;
+  const finishedCm = Math.round((wovenCm + hardwareCm) * 1000) / 1000;
+  if (Math.abs(finishedCm - finishedTargetCm) > toleranceCm + 0.000001) {
+    throw new Error("Choose a different length or clasp. This combination falls outside the finishing tolerance.");
+  }
+  return { repeats, wovenCm, hardwareCm, finishedCm };
+}
+
 export function findPendantOption(product, id) {
   const options = pendantOptionsForProduct(product);
   const wanted = String(selectedId(id) || options[0]?.id || "").trim() || options[0]?.id || "";
@@ -2623,12 +2689,12 @@ export function normaliseProductConfiguration(product, selections = {}) {
   const normalised = {};
 
   if (config.length?.enabled) {
-    const value = selectedValue(selections.length);
-    if ((value === undefined || value === null || value === "") && config.length.required) {
+    const value = selectedValue(selections.length) ?? config.length.defaultValue;
+    if ((value === undefined || value === "") && config.length.required) {
       throw new Error("Choose a finished length before adding this piece to your cart.");
     }
 
-    if (value !== undefined && value !== null && value !== "") {
+    if (value !== undefined && value !== "") {
       const option = findLengthOption(product, value);
       if (!option) throw new Error("Choose a valid finished length for this product.");
       normalised.length = {
@@ -2650,6 +2716,10 @@ export function normaliseProductConfiguration(product, selections = {}) {
     };
   }
 
+  if (normalised.length && config.length.construction) {
+    normalised.length.build = lengthBuildData(config.length, normalised.length.value, normalised.clasp?.id);
+  }
+
   if (config.pendant?.enabled) {
     const option = findPendantOption(product, selections.pendant);
     if (!option) throw new Error("Choose a valid pendant option for this product.");
@@ -2664,9 +2734,7 @@ export function normaliseProductConfiguration(product, selections = {}) {
     const requestedExtender = selectedExtenderValue(selections.extender);
     const extenderOption = findExtenderOption(product, selections.extender);
     const wantsExtender = Boolean(extenderOption);
-    const selectedClasp = normalised.clasp;
-
-    if (wantsExtender && selectedClasp && selectedClasp.supportsExtender === false) {
+    if (wantsExtender && !claspSupportsExtender(product, normalised.clasp?.id, extenderOption)) {
       throw new Error("Extenders are not available with this clasp style.");
     }
 
@@ -2678,7 +2746,7 @@ export function normaliseProductConfiguration(product, selections = {}) {
       selected: wantsExtender,
       value: wantsExtender ? extenderOption.value : "",
       lengthCm: wantsExtender ? Number(extenderOption.value) : 0,
-      label: wantsExtender ? `${extenderOption.label} extender` : "No extender",
+      label: wantsExtender ? (extenderOption.name || `${extenderOption.label} extender`) : "No extender",
       priceDelta: wantsExtender ? normalisePriceDelta(extenderOption.priceDelta) : 0,
     };
   }
@@ -2830,6 +2898,9 @@ export function validateProductCatalogue() {
       const options = lengthOptionsForProduct(product);
       if (config.length.required && !options.length) {
         issues.push(`${label} requires length but has no length options.`);
+      }
+      if (config.length.defaultValue !== undefined && !findLengthOption(product, config.length.defaultValue)) {
+        issues.push(`${label} has a default length that is not an available option.`);
       }
 
       const values = new Set();

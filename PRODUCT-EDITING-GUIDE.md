@@ -6,7 +6,7 @@ Product data lives in [src/product-catalog.js](src/product-catalog.js). That fil
 
 1. Copy a similar entry in `LAUNCH_PRODUCT_DEFINITIONS`. Give the new piece its own `id` and keep it stable after publishing. The slug defaults to the ID, and the public URL is `/products/<slug>`. The display name can change independently.
 2. Enter the name, description, material, status, and images. Leave unconfirmed finished measurements unset.
-3. Select a `type` and `profile`, and enter the `aesthetics` that describe the finished piece. The shop shows only filter values with published products.
+3. Select a `type` and `profile`, and enter the `aesthetics` that describe the finished piece. Use `components` for searchable additions such as gemstone, bone, or glass. Lore appears in the Components filter automatically when a product has a story.
 4. Use the same `productFamily` on different weights of the same design and type. The product page generates **Explore other weights** automatically.
 5. Add `lore` when the product has a story. Set compatible customisation options per piece and confirm them before accepting orders.
 6. Keep `placeholderPrice: true` through test pricing. Once a piece has a confirmed price and can be fulfilled, update `price.amount`, set `placeholderPrice: false`, and set `orderable: true`.
@@ -45,14 +45,21 @@ marked provisional before enabling live orders.
 
 ## Change necklace lengths
 
-Orderable necklaces generally use the advertised length as the base length, then allow a small dropdown adjustment from 5 cm shorter to 2 cm longer:
+The four single-weave necklaces use `SINGLE_WEAVE_NECKLACE_CUSTOMISATION`.
+The four finished lengths are 41, 46, 51 and 56 cm, with 51 cm selected by
+default. Each length includes the clasp and attachment hardware. Override
+the length options on an individual product to set a surcharge through
+`priceDelta`. The previous `necklaceAdjustmentOptions` helper remains
+available for a product that needs adjustable lengths.
 
-```js
-advertisedLengthCm: 47,
-options: necklaceAdjustmentOptions(47),
-```
+When real measurements are available, set `length.construction` with the
+measured `wovenBaseCm`, `repeatCm`, `hardwareCm` and `toleranceCm`.
+Use `hardwareCmByClasp` for hardware-length overrides keyed by clasp ID.
+The catalogue calculates the nearest whole repeat count and rejects
+combinations outside the specified tolerance. The launch values are nominal
+until the weave and hardware measurements are confirmed.
 
-For larger necklace changes, direct the customer to contact Gloamweald for a custom price.
+Use the existing custom order enquiry for other finished lengths.
 
 ## Change clasp availability
 
@@ -75,7 +82,7 @@ a wallet chain.
 
 ## Change extender options
 
-Bracelets and necklaces use the shared extender options:
+Bracelets continue to use the shared extender options:
 
 ```js
 options: STANDARD_EXTENDER_OPTIONS,
@@ -85,6 +92,12 @@ That currently gives:
 
 - 2-5 cm: $0
 - 6-10 cm: +$1
+
+Single-weave necklaces offer one optional 5 cm stainless steel extender for
+AUD $1.00. Under a product's `customisation.extender`, set `enabled: false`
+to remove it, or override the option's `priceDelta`, `images`, `material`,
+and `dimensions` for that product. Use `compatibleClaspIds` to restrict the
+extender to particular clasps.
 
 ## Change prices
 

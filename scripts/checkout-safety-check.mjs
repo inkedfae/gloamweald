@@ -429,7 +429,9 @@ const orderableBracelets = GLOAMWEALD_PRODUCTS.filter(
 const orderableNecklaces = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "necklaces",
 );
-const orderableBraceletsAndNecklaces = [...orderableBracelets, ...orderableNecklaces];
+const archivedAdjustableNecklaces = GLOAMWEALD_ARCHIVED_PRODUCTS.filter(
+  (product) => product.type === "necklaces" && product.customisation?.length?.mode === "adjustment",
+);
 function orderableProductsWithCustomClasp() {
   return GLOAMWEALD_PRODUCTS.filter(
     (product) => product.orderable && product.customisation?.clasp?.enabled === true,
@@ -451,41 +453,39 @@ check(
 );
 
 check(
-  "orderable necklaces use fixed-length adjustment dropdowns",
-  (orderableNecklaces.length === 0 ||
-    orderableNecklaces.every((product) => {
-      const config = product.customisation?.length;
-      const options = lengthOptionsForProduct(product);
-      const values = options.map((option) => Number(option.value));
-      const advertised = Number(config?.advertisedLengthCm);
-      return (
-        config?.enabled === true &&
-        config.mode === "adjustment" &&
-        config.inputType === "select" &&
-        config.toleranceNote === NECKLACE_LENGTH_ADJUSTMENT_NOTE &&
-        Number.isFinite(advertised) &&
-        Math.min(...values) === advertised - 5 &&
-        Math.max(...values) === advertised + 2 &&
-        values.includes(advertised) &&
-        options.every((option) => Number.isFinite(Number(option.priceDelta || 0)))
-      );
-    })),
-  orderableNecklaces.length
-    ? "Orderable necklaces only allow catalogue-listed adjustments from 5 cm shorter to 2 cm longer."
-    : "No necklaces are currently checkout-orderable; fixed adjustment validation will apply when a necklace becomes orderable.",
+  "launch necklaces use four standard finished lengths",
+  orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
+    const options = lengthOptionsForProduct(product);
+    return product.customisation.length.mode === "standard-necklace" &&
+      product.customisation.length.defaultValue === 51 &&
+      options.map((option) => option.value).join(",") === "41,46,51,56" &&
+      options.every((option) => {
+        const normalised = normaliseProductConfiguration(product, { length: option.value });
+        return normalised.length.priceDelta === option.priceDelta;
+      });
+  }),
+  "Each standard finished necklace length validates with its own configured surcharge.",
 );
 
 check(
-  "bracelet and necklace extenders share 2-10 cm pricing",
-  (orderableBraceletsAndNecklaces.length === 0 ||
-    orderableBraceletsAndNecklaces.every(
-      (product) =>
-        product.customisation?.extender?.enabled === true &&
-        optionSignature(extenderOptionsForProduct(product)) === standardExtenderSignature,
-    )),
-  orderableBraceletsAndNecklaces.length
-    ? "Every orderable bracelet and necklace uses STANDARD_EXTENDER_OPTIONS: 2-5 cm at $0 and 6-10 cm at +$1."
-    : "No bracelets or necklaces are currently checkout-orderable; standard extender pricing remains defined for future orderable products.",
+  "archived necklace adjustment controls retain their length configurations",
+  archivedAdjustableNecklaces.length > 0 && archivedAdjustableNecklaces.every((product) => {
+    const config = product.customisation.length;
+    const lengths = lengthOptionsForProduct(product).map((option) => Number(option.value));
+    return config.toleranceNote === NECKLACE_LENGTH_ADJUSTMENT_NOTE &&
+      Math.min(...lengths) === config.advertisedLengthCm - 5 &&
+      Math.max(...lengths) === config.advertisedLengthCm + 2;
+  }),
+  "Archived custom-length configuration remains available for future designs and order enquiries.",
+);
+
+check(
+  "bracelet extenders retain their 2-10 cm options and prices",
+  orderableBracelets.length > 0 && orderableBracelets.every((product) =>
+    product.customisation?.extender?.enabled === true &&
+    optionSignature(extenderOptionsForProduct(product)) === standardExtenderSignature,
+  ),
+  "Bracelet extenders remain free for 2–5 cm and $1 for 6–10 cm.",
 );
 
 check(
@@ -506,7 +506,7 @@ check(
 
 check(
   "extender choices normalise with exact free/paid prices",
-  orderableBraceletsAndNecklaces.every((product) => {
+  orderableBracelets.every((product) => {
     const length = lengthOptionsForProduct(product)[0]?.value;
     const clasp = product.customisation?.clasp?.includedOptionId;
     const selections = { clasp, extender: "no" };
@@ -523,7 +523,20 @@ check(
       Number(paid.priceDelta || 0) === 1
     );
   }),
-  "Backend catalogue normalisation keeps 5 cm extenders free and 6 cm extenders at +$1 for bracelets and necklaces.",
+  "Backend catalogue normalisation keeps 5 cm bracelet extenders free and 6 cm bracelet extenders at +$1.",
+);
+
+check(
+  "launch necklace extenders default off with one priced length",
+  orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
+    const [first, ...remaining] = extenderOptionsForProduct(product);
+    const without = normaliseProductConfiguration(product, { length: 51 });
+    const withExtender = normaliseProductConfiguration(product, { length: 51, extender: 5 });
+    return remaining.length === 0 && Number(first?.value) === 5 && withExtender.extender.selected === true &&
+      withExtender.extender.lengthCm === 5 && withExtender.extender.priceDelta === 1 &&
+      without.extender.selected === false && without.extender.priceDelta === 0;
+  }),
+  "The optional 5 cm extender is $1. The default finished necklace selection has no extender.",
 );
 
 const customer = {

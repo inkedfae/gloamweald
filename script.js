@@ -10,18 +10,10 @@
   const CART_STORAGE_KEY = catalog.previewCheckout === true ? "gloamweald-preview-cart" : "gloamweald-cart";
   const RETURN_STORAGE_KEY = "gloamweald-catalog-return";
   const CONTACT_EMAIL = "gloamweald@gmail.com";
+  const SHOP_COMPONENTS = { gemstone: "Gemstone", bone: "Bone", glass: "Glass", lore: "Lore" };
   const LORE_MIN_SCALE = 0.85;
   const LORE_MAX_SCALE = 1.45;
   const LORE_SCALE_STEP = 0.08;
-
-  const typeLabels = {
-    bracelets: "Bracelet",
-    necklaces: "Necklace",
-    "wallet-chains": "Wallet chain",
-    earrings: "Earrings",
-    cuffs: "Cuff",
-    other: "Other",
-  };
 
   const money = new Intl.NumberFormat("en-AU", {
     style: "currency",
@@ -50,16 +42,14 @@
   }
 
   function productDisplayPrice(product) {
-    if (product?.placeholderPrice) {
-      if (catalog.previewCheckout !== true) return "Price to be confirmed";
-      return `${money.format(productPrice(product))} AUD`;
-    }
     return catalog.productDisplayPrice?.(product) || product?.displayPrice || product?.price || "Price on enquiry";
   }
 
   function productPriceLabel(product) {
-    const prefix = product.placeholderPrice && catalog.previewCheckout === true ? "Preview price " : "";
-    return `${prefix}${productDisplayPrice(product)}`;
+    const price = productDisplayPrice(product);
+    if (product.publication === "test") return `${price} · Test product`;
+    if (!product.placeholderPrice || productPrice(product) === null) return price;
+    return catalog.previewCheckout === true ? `Preview price ${price}` : `${price} · Placeholder price`;
   }
 
   function productById(id) {
@@ -429,7 +419,7 @@
     `;
   }
 
-  function productCard(product) {
+  function productCard(product, context) {
     const components = productComponentList(product);
     const componentTags = components
       .map((component) => `<span>${escapeHtml(component)}</span>`)
@@ -458,7 +448,7 @@
         ${productMedia(product)}
         <div class="product-details">
           <div class="product-tags" aria-label="Product categories">
-            <span>${escapeHtml(typeLabels[product.type] || product.type)}</span>
+            <span>${escapeHtml(productTypes[product.type]?.label || product.type)}</span>
             ${componentTags}
             ${collectionTag}
           </div>
@@ -470,7 +460,7 @@
             ${productLoreButton(product)}
           </div>
           <p class="product-description">${escapeHtml(product.description)}</p>
-          ${renderProductSpecs(product)}
+          ${renderProductSpecs(product, context)}
           ${productAction(product)}
         </div>
       </article>
@@ -481,13 +471,14 @@
     document.querySelectorAll("[data-product-grid]").forEach((grid) => {
       const collection = grid.dataset.collection;
       const type = grid.dataset.type;
+      const context = grid.hasAttribute("data-shop-grid") ? "shop" : "card";
       const visibleProducts = products.filter((product) => {
         const matchesCollection = !collection || product.collection === collection;
         const matchesType = !type || product.type === type;
         return matchesCollection && matchesType;
       });
 
-      grid.innerHTML = visibleProducts.map(productCard).join("");
+      grid.innerHTML = visibleProducts.map((product) => productCard(product, context)).join("");
       if (collection && !visibleProducts.length) {
         grid.innerHTML = '<p class="empty-state">There are no pieces in this collection at the moment.</p>';
       }
@@ -1040,20 +1031,26 @@
       type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
       profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
       aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
-      component: { gemstone: "Gemstone", bone: "Bone", fossil: "Fossil", lore: "Lore" },
+      component: { ...SHOP_COMPONENTS, fossil: "Fossil" },
       availability: { "made-to-order": "Available to order" },
     };
 
     const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
       const name = fieldset.dataset.shopFilter;
       const labels = groupLabels[name];
-      const available = new Set(cards.flatMap((card) => card.facets[name]));
-      const values = [...new Set([...Object.keys(labels), ...available])];
+      const showAll = name === "component";
+      const shown = new Set(cards.flatMap((card) => card.facets[name]));
+      if (showAll) {
+        for (const value of Object.keys(SHOP_COMPONENTS)) shown.add(value);
+        shown.delete("fossil");
+      }
+      const values = [...new Set([...Object.keys(labels), ...shown])];
       return {
         name,
         labels,
         values,
-        available,
+        shown,
+        showAll,
         fieldset,
         options: fieldset.querySelector(".filter-options"),
         selected: new Set(),
@@ -1061,18 +1058,24 @@
     });
     const profileGroup = groups.find((group) => group.name === "profile");
     for (const option of sort.options) {
-      if (option.value.startsWith("profile-")) option.hidden = profileGroup.available.size < 2;
+      if (option.value.startsWith("profile-")) option.hidden = profileGroup.shown.size < 2;
+    }
+
+    function isFilterPressed(group, value) {
+      return value === "all" ? group.selected.size === 0 : group.selected.has(value);
     }
 
     function renderFilterOptions(group) {
-      const visibleValues = group.values.filter((value) => group.available.has(value) || group.selected.has(value));
+      const visibleValues = group.values.filter((value) => group.shown.has(value) || group.selected.has(value));
+      if (group.showAll) visibleValues.unshift("all");
       group.fieldset.hidden = visibleValues.length === 0;
       group.options.replaceChildren(...visibleValues.map((value) => {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.filterValue = value;
-        button.textContent = group.labels[value] || value;
-        button.setAttribute("aria-pressed", String(group.selected.has(value)));
+        button.textContent = value === "all" ? "All" : group.labels[value] || value;
+        if (group.showAll && value === "fossil") button.textContent = "Remove Fossil filter";
+        button.setAttribute("aria-pressed", String(isFilterPressed(group, value)));
         return button;
       }));
     }
@@ -1151,16 +1154,21 @@
         if (!button) return;
 
         const { filterValue } = button.dataset;
-        if (group.selected.has(filterValue)) {
+        if (filterValue === "all") {
+          group.selected.clear();
+        } else if (group.selected.has(filterValue)) {
           group.selected.delete(filterValue);
         } else {
           group.selected.add(filterValue);
         }
-        if (group.available.has(filterValue)) {
-          button.setAttribute("aria-pressed", String(group.selected.has(filterValue)));
-        } else {
+        if (filterValue === "all" || !group.shown.has(filterValue)) {
           renderFilterOptions(group);
-          (group.options.querySelector("button") || search).focus();
+          (group.options.querySelector("button") || search).focus({ preventScroll: true });
+        } else {
+          button.setAttribute("aria-pressed", String(isFilterPressed(group, filterValue)));
+          group.options.querySelector('[data-filter-value="all"]')?.setAttribute(
+            "aria-pressed", String(isFilterPressed(group, "all")),
+          );
         }
         updateShopUrl();
         updateProducts();
@@ -1295,28 +1303,35 @@
     return catalog.productProfiles?.[product.profile]?.label || "";
   }
 
-  function renderProductSpecs(product, detailPage = false) {
+  function renderProductSpecs(product, context = "card") {
+    const detailPage = context === "detail";
+    const shopCard = context === "shop";
     const measurements = product.specifications || {};
-    const finishedDimensions = product.dimensions || [
+    const advertisedLength = measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : "";
+    const dimensions = [
       measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm wide` : "",
       measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
     ].filter(Boolean).join(" × ");
+    const displayedDimensions = measurements.approximateDimensions && dimensions ? `Approximately ${dimensions}` : dimensions;
+    const status = product.status === "Price to be confirmed" && product.placeholderPrice &&
+      catalog.previewCheckout !== true ? "" : product.status;
+    const physicalComponents = (product.components || [])
+      .filter((component) => component !== "lore")
+      .map((component) => SHOP_COMPONENTS[component] || component);
+    const material = shopCard ? [product.material, ...physicalComponents].filter(Boolean).join(" · ") : product.material;
     const specs = [
-      ["Material", product.material],
+      [shopCard ? "Components" : "Material", material],
       ...(detailPage ? [
         ["Weave", product.weave],
         ["Profile", productProfileLabel(product)],
-        ["Finished length", measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : ""],
         ["Weight", measurements.weightGrams ? `${measurements.weightGrams} g` : ""],
         ["Construction", measurements.construction],
         ["Care", measurements.care],
       ] : []),
-      ["Clasp", product.clasp],
-      ["Dimensions", measurements.approximateDimensions && !product.dimensions && finishedDimensions
-        ? `Approximately ${finishedDimensions}`
-        : finishedDimensions],
-      ["Status", product.status === "Price to be confirmed" && product.placeholderPrice &&
-        catalog.previewCheckout !== true ? "" : product.status],
+      ...(shopCard ? [] : [["Clasp", product.clasp]]),
+      ["Finished length", advertisedLength],
+      ["Dimensions", displayedDimensions || product.dimensions],
+      ["Status", status],
     ].filter(([, value]) => String(value || "").trim());
 
     if (!specs.length) return "";
@@ -1460,6 +1475,7 @@
         ? "Choose the complete end-to-end length, including attachment hardware."
         : "Choose the completed end-to-end length of the bracelet, including the clasp.");
 
+    const isDefault = (option) => String(option.value) === String(config.defaultValue);
     const useSelect = config.inputType === "select" || options.length > 8;
     const control =
       useSelect
@@ -1467,11 +1483,11 @@
           <label class="custom-select">
             <span class="visually-hidden">${escapeHtml(label)}</span>
             <select name="length" ${config.required ? "required" : ""} aria-describedby="${descriptionId}">
-              <option value="">Choose a length</option>
+              ${config.defaultValue == null ? '<option value="">Choose a length</option>' : ""}
               ${options
                 .map(
                   (option) => `
-                    <option value="${escapeHtml(option.value)}">
+                    <option value="${escapeHtml(option.value)}" ${isDefault(option) ? "selected" : ""}>
                       ${escapeHtml(option.label)}${option.priceDelta ? ` - +${money.format(option.priceDelta)}` : ""}
                     </option>
                   `,
@@ -1486,7 +1502,7 @@
               .map(
                 (option) => `
                   <label class="size-option">
-                    <input type="radio" name="length" value="${escapeHtml(option.value)}" ${config.required ? "required" : ""} />
+                    <input type="radio" name="length" value="${escapeHtml(option.value)}" ${isDefault(option) ? "checked" : ""} ${config.required ? "required" : ""} aria-describedby="${descriptionId}" />
                     <span>${escapeHtml(option.label)}</span>
                     <small>${escapeHtml(priceDeltaLabel(option.priceDelta))}</small>
                   </label>
@@ -1503,6 +1519,7 @@
         ${control}
         ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
         ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
+        ${config.customOrder ? `<p><a href="contact.html">Request a custom length</a></p>` : ""}
         ${measuringGuideHtml(product)}
       </fieldset>
     `;
@@ -1579,7 +1596,7 @@
     return `
       <fieldset class="customisation-field customisation-field--extender" data-extender-field>
         <legend>Add an extender</legend>
-        <p>Choose an optional extender for a little extra adjustability.</p>
+        <p>${escapeHtml(config.helperText || "Choose an optional extender for a little extra adjustability.")}</p>
         <label class="custom-select">
           <span class="visually-hidden">Extender length</span>
           <select name="extender" data-extender-control>
@@ -1588,13 +1605,19 @@
               .map(
                 (option) => `
                   <option value="${escapeHtml(option.value)}">
-                    ${escapeHtml(option.label)} extender - ${escapeHtml(addOnPriceLabel(option.priceDelta))}
+                    ${escapeHtml(option.name || `${option.label} extender`)} - ${escapeHtml(addOnPriceLabel(option.priceDelta))}
                   </option>
                 `,
               )
               .join("")}
           </select>
         </label>
+        ${options.some((option) => option.image || option.images?.length || option.material || option.dimensions || option.description)
+          ? '<div class="extender-option-details" data-extender-details hidden></div>'
+          : ""}
+        ${product.customisation?.length?.mode === "standard-necklace"
+          ? '<p class="field-note" data-wearing-length role="status"></p>'
+          : ""}
         <p class="field-note" data-extender-note></p>
       </fieldset>
     `;
@@ -1616,6 +1639,10 @@
   }
 
   function renderInquiryPanel(product) {
+    if (product.publication === "test") {
+      return '<p class="field-note">This test product is available to configure. Purchasing is disabled.</p>';
+    }
+
     return `
       <div class="product-purchase-panel product-purchase-panel--inquiry">
         <p>${escapeHtml(product.placeholderPrice ? "Online ordering will open once pricing is confirmed." : product.status || "This piece is not currently available to order.")}</p>
@@ -1626,36 +1653,31 @@
 
   function renderCustomisationForm(product) {
     const purchasable = productCanBePurchased(product);
+    const showPrice = purchasable || (product.placeholderPrice && product.orderable && productPrice(product) !== null);
     const customisationFields = renderCustomisationFields(product);
     const hasCustomisationFields = customisationFields.trim().length > 0;
     const note = product.customisation?.hardwareNote
       ? `<p class="field-note">${escapeHtml(product.customisation.hardwareNote)}</p>`
       : "";
 
-    if (!purchasable && !hasCustomisationFields) {
+    if (!showPrice && !hasCustomisationFields) {
       return renderInquiryPanel(product);
     }
 
-    if (!purchasable) {
-      return `
-        <form class="product-purchase-form product-purchase-form--preview" data-product-form data-product-preview-form data-product-id="${escapeHtml(product.id)}">
-          ${customisationFields}
-          ${note}
-          ${renderInquiryPanel(product)}
-        </form>
-      `;
-    }
-
     return `
-      <form class="product-purchase-form" data-product-form data-product-id="${escapeHtml(product.id)}">
+      <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form ${purchasable ? "" : "data-product-preview-form"} data-product-id="${escapeHtml(product.id)}">
         ${customisationFields}
         ${note}
-        <section class="price-summary" aria-live="polite" data-price-summary></section>
-        <p class="form-error" data-product-form-error role="alert"></p>
-        <div class="product-page-actions">
-          <button class="button button--solid" type="submit" data-product-add-button>Add to cart</button>
-          ${contactPageLink("Ask a question")}
-        </div>
+        ${showPrice ? `
+          <section class="price-summary" aria-live="polite" data-price-summary></section>
+          <p class="form-error" data-product-form-error role="alert"></p>
+        ` : ""}
+        ${purchasable ? `
+          <div class="product-page-actions">
+            <button class="button button--solid" type="submit" data-product-add-button>Add to cart</button>
+            ${contactPageLink("Ask a question")}
+          </div>
+        ` : renderInquiryPanel(product)}
       </form>
     `;
   }
@@ -1676,15 +1698,18 @@
     const controls = Array.from(form.querySelectorAll(`[name="${name}"]`));
     if (!controls.length) return;
 
-    if (controls.length === 1 && controls[0].tagName !== "INPUT") {
-      controls[0].value = String(value);
+    if (controls.length === 1 && controls[0].tagName === "SELECT") {
+      const control = controls[0];
+      if (Array.from(control.options).some((option) => option.value === String(value))) {
+        control.value = String(value);
+      }
       return;
     }
 
     const matching = controls.find((control) => control.value === String(value));
     if (matching && "checked" in matching) {
       matching.checked = true;
-    } else if (controls.length === 1) {
+    } else if (controls.length === 1 && controls[0].type !== "radio") {
       controls[0].value = String(value);
     }
   }
@@ -1736,11 +1761,6 @@
     return !length?.enabled || !length.required || selections.length;
   }
 
-  function selectedClaspSupportsExtender(product, claspId) {
-    const option = catalog.findClaspOption?.(product, claspId);
-    return option?.supportsExtender !== false;
-  }
-
   function updatePendantGallery(product, pendantId) {
     const gallery = document.querySelector("[data-product-page-gallery]");
     if (!gallery) return;
@@ -1754,94 +1774,116 @@
     initialiseProductGalleries(gallery);
   }
 
+  function updateExtenderSelection(form, product, selections) {
+    const field = form.querySelector("[data-extender-field]");
+    if (!field) return;
+
+    const control = field.querySelector("[data-extender-control]");
+    const note = field.querySelector("[data-extender-note]");
+    const options = catalog.extenderOptionsForProduct(product).filter((option) =>
+      catalog.claspSupportsExtender(product, selections.clasp, option),
+    );
+    const allowedValues = new Set(options.map((option) => String(option.value)));
+    Array.from(control.options).forEach((option) => {
+      option.disabled = option.value !== "no" && !allowedValues.has(option.value);
+    });
+
+    const wasRemoved = selections.extender !== "no" && !allowedValues.has(selections.extender);
+    if (wasRemoved) {
+      control.value = "no";
+      selections.extender = "no";
+    }
+    field.classList.toggle("is-disabled", !options.length);
+    note.textContent = wasRemoved
+      ? "The extender was removed because it is incompatible with the selected clasp."
+      : options.length ? "" : "Extenders are not available with this clasp style.";
+
+    const selected = options.find((option) => String(option.value) === selections.extender);
+    const details = field.querySelector("[data-extender-details]");
+    if (details) {
+      const image = selected?.image || selected?.images?.[0];
+      const src = typeof image === "string" ? image : image?.src;
+      details.hidden = !selected;
+      details.innerHTML = selected ? `
+        ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt || selected.name || "Extender")}" loading="lazy" />` : ""}
+        ${selected.material ? `<p>${escapeHtml(selected.material)}</p>` : ""}
+        ${selected.dimensions ? `<p>${escapeHtml(selected.dimensions)}</p>` : ""}
+        ${selected.description ? `<p>${escapeHtml(selected.description)}</p>` : ""}
+      ` : "";
+    }
+  }
+
   function updateProductPurchaseForm(form) {
     const product = productById(form.dataset.productId);
     if (!product) return;
 
     const selections = productPageSelections(form);
     updatePendantGallery(product, selections.pendant);
+    updateExtenderSelection(form, product, selections);
     const addButton = form.querySelector("[data-product-add-button]");
     const error = form.querySelector("[data-product-form-error]");
     const summary = form.querySelector("[data-price-summary]");
-    const extenderField = form.querySelector("[data-extender-field]");
-    const extenderControl = form.querySelector("[data-extender-control]");
-    const extenderNote = form.querySelector("[data-extender-note]");
+    const wearingLength = form.querySelector("[data-wearing-length]");
 
-    if (extenderField) {
-      const supports = selectedClaspSupportsExtender(product, selections.clasp);
-      extenderField.classList.toggle("is-disabled", !supports);
-      const extenderSelected = selections.extender && selections.extender !== "no";
-      if (!supports && extenderSelected && extenderControl) {
-        extenderControl.value = "no";
-        selections.extender = "no";
-        if (extenderNote) {
-          extenderNote.textContent = "The extender was removed because the newly selected clasp does not support it.";
-        }
-      } else if (extenderNote) {
-        extenderNote.textContent = supports ? "" : "Extenders are not available with this clasp style.";
-      }
-      if (extenderControl) {
-        Array.from(extenderControl.options).forEach((option) => {
-          option.disabled = !supports && option.value !== "no";
-        });
-      }
-    }
+    if (!summary) return;
 
-    if (!productCanBePurchased(product)) return;
-
+    const heading = product.publication === "test" ? "Test price" : product.placeholderPrice ? "Preview price" : "Price";
     const complete = formHasRequiredSelections(product, selections);
     if (!complete) {
       if (addButton) addButton.disabled = true;
-      if (summary) {
-        summary.innerHTML = `
-          <h3>${product.placeholderPrice ? "Preview price" : "Price"}</h3>
-          <p class="summary-total">Total: ${escapeHtml(productDisplayPrice(product))}</p>
-          <p class="field-note">Choose the required options to confirm the final price.</p>
-        `;
-      }
+      summary.innerHTML = `
+        <h3>${heading}</h3>
+        <p class="summary-total">Total: ${escapeHtml(productDisplayPrice(product))}</p>
+        <p class="field-note">Choose the required options to see the configured price.</p>
+      `;
+      if (wearingLength) wearingLength.textContent = "";
       if (error) error.textContent = "";
       return;
     }
 
     try {
-      const line = catalog.configuredCartLine({
-        productId: product.id,
-        quantity: 1,
-        selections,
-      });
+      const configuration = catalog.normaliseProductConfiguration(product, selections);
+      const total = catalog.configuredUnitAmount(product, configuration);
       if (addButton) addButton.disabled = false;
       if (error) error.textContent = "";
-      if (summary) {
-        summary.innerHTML = `
-          <h3>${product.placeholderPrice ? "Preview price" : "Price"}</h3>
-          <dl>
-            <div><dt>${escapeHtml(product.name)}</dt><dd>${money.format(line.basePrice)}</dd></div>
-            ${
-              line.selections.length?.priceDelta
-                ? `<div><dt>${escapeHtml(line.selections.length.label)}</dt><dd>+${money.format(line.selections.length.priceDelta)}</dd></div>`
-                : ""
-            }
-            ${
-              line.selections.clasp?.priceDelta
-                ? `<div><dt>${escapeHtml(line.selections.clasp.label)}</dt><dd>+${money.format(line.selections.clasp.priceDelta)}</dd></div>`
-                : ""
-            }
-            ${
-              line.selections.pendant
-                ? `<div><dt>Pendant: ${escapeHtml(line.selections.pendant.label)}</dt><dd>${escapeHtml(addOnPriceLabel(line.selections.pendant.priceDelta))}</dd></div>`
-                : ""
-            }
-            ${
-              line.selections.extender?.selected
-                ? `<div><dt>${escapeHtml(line.selections.extender.label)}</dt><dd>${escapeHtml(addOnPriceLabel(line.selections.extender.priceDelta))}</dd></div>`
-                : ""
-            }
-            <div class="summary-total"><dt>Total</dt><dd>${money.format(line.finalUnitPrice)}</dd></div>
-          </dl>
-        `;
+      if (wearingLength) {
+        const finishedLength = configuration.length?.build?.finishedCm ?? configuration.length?.value;
+        const extendedLength = Number(finishedLength) + Number(configuration.extender?.lengthCm);
+        wearingLength.textContent = configuration.extender?.selected && Number.isFinite(extendedLength)
+          ? `Wearing length with the extender is approximately ${extendedLength.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm.`
+          : "";
       }
+      summary.innerHTML = `
+          <h3>${heading}</h3>
+          <dl>
+            <div><dt>${escapeHtml(product.name)}</dt><dd>${money.format(productPrice(product))}</dd></div>
+            ${
+              configuration.length?.priceDelta
+                ? `<div><dt>${escapeHtml(configuration.length.label)}</dt><dd>+${money.format(configuration.length.priceDelta)}</dd></div>`
+                : ""
+            }
+            ${
+              configuration.clasp?.priceDelta
+                ? `<div><dt>${escapeHtml(configuration.clasp.label)}</dt><dd>+${money.format(configuration.clasp.priceDelta)}</dd></div>`
+                : ""
+            }
+            ${
+              configuration.pendant
+                ? `<div><dt>Pendant: ${escapeHtml(configuration.pendant.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.pendant.priceDelta))}</dd></div>`
+                : ""
+            }
+            ${
+              configuration.extender?.selected
+                ? `<div><dt>${escapeHtml(configuration.extender.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.extender.priceDelta))}</dd></div>`
+                : ""
+            }
+            <div class="summary-total"><dt>Total</dt><dd>${money.format(total)}</dd></div>
+          </dl>
+      `;
     } catch (validationError) {
       if (addButton) addButton.disabled = true;
+      if (wearingLength) wearingLength.textContent = "";
+      summary.innerHTML = "";
       if (error) error.textContent = validationError.message;
     }
   }
@@ -1879,14 +1921,14 @@
           </div>
           <div class="product-page__details">
             <div class="product-page__heading">
-              <p class="eyebrow">${escapeHtml(typeLabels[product.type] || product.type)}</p>
+              <p class="eyebrow">${escapeHtml(productTypes[product.type]?.label || product.type)}</p>
               <h1>${escapeHtml(product.name)}</h1>
             </div>
             <div class="product-page__info">
               <p class="price product-page-price">${escapeHtml(productPriceLabel(product))}</p>
               <p>${escapeHtml(product.description)}</p>
               ${renderRelatedWeights(product)}
-              ${renderProductSpecs(product, true)}
+              ${renderProductSpecs(product, "detail")}
               ${productLoreTeaser(product)}
               ${renderCustomisationForm(product)}
             </div>

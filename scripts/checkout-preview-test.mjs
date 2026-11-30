@@ -8,6 +8,14 @@ import { onRequestPost as createPayPal } from "../functions/api/create-paypal-or
 import { onRequestPost as createStripe } from "../functions/api/create-stripe-session.js";
 import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.js";
 import { normaliseOrder } from "../src/checkout-order.js";
+import { paypalOrderPayload, signOrder, stripeCheckoutSessionForm, verifyOrderToken } from "../src/checkout-shared.js";
+import {
+  configuredCartLine,
+  findLengthOption,
+  normaliseProductConfiguration,
+  productById,
+  productPriceAmount,
+} from "../src/product-catalog.js";
 
 const previewHost = "https://preview.gloamweald.pages.dev";
 const liveHost = "https://gloamweald.com";
@@ -80,7 +88,7 @@ test("production rejects test, archived and placeholder products before contacti
     throw new Error("Production should not contact a payment provider for these products.");
   });
 
-  for (const productId of ["functional-wallet-chain-product", "bonelink-wallet-chain", "half-persian-wallet-chain"]) {
+  for (const productId of ["functional-wallet-chain-product", "bonelink-wallet-chain", "half-persian-wallet-chain", "half-persian-necklace-standard"]) {
     const body = { ...input, items: [{ ...input.items[0], productId }] };
     const paypal = await createPayPal(context("/api/create-paypal-order", { host: liveHost, body }));
     const stripe = await createStripe(context("/api/create-stripe-session", { host: liveHost, body }));
@@ -139,6 +147,85 @@ test("server derives finished length surcharge, clasp, pendant and shipping from
 
   const archived = { ...input, items: [{ ...input.items[0], productId: "bonelink-wallet-chain" }] };
   assert.throws(() => normaliseOrder(archived, { preview: true }), /unknown product/);
+});
+
+test("necklace size and optional extender stay exact from cart to payment records", async () => {
+  const productId = "half-persian-necklace-standard";
+  const necklace = productById(productId);
+  const priceForLength = productPriceAmount(necklace) + findLengthOption(necklace, 56).priceDelta;
+  const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 5, priceDelta: 0 } };
+  const cartLine = configuredCartLine({ productId, quantity: 2, selections }, { includeTestProducts: true });
+  const restoredLine = configuredCartLine(cartLine, { includeTestProducts: true });
+  assert.equal(restoredLine.key, cartLine.key);
+  assert.equal(restoredLine.selections.length.value, 56);
+  assert.equal(restoredLine.selections.extender.lengthCm, 5);
+  assert.equal(restoredLine.price, priceForLength + 1);
+  assert.equal(restoredLine.lineTotal, 2 * (priceForLength + 1));
+
+  const { items: [line], ...orderDetails } = normaliseOrder({
+    ...input,
+    items: [restoredLine],
+  }, { preview: true });
+  assert.equal(line.cartKey, cartLine.key);
+  assert.deepEqual(line.selections, cartLine.selections);
+  assert.equal(line.unitAmount, priceForLength + 1);
+  assert.match(line.name, /56 cm.*5 cm.*extender/i);
+
+  const order = { ...orderDetails, items: [line] };
+  const [purchase] = paypalOrderPayload(order).purchase_units;
+  assert.equal(purchase.items[0].unit_amount.value, (priceForLength + 1).toFixed(2));
+  assert.match(purchase.items[0].name, /56 cm.*5 cm.*extender/i);
+  const token = await signOrder(env, order);
+  assert.deepEqual((await verifyOrderToken(env, token)).items[0].selections, cartLine.selections);
+
+  const stripe = stripeCheckoutSessionForm(order, {
+    successUrl: previewHost + "/success.html",
+    cancelUrl: previewHost + "/cart.html",
+  });
+  assert.equal(stripe.get("line_items[0][price_data][unit_amount]"), String(Math.round((priceForLength + 1) * 100)));
+  assert.match(stripe.get("line_items[0][price_data][product_data][name]"), /56 cm.*5 cm.*extender/i);
+  assert.match(stripe.get("metadata[items_1]"), /56 cm.*5 cm.*extender/i);
+
+  const withoutExtender = configuredCartLine({ productId, selections: { length: 56 } }, { includeTestProducts: true });
+  assert.equal(withoutExtender.price, priceForLength);
+  assert.equal(withoutExtender.selections.extender.selected, false);
+  assert.notEqual(withoutExtender.key, cartLine.key);
+
+  for (const [invalid, message] of [
+    [{ length: 50 }, /valid finished length/],
+    [{ length: 51, extender: 6 }, /valid extender length/],
+  ]) {
+    assert.throws(() => normaliseOrder({
+      ...input,
+      items: [{ productId, selections: invalid }],
+    }, { preview: true }), message);
+  }
+});
+
+test("verified necklace construction chooses whole repeats within tolerance", () => {
+  const necklace = structuredClone(productById("half-persian-necklace-standard"));
+  const length = necklace.customisation.length;
+  length.construction = {
+    wovenBaseCm: 0.5,
+    repeatCm: 0.7,
+    hardwareCm: 1.2,
+    toleranceCm: 0.4,
+  };
+
+  const configuration = normaliseProductConfiguration(necklace, { length: 51 });
+  assert.equal(configuration.length.value, 51);
+  assert.deepEqual(configuration.length.build, {
+    repeats: 70,
+    wovenCm: 49.5,
+    hardwareCm: 1.2,
+    finishedCm: 50.7,
+  });
+
+  length.construction.toleranceCm = 0.2;
+  assert.throws(() => normaliseProductConfiguration(necklace, { length: 51 }), /finishing tolerance/);
+
+  length.construction.hardwareCmByClasp = { [configuration.clasp.id]: 1.5 };
+  assert.equal(normaliseProductConfiguration(necklace, { length: 51 }).length.build.finishedCm, 51);
 });
 
 test("PayPal sandbox creates and captures a configured order with test-only email routing", async (t) => {
