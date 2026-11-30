@@ -1970,9 +1970,7 @@
               ${renderCustomisationForm(product)}
             </div>
           </div>
-        </div>
-        <div class="product-page-actions product-page__return">
-          <a class="button button--solid" href="${escapeHtml(shopUrl)}">Return to shop</a>
+          <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
         </div>
       </section>
     `;

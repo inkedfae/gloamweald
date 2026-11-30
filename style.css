@@ -1684,15 +1684,17 @@ button.product-photo {
   margin-bottom: 1.5rem;
 }
 
-.product-page__return {
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
-}
-
 .product-page-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(20rem, 0.95fr);
   gap: clamp(1.5rem, 4vw, 4rem);
   align-items: start;
+}
+
+.product-page__return {
+  grid-column: -2 / -1;
+  justify-self: stretch;
+  border-color: var(--bone);
 }
 
 .product-page__media-stack,
