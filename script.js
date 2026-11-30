@@ -1941,10 +1941,14 @@
       return;
     }
 
+    const continueUrl = continueShoppingUrl(product);
+    const returnPath = continueUrl.split(/[?#]/, 1)[0];
+    const shopUrl = ["/shop", "/shop.html"].includes(returnPath) ? continueUrl : "shop.html";
+
     updateProductMeta(product);
     root.innerHTML = `
       <section class="section product-page">
-        <a class="quiet-button product-back-link" href="${escapeHtml(continueShoppingUrl(product))}" data-continue-shopping>Continue shopping</a>
+        <a class="quiet-button product-back-link" href="${escapeHtml(continueUrl)}" data-continue-shopping>Continue shopping</a>
         <div class="product-page-layout${productHasLore(product) ? " product-page-layout--has-lore" : ""}">
           <div class="product-page__media-stack">
             <div class="product-page__media" data-product-page-gallery>
@@ -1966,6 +1970,9 @@
               ${renderCustomisationForm(product)}
             </div>
           </div>
+        </div>
+        <div class="product-page-actions product-page__return">
+          <a class="button button--solid" href="${escapeHtml(shopUrl)}">Return to shop</a>
         </div>
       </section>
     `;
