@@ -6,7 +6,7 @@ import {
   paypalBaseUrl,
   paypalEnvironment,
   paypalOrderPayload,
-  previewCheckoutEnabled,
+  checkoutRequestMode,
   signOrder,
 } from "../../src/checkout-shared.js";
 import { normaliseOrder } from "../../src/checkout-order.js";
@@ -20,7 +20,7 @@ import { normaliseOrder } from "../../src/checkout-order.js";
 */
 export async function onRequestPost(context) {
   try {
-    const preview = previewCheckoutEnabled(context);
+    const preview = checkoutRequestMode(context);
     assertCheckoutConfigured(context.env, preview);
     const input = await parseJsonBody(context.request);
     const order = normaliseOrder(input, { preview });

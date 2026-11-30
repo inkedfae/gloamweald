@@ -1,5 +1,6 @@
 import {
   assertCheckoutConfigured,
+  checkoutRequestMode,
   json,
   paypalEnvironment,
   previewCheckoutEnabled,
@@ -17,13 +18,22 @@ import {
 export async function onRequestGet(context) {
   const env = context.env || {};
   const previewCheckout = previewCheckoutEnabled(context);
-  let paypalConfigured = true;
+  let paypalConfigured = false;
+  let previewError = "";
   try {
-    assertCheckoutConfigured(env, previewCheckout);
-  } catch {
-    paypalConfigured = false;
+    checkoutRequestMode(context);
+  } catch (error) {
+    previewError = error.message;
   }
-  const stripeConfigured = stripeCheckoutConfigured(env, previewCheckout);
+  const stripeConfigured = !previewError && stripeCheckoutConfigured(env, previewCheckout);
+  if (!previewError) {
+    try {
+      assertCheckoutConfigured(env, previewCheckout);
+      paypalConfigured = true;
+    } catch {
+      // PayPal can be unavailable even when Stripe is ready.
+    }
+  }
 
   return json(200, {
     configured: paypalConfigured,
@@ -33,10 +43,10 @@ export async function onRequestGet(context) {
     ...(paypalConfigured ? { paypalClientId: env.PAYPAL_CLIENT_ID } : {}),
     currency: "AUD",
     paypalEnv: previewCheckout ? "sandbox" : paypalEnvironment(env),
-    error: paypalConfigured ? "" : "PayPal checkout is not configured yet.",
+    error: paypalConfigured ? "" : previewError || "PayPal checkout is not configured yet.",
     stripeError: stripeConfigured
       ? ""
-      : "Stripe checkout is not fully configured in Cloudflare yet.",
+      : previewError || "Stripe checkout is not fully configured in Cloudflare yet.",
   });
 }
 

@@ -10,11 +10,14 @@ import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.
 import { normaliseOrder } from "../src/checkout-order.js";
 import { paypalOrderPayload, signOrder, stripeCheckoutSessionForm, verifyOrderToken } from "../src/checkout-shared.js";
 import {
+  configuredBaseAmount,
   configuredCartLine,
+  configuredUnitAmount,
   findLengthOption,
   normaliseProductConfiguration,
   productById,
-  productPriceAmount,
+  productDisplayPrice,
+  GLOAMWEALD_PRODUCTS,
 } from "../src/product-catalog.js";
 
 const previewHost = "https://preview.gloamweald.pages.dev";
@@ -36,7 +39,7 @@ const input = {
     quantity: 1,
     price: 0,
     selections: {
-      length: { value: 70, priceDelta: 0 },
+      length: { value: 75, retailPrice: 0 },
       pendant: { id: "none", priceDelta: -999 },
     },
   }],
@@ -83,12 +86,12 @@ test("preview is a server opt-in and never applies to the main site", async () =
   assert.equal((await off.json()).previewCheckout, false);
 });
 
-test("production rejects test, archived and placeholder products before contacting providers", async (t) => {
+test("production rejects test and archived products before contacting providers", async (t) => {
   const request = t.mock.method(globalThis, "fetch", async () => {
     throw new Error("Production should not contact a payment provider for these products.");
   });
 
-  for (const productId of ["functional-wallet-chain-product", "bonelink-wallet-chain", "half-persian-wallet-chain", "half-persian-necklace-standard"]) {
+  for (const productId of ["functional-wallet-chain-product", "bonelink-wallet-chain"]) {
     const body = { ...input, items: [{ ...input.items[0], productId }] };
     const paypal = await createPayPal(context("/api/create-paypal-order", { host: liveHost, body }));
     const stripe = await createStripe(context("/api/create-stripe-session", { host: liveHost, body }));
@@ -96,6 +99,75 @@ test("production rejects test, archived and placeholder products before contacti
     assert.equal(stripe.status, 400);
   }
   assert.equal(request.mock.callCount(), 0);
+});
+
+test("all 19 launch products are orderable at their catalogue prices", () => {
+  assert.equal(GLOAMWEALD_PRODUCTS.length, 19);
+  for (const product of GLOAMWEALD_PRODUCTS) {
+    const [item] = normaliseOrder({ ...input, items: [{ productId: product.id }] }).items;
+    assert.equal(item.selections.length.value, product.customisation.length.defaultValue);
+    assert.equal(item.unitAmount, configuredBaseAmount(product, item.selections));
+    if (product.type === "wallet-chains") {
+      assert.deepEqual(product.customisation.length.options.map((option) => option.value), [45, 55, 65, 75]);
+      assert.equal(product.customisation.clasp.allowedOptionIds.length, 1);
+      assert.throws(() => normaliseOrder({
+        ...input, items: [{ productId: product.id, selections: { extender: 5 } }],
+      }), /Extenders are not available/);
+    }
+  }
+});
+
+test("price range sorts by actual prices and excludes option modifiers", () => {
+  const product = structuredClone(productById("half-persian-bracelet-standard"));
+  product.customisation.length.options = [
+    { value: 16, label: "16 cm", retailPrice: 25.5 },
+    { value: 17, label: "17 cm", retailPrice: 11 },
+    { value: 19, label: "19 cm", retailPrice: 18 },
+  ];
+  assert.equal(productDisplayPrice(product), "$11–$25.50 AUD");
+  const configuration = normaliseProductConfiguration(product, { length: 16, extender: 7 });
+  assert.equal(configuredUnitAmount(product, configuration), 27.5);
+  product.customisation.length.options[0].retailPrice = 10;
+  assert.equal(productDisplayPrice(product), "$10–$18 AUD");
+  product.customisation.length.options = [product.customisation.length.options[2]];
+  assert.equal(productDisplayPrice(product), "$18.00 AUD");
+});
+
+test("a hosted draft without sandbox opt-in cannot create a payment", async (t) => {
+  const environment = { ...env, CATALOG_PREVIEW_CHECKOUT: undefined, PAYPAL_ENV: "live", STRIPE_SECRET_KEY: "sk_live_mock" };
+  const request = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected provider request"));
+  const body = { ...input, items: [{ productId: "half-persian-bracelet-light" }] };
+  for (const endpoint of [createStripe, createPayPal]) {
+    const result = await endpoint(context("/api/create-order", { environment, body }));
+    assert.match((await result.json()).error, /enable sandbox checkout/);
+  }
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("production checkout creates provider requests using the selected retail price", async (t) => {
+  const environment = { ...env, PAYPAL_ENV: "live", STRIPE_SECRET_KEY: "sk_live_mock" };
+  const selections = { length: { value: 22, retailPrice: 0.01 }, extender: { value: 7, priceDelta: 0 } };
+  const body = { ...input, items: [{ productId: "half-persian-bracelet-light", selections }] };
+  const providerRequests = t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api-m.paypal.com/v1/oauth2/token") {
+      return Response.json({ access_token: "mock-token" });
+    }
+    if (url === "https://api-m.paypal.com/v2/checkout/orders") {
+      const [purchase] = JSON.parse(options.body).purchase_units;
+      assert.equal(purchase.items[0].unit_amount.value, "8.00");
+      return Response.json({ id: "MOCKRETAILORDER" });
+    }
+    assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
+    const fields = new URLSearchParams(options.body);
+    assert.equal(fields.get("line_items[0][price_data][unit_amount]"), "800");
+    return Response.json({ id: "cs_live_mock", url: "https://checkout.stripe.com/mock" });
+  });
+
+  for (const endpoint of [createStripe, createPayPal]) {
+    const result = await endpoint(context("/api/create-order", { host: liveHost, environment, body }));
+    assert.equal(result.status, 200, await result.text());
+  }
+  assert.equal(providerRequests.mock.callCount(), 3);
 });
 
 test("preview refuses live provider credentials before any payment request", async (t) => {
@@ -117,7 +189,7 @@ test("preview refuses live provider credentials before any payment request", asy
   assert.equal(request.mock.callCount(), 0);
 });
 
-test("server derives finished length surcharge, clasp, pendant and shipping from catalogue", () => {
+test("server derives absolute length price, clasp, pendant and shipping from catalogue", () => {
   const order = normaliseOrder(input, { preview: true });
   assert.equal(order.items[0].unitAmount, 11);
   assert.equal(order.shipping.amount, 13.95);
@@ -126,7 +198,7 @@ test("server derives finished length surcharge, clasp, pendant and shipping from
   assert.equal(order.items[0].selections.pendant.id, "none");
 
   for (const [key, value, error] of [
-    ["length", 71, /valid finished length/],
+    ["length", 70, /valid finished length/],
     ["clasp", "invalid-hardware", /compatible clasp/],
     ["pendant", "invalid-pendant", /valid pendant/],
   ]) {
@@ -139,7 +211,7 @@ test("server derives finished length surcharge, clasp, pendant and shipping from
     ["half-persian-wallet-chain", "sword"],
     ["full-flat-persian-wallet-chain", "raven-skull"],
   ]) {
-    const orderInput = { ...input, items: [{ productId, selections: { length: 70 } }] };
+    const orderInput = { ...input, items: [{ productId, selections: { length: 75 } }] };
     const [item] = normaliseOrder(orderInput, { preview: true }).items;
     assert.equal(item.selections.pendant.id, pendant);
     assert.equal(item.unitAmount, 11);
@@ -152,7 +224,7 @@ test("server derives finished length surcharge, clasp, pendant and shipping from
 test("necklace size and optional extender stay exact from cart to payment records", async () => {
   const productId = "half-persian-necklace-standard";
   const necklace = productById(productId);
-  const priceForLength = productPriceAmount(necklace) + findLengthOption(necklace, 56).priceDelta;
+  const priceForLength = findLengthOption(necklace, 56).retailPrice;
   const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 5, priceDelta: 0 } };
   const cartLine = configuredCartLine({ productId, quantity: 2, selections }, { includeTestProducts: true });
   const restoredLine = configuredCartLine(cartLine, { includeTestProducts: true });

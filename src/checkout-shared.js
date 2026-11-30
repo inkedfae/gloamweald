@@ -68,7 +68,19 @@ export function previewCheckoutEnabled(context) {
 
   const { hostname } = new URL(context.request.url);
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname)
-    || /^[^.]+\.[^.]+\.pages\.dev$/.test(hostname);
+    || isPagesPreview(context);
+}
+
+function isPagesPreview(context) {
+  return context.request && /^[^.]+\.[^.]+\.pages\.dev$/.test(new URL(context.request.url).hostname);
+}
+
+export function checkoutRequestMode(context) {
+  const preview = previewCheckoutEnabled(context);
+  if (isPagesPreview(context) && !preview) {
+    throw new Error("To test checkout on this preview, enable sandbox checkout in Cloudflare Preview.");
+  }
+  return preview;
 }
 
 function assertOrderEmailsConfigured(env, preview) {

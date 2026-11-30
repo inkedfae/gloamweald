@@ -3,7 +3,7 @@ import {
   createStripeCheckoutSession,
   json,
   parseJsonBody,
-  previewCheckoutEnabled,
+  checkoutRequestMode,
 } from "../../src/checkout-shared.js";
 import { normaliseOrder } from "../../src/checkout-order.js";
 
@@ -17,7 +17,7 @@ import { normaliseOrder } from "../../src/checkout-order.js";
 */
 export async function onRequestPost(context) {
   try {
-    const preview = previewCheckoutEnabled(context);
+    const preview = checkoutRequestMode(context);
     assertStripeCheckoutConfigured(context.env, preview);
     const input = await parseJsonBody(context.request);
     const order = normaliseOrder(input, { preview });

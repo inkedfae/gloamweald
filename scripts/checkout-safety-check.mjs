@@ -97,9 +97,7 @@ const {
   GLOAMWEALD_COLLECTIONS,
   GLOAMWEALD_ARCHIVED_PRODUCTS,
   GLOAMWEALD_PRODUCTS,
-  BRACELET_LENGTH_TOLERANCE_NOTE,
   NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-  STANDARD_EXTENDER_OPTIONS,
   claspOptionsForProduct,
   checkoutProductById,
   extenderOptionsForProduct,
@@ -422,7 +420,7 @@ const optionSignature = (options) =>
       priceDelta: Number(option.priceDelta || 0),
     })),
   );
-const standardExtenderSignature = optionSignature(STANDARD_EXTENDER_OPTIONS);
+const standardExtenderSignature = optionSignature([{ value: 3 }, { value: 5, priceDelta: 1 }, { value: 7, priceDelta: 2 }]);
 const orderableBracelets = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "bracelets",
 );
@@ -443,28 +441,27 @@ check(
   orderableBracelets.length > 0 && orderableBracelets.every((product) => {
     const length = product.customisation?.length;
     const options = lengthOptionsForProduct(product);
-    return length?.enabled === true && length.toleranceNote === BRACELET_LENGTH_TOLERANCE_NOTE &&
-      options.length > 0 && options.every((option) => {
+    return length?.enabled === true && length.defaultValue === 19 &&
+      options.map((option) => option.value).join(",") === "16,17,18,19,20,21,22" && options.every((option) => {
         const normalised = normaliseProductConfiguration(product, { length: option.value });
-        return normalised.length.priceDelta === option.priceDelta;
+        return normalised.length.retailPrice === option.retailPrice;
       });
   }),
-  "Each permitted bracelet length validates with its configured surcharge and tolerance note.",
+  "Each permitted bracelet length validates with its configured absolute price and standard default.",
 );
 
 check(
   "launch necklaces use four standard finished lengths",
   orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
     const options = lengthOptionsForProduct(product);
-    return product.customisation.length.mode === "standard-necklace" &&
-      product.customisation.length.defaultValue === 51 &&
+    return product.customisation.length.defaultValue === 51 &&
       options.map((option) => option.value).join(",") === "41,46,51,56" &&
       options.every((option) => {
         const normalised = normaliseProductConfiguration(product, { length: option.value });
-        return normalised.length.priceDelta === option.priceDelta;
+        return normalised.length.retailPrice === option.retailPrice;
       });
   }),
-  "Each standard finished necklace length validates with its own configured surcharge.",
+  "Each standard finished necklace length validates with its own absolute price.",
 );
 
 check(
@@ -480,12 +477,12 @@ check(
 );
 
 check(
-  "bracelet extenders retain their 2-10 cm options and prices",
+  "bracelet extenders offer 3, 5, and 7 cm options",
   orderableBracelets.length > 0 && orderableBracelets.every((product) =>
     product.customisation?.extender?.enabled === true &&
     optionSignature(extenderOptionsForProduct(product)) === standardExtenderSignature,
   ),
-  "Bracelet extenders remain free for 2–5 cm and $1 for 6–10 cm.",
+  "Bracelet extenders cost $0, $1, and $2 for 3, 5, and 7 cm respectively.",
 );
 
 check(
@@ -512,18 +509,18 @@ check(
     const selections = { clasp, extender: "no" };
     if (length !== undefined) selections.length = length;
 
-    const free = normaliseProductConfiguration(product, { ...selections, extender: 5 }).extender;
-    const paid = normaliseProductConfiguration(product, { ...selections, extender: 6 }).extender;
+    const free = normaliseProductConfiguration(product, { ...selections, extender: 3 }).extender;
+    const paid = normaliseProductConfiguration(product, { ...selections, extender: 7 }).extender;
     return (
       free.selected === true &&
-      free.lengthCm === 5 &&
+      free.lengthCm === 3 &&
       Number(free.priceDelta || 0) === 0 &&
       paid.selected === true &&
-      paid.lengthCm === 6 &&
-      Number(paid.priceDelta || 0) === 1
+      paid.lengthCm === 7 &&
+      Number(paid.priceDelta || 0) === 2
     );
   }),
-  "Backend catalogue normalisation keeps 5 cm bracelet extenders free and 6 cm bracelet extenders at +$1.",
+  "Backend catalogue normalisation keeps 3 cm bracelet extenders free and 7 cm bracelet extenders at +$2.",
 );
 
 check(

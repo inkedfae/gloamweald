@@ -138,13 +138,13 @@
   function priceDeltaLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "Included";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function addOnPriceLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "$0";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function cartProductUrl(item) {
@@ -172,7 +172,7 @@
     const selections = item.selections || {};
     const rows = [];
 
-    if (selections.length?.label) {
+    if (selections.length?.label && selections.length.retailPrice === undefined) {
       rows.push({
         label: `Length: ${selections.length.label}`,
         price: priceDeltaLabel(selections.length.priceDelta),
@@ -207,7 +207,9 @@
 
     return `
       <dl class="cart-line-costs" aria-label="Price details for ${escapeHtml(item.productName || item.product.name)}">
-        <div><dt>Base piece</dt><dd>${basePrice}</dd></div>
+        <div><dt>${selections.length?.retailPrice !== undefined
+          ? escapeHtml(`Piece at ${selections.length.label}`)
+          : "Base piece"}</dt><dd>${basePrice}</dd></div>
         ${rows
           .map(
             (row) => `

@@ -104,13 +104,11 @@ related-product thumbnails in the lore dialog.
 
 ## Launch catalogue and checkout eligibility
 
-The 18 launch pieces and the Functional Wallet Chain Product display AUD $1.00
-as a placeholder base price. Visitors can browse and configure the test product
-in the shop. Public checkout rejects both placeholder-priced and test products.
-Before enabling real purchases for a piece, confirm
-its retail price, length rules, compatible hardware, imagery, and availability.
-Set its final `price.amount`, set `placeholderPrice: false`, and enable `orderable`
-when the piece is ready to sell.
+All 19 launch products are orderable at the prices in their own `lengthPrices`
+entries. Each length price is an absolute AUD retail price, and the display
+range is generated automatically. The Functional Wallet Chain Product is
+visible in the shop for configuration checks and can be purchased through the
+enabled sandbox checkout.
 
 Historical pieces and their lore remain in the catalogue source as archived
 records. Published pieces appear in shopping results. Existing Weald stories
@@ -150,8 +148,7 @@ npx wrangler pages dev . --binding CATALOG_PREVIEW_CHECKOUT=true
 ```
 
 Open the local URL Wrangler prints. The test product is listed in the shop and
-can also be opened at `/products/functional-wallet-chain-product`. Cart and
-payment testing requires an enabled Preview environment and sandbox providers.
+can also be opened at `/products/functional-wallet-chain-product`. Cart and payment testing for that product requires an enabled Preview environment and sandbox providers. Hosted previews only accept sandbox payments.
 
 Set `CATALOG_PREVIEW_CHECKOUT=true` in Cloudflare's **Preview** environment
 for deployed branch previews. Use a Cloudflare Pages deployment or branch
@@ -252,5 +249,6 @@ These checks verify that `/api/checkout-config` exposes only public config, fron
 code does not contain server-only environment variable names, the PayPal SDK is
 loaded only after a public Client ID is returned, Stripe uses only local backend
 routes, and the backend order token flow still works. The preview suite also runs
-mocked provider requests and verifies that production blocks placeholders before
-contacting a payment provider.
+mocked provider requests and verifies that launch products are orderable at
+catalogue prices and that production blocks the test product before contacting
+a payment provider.

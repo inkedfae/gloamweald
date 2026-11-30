@@ -9,7 +9,7 @@ Product data lives in [src/product-catalog.js](src/product-catalog.js). That fil
 3. Select a `type` and `profile`, and enter the `aesthetics` that describe the finished piece. Use `components` for searchable additions such as gemstone, bone, or glass. Lore appears in the Components filter automatically when a product has a story.
 4. Use the same `productFamily` on different weights of the same design and type. The product page generates **Explore other weights** automatically.
 5. Add `lore` when the product has a story. Set compatible customisation options per piece and confirm them before accepting orders.
-6. Keep `placeholderPrice: true` through test pricing. Once a piece has a confirmed price and can be fulfilled, update `price.amount`, set `placeholderPrice: false`, and set `orderable: true`.
+6. Enter the finished lengths and retail prices on the product. New launch-style entries are orderable by default. Set `orderable: false` if you want to show the piece without accepting orders.
 7. Check the product page and option prices in a test cart before selling.
 
 ## Archive or reintroduce a product
@@ -20,46 +20,39 @@ and its old product page points shoppers back to the active shop. To bring that
 piece back, set `publication: "published"` and confirm its photographs,
 options, length rules, and pricing.
 
-The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing
-matches an earlier piece, set `archivedSourceId` to the old ID to reuse its
-verified configuration and link. Check the inherited options and images before
-publishing the new listing.
+The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing matches an earlier piece, set `archivedSourceId` to the old ID to reuse relevant data and the legacy URL. Check the inherited options and images before publishing. The catalogue-visible demonstration is in `GLOAMWEALD_TEST_PRODUCTS` and uses the sandbox checkout.
 
-## Change bracelet sizes
+## Set finished lengths and prices
 
-Many bracelet entries use the shared length options:
+Edit the product's entry in `LAUNCH_PRODUCT_DEFINITIONS` in `src/product-catalog.js`.
 
 ```js
-options: STANDARD_BRACELET_LENGTHS,
+lengthPrices: { 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 6 },
+defaultLengthCm: 19,
 ```
 
-That currently gives:
+- To change a price, edit the AUD amount beside its length. For example,
+  replace `22: 6` with `22: 45`.
+- To add a length, add a centimetre and price pair. To remove a length,
+  delete its pair. If you remove the default, select a remaining length.
+- To change the default, edit `defaultLengthCm`. The value must match a key
+  in `lengthPrices`.
 
-- 14-21 cm included
-- 21.5-23 cm +$5
-- 23.5-25 cm +$10
+Each number is the entire retail price at that length. The shop and product
+page calculate their range from those prices, and checkout reads the selected
+price from the same record. Extender, clasp and pendant modifiers are
+applied to the selected price only. To maintain older incremental designs,
+use `price.amount` and `customisation.length.options` with `priceDelta`
+instead of `lengthPrices`. The original adjustment helpers remain available.
 
-Keep the bracelet tolerance note on bracelet products so customers know the finished length may be slightly over the requested size, but never smaller.
-Keep any piece-specific increments or limits. Review entries whose lengths are
-marked provisional before enabling live orders.
-
-## Change necklace lengths
-
-The four single-weave necklaces use `SINGLE_WEAVE_NECKLACE_CUSTOMISATION`.
-The four finished lengths are 41, 46, 51 and 56 cm, with 51 cm selected by
-default. Each length includes the clasp and attachment hardware. Override
-the length options on an individual product to set a surcharge through
-`priceDelta`. The previous `necklaceAdjustmentOptions` helper remains
-available for a product that needs adjustable lengths.
-
-When real measurements are available, set `length.construction` with the
-measured `wovenBaseCm`, `repeatCm`, `hardwareCm` and `toleranceCm`.
-Use `hardwareCmByClasp` for hardware-length overrides keyed by clasp ID.
-The catalogue calculates the nearest whole repeat count and rejects
-combinations outside the specified tolerance. The launch values are nominal
-until the weave and hardware measurements are confirmed.
-
-Use the existing custom order enquiry for other finished lengths.
+Measure finished length including clasps and connecting hardware and excluding
+extenders and dangling pendants. For a specific product, set
+`customisation.length.construction` with measured `wovenBaseCm`, `repeatCm`,
+`hardwareCm` and `toleranceCm`. Set `overlapCm` for any measured hardware
+overlap, and use `hardwareCmByClasp` and `overlapCmByClasp` for overrides by
+clasp ID. The catalogue calculates whole repeats and rejects combinations
+outside the configured tolerance. Finished lengths are nominal until the
+measurements are confirmed. Other lengths go through the custom order enquiry.
 
 ## Change clasp availability
 
@@ -74,7 +67,7 @@ allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
 
 The `includedOptionId` is the clasp supplied at no extra cost for that specific product. The included clasp must also appear in `allowedOptionIds`.
 
-Do not add a clasp ID to a product unless that clasp is structurally suitable for that design.
+Set these fields under the product’s `customisation.clasp` and include `enabled: true`. An entry with one compatible clasp assigns it automatically. Add a second compatible ID to show the clasp selection. Only add hardware suitable for the design.
 Use `optionOverrides` under the product's clasp configuration when one piece
 needs its own option price or images. The pendant configuration supports the
 same overrides. Check both the default and pendant-free gallery before selling
@@ -82,34 +75,34 @@ a wallet chain.
 
 ## Change extender options
 
-Bracelets continue to use the shared extender options:
+Bracelet defaults are 3 cm at $0, 5 cm at $1, and 7 cm at $2. Necklaces
+default to an optional 5 cm extender at $1. All extenders are permanently
+attached during manufacture. The starting selection is always No extender.
+Wallet chains currently have extenders disabled.
+
+Override these defaults on the individual product under `customisation.extender`:
 
 ```js
-options: STANDARD_EXTENDER_OPTIONS,
+extender: {
+  enabled: true,
+  options: [
+    { value: 5, label: "5 cm", priceDelta: 1 },
+  ],
+},
 ```
 
-That currently gives:
+Set `enabled: false` to remove extenders. Edit `value`, `label`, and
+`priceDelta` to set length, display text and cost. Options can also include
+`images`, `material`, `dimensions`, and `compatibleClaspIds`.
 
-- 2-5 cm: $0
-- 6-10 cm: +$1
+## Add lore to The Weald
 
-Single-weave necklaces offer one optional 5 cm stainless steel extender for
-AUD $1.00. Under a product's `customisation.extender`, set `enabled: false`
-to remove it, or override the option's `priceDelta`, `images`, `material`,
-and `dimensions` for that product. Use `compatibleClaspIds` to restrict the
-extender to particular clasps.
-
-## Change prices
-
-There are several price layers:
-
-- Base product price: `price.amount`
-- Length surcharge: each length option's `priceDelta`
-- Clasp surcharge: the global clasp option's `priceDelta`
-- Extender surcharge: each extender option's `priceDelta`
-- Pendant surcharge: each pendant option's `priceDelta`
-
-The cart and checkout backend calculate the final item price from this catalogue data.
+Store the full story in the product's `lore` field in `src/product-catalog.js`.
+Edit `WORLD_LORE_FROM_EDGE` in `src/world-content.js` to add a lore card.
+Set `storyProductId` to the stable ID of the product containing the story
+and add any associated IDs to `relatedProductIds`. Public product links
+appear automatically for published matching IDs. Archived stories keep
+their lore and associations.
 
 ## Add product images
 

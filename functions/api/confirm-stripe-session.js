@@ -1,7 +1,7 @@
 import {
   assertStripeMode,
   json,
-  previewCheckoutEnabled,
+  checkoutRequestMode,
   retrieveStripeCheckoutSession,
 } from "../../src/checkout-shared.js";
 
@@ -14,7 +14,7 @@ import {
 */
 export async function onRequestGet(context) {
   try {
-    const preview = previewCheckoutEnabled(context);
+    const preview = checkoutRequestMode(context);
     assertStripeMode(context.env, preview);
     const sessionId = new URL(context.request.url).searchParams.get("session_id") || "";
     const session = await retrieveStripeCheckoutSession(context.env, sessionId);

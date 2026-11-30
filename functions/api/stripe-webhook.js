@@ -1,7 +1,7 @@
 import {
   assertStripeMode,
   json,
-  previewCheckoutEnabled,
+  checkoutRequestMode,
   verifyStripeWebhookSignature,
 } from "../../src/checkout-shared.js";
 import { sendStripeOrderEmailsOnce } from "../../src/customer-order-emails.js";
@@ -19,7 +19,7 @@ export async function onRequestPost(context) {
     const signature = context.request.headers.get("Stripe-Signature") || "";
     const event = await verifyStripeWebhookSignature(context.env, rawBody, signature);
     const session = event.data?.object;
-    const preview = previewCheckoutEnabled(context);
+    const preview = checkoutRequestMode(context);
 
     if (
       (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&

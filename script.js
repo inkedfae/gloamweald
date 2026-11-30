@@ -429,7 +429,7 @@
       ? `<a class="product-collection-link" href="${escapeHtml(collection.url)}">${escapeHtml(collection.name)}</a>`
       : "";
     const orderable = productCanBePurchased(product);
-    const price = product.placeholderPrice && !orderable ? null : productPrice(product);
+    const price = productPrice(product);
     const madeToOrder = orderable && /made to order/i.test(product.status || "");
 
     return `
@@ -1038,9 +1038,9 @@
     const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
       const name = fieldset.dataset.shopFilter;
       const labels = groupLabels[name];
-      const showAll = name === "component";
+      const isComponent = name === "component";
       const shown = new Set(cards.flatMap((card) => card.facets[name]));
-      if (showAll) {
+      if (isComponent) {
         for (const value of Object.keys(SHOP_COMPONENTS)) shown.add(value);
         shown.delete("fossil");
       }
@@ -1050,7 +1050,7 @@
         labels,
         values,
         shown,
-        showAll,
+        isComponent,
         fieldset,
         options: fieldset.querySelector(".filter-options"),
         selected: new Set(),
@@ -1061,21 +1061,16 @@
       if (option.value.startsWith("profile-")) option.hidden = profileGroup.shown.size < 2;
     }
 
-    function isFilterPressed(group, value) {
-      return value === "all" ? group.selected.size === 0 : group.selected.has(value);
-    }
-
     function renderFilterOptions(group) {
       const visibleValues = group.values.filter((value) => group.shown.has(value) || group.selected.has(value));
-      if (group.showAll) visibleValues.unshift("all");
       group.fieldset.hidden = visibleValues.length === 0;
       group.options.replaceChildren(...visibleValues.map((value) => {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.filterValue = value;
-        button.textContent = value === "all" ? "All" : group.labels[value] || value;
-        if (group.showAll && value === "fossil") button.textContent = "Remove Fossil filter";
-        button.setAttribute("aria-pressed", String(isFilterPressed(group, value)));
+        button.textContent = group.labels[value] || value;
+        if (group.isComponent && value === "fossil") button.textContent = "Remove Fossil filter";
+        button.setAttribute("aria-pressed", String(group.selected.has(value)));
         return button;
       }));
     }
@@ -1154,21 +1149,16 @@
         if (!button) return;
 
         const { filterValue } = button.dataset;
-        if (filterValue === "all") {
-          group.selected.clear();
-        } else if (group.selected.has(filterValue)) {
+        if (group.selected.has(filterValue)) {
           group.selected.delete(filterValue);
         } else {
           group.selected.add(filterValue);
         }
-        if (filterValue === "all" || !group.shown.has(filterValue)) {
+        if (!group.shown.has(filterValue)) {
           renderFilterOptions(group);
           (group.options.querySelector("button") || search).focus({ preventScroll: true });
         } else {
-          button.setAttribute("aria-pressed", String(isFilterPressed(group, filterValue)));
-          group.options.querySelector('[data-filter-value="all"]')?.setAttribute(
-            "aria-pressed", String(isFilterPressed(group, "all")),
-          );
+          button.setAttribute("aria-pressed", String(group.selected.has(filterValue)));
         }
         updateShopUrl();
         updateProducts();
@@ -1202,13 +1192,13 @@
   function priceDeltaLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "Included";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function addOnPriceLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "$0";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function productSlugFromLocation() {
@@ -1453,7 +1443,7 @@
           </ul>
           <p>For example, if your wrist measures 17 cm, choose approximately 18.5-19 cm for a comfortable fit.</p>
           <p>No measuring tape? Wrap a piece of string around your wrist, mark where the ends meet, then measure the string against a ruler.</p>
-          <p>Wider or heavier bracelets can feel tighter than finer chains, so choose the larger option if you are between sizes. You can also add the complimentary extender for greater adjustability.</p>
+          <p>Wider or heavier bracelets can feel tighter than finer chains, so choose the larger option if you are between sizes. An extender can add more adjustment points for fit.</p>
         </div>
       </details>
     `;
@@ -1477,6 +1467,9 @@
 
     const isDefault = (option) => String(option.value) === String(config.defaultValue);
     const useSelect = config.inputType === "select" || options.length > 8;
+    const optionPrice = (option) => Number.isFinite(option.retailPrice)
+      ? money.format(option.retailPrice)
+      : priceDeltaLabel(option.priceDelta);
     const control =
       useSelect
         ? `
@@ -1488,7 +1481,7 @@
                 .map(
                   (option) => `
                     <option value="${escapeHtml(option.value)}" ${isDefault(option) ? "selected" : ""}>
-                      ${escapeHtml(option.label)}${option.priceDelta ? ` - +${money.format(option.priceDelta)}` : ""}
+                      ${escapeHtml(option.label)}${Number.isFinite(option.retailPrice) || option.priceDelta ? ` - ${escapeHtml(optionPrice(option))}` : ""}
                     </option>
                   `,
                 )
@@ -1504,7 +1497,7 @@
                   <label class="size-option">
                     <input type="radio" name="length" value="${escapeHtml(option.value)}" ${isDefault(option) ? "checked" : ""} ${config.required ? "required" : ""} aria-describedby="${descriptionId}" />
                     <span>${escapeHtml(option.label)}</span>
-                    <small>${escapeHtml(priceDeltaLabel(option.priceDelta))}</small>
+                    <small>${escapeHtml(optionPrice(option))}</small>
                   </label>
                 `,
               )
@@ -1530,12 +1523,12 @@
     if (!config?.enabled) return "";
 
     const options = catalog.claspOptionsForProduct?.(product) || [];
-    if (!options.length) return "";
+    if (options.length < 2) return "";
 
     return `
       <fieldset class="customisation-field customisation-field--clasp">
         <legend>Choose your clasp</legend>
-        ${options.length > 1 ? "<p>Keep the included clasp or choose another compatible style.</p>" : ""}
+        <p>Keep the included clasp or choose another compatible style.</p>
         <div class="clasp-options">
           ${options
             .map((option, index) => {
@@ -1548,7 +1541,7 @@
                   <span class="clasp-option__image">${image}</span>
                   <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
                   <span class="clasp-option__meta">${escapeHtml(option.provisional ? "Provisional option" : option.dimensions || "Measurement to be added")}</span>
-                  <span class="clasp-option__price">${escapeHtml(option.isIncluded ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
+                  <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
                 </label>
               `;
             })
@@ -1596,7 +1589,8 @@
     return `
       <fieldset class="customisation-field customisation-field--extender" data-extender-field>
         <legend>Add an extender</legend>
-        <p>${escapeHtml(config.helperText || "Choose an optional extender for a little extra adjustability.")}</p>
+        <p>Extenders are permanently attached. They add adjustable wearing length beyond the selected finished length.</p>
+        ${config.helperText ? `<p>${escapeHtml(config.helperText)}</p>` : ""}
         <label class="custom-select">
           <span class="visually-hidden">Extender length</span>
           <select name="extender" data-extender-control>
@@ -1615,9 +1609,7 @@
         ${options.some((option) => option.image || option.images?.length || option.material || option.dimensions || option.description)
           ? '<div class="extender-option-details" data-extender-details hidden></div>'
           : ""}
-        ${product.customisation?.length?.mode === "standard-necklace"
-          ? '<p class="field-note" data-wearing-length role="status"></p>'
-          : ""}
+        <p class="field-note" data-wearing-length role="status"></p>
         <p class="field-note" data-extender-note></p>
       </fieldset>
     `;
@@ -1653,7 +1645,7 @@
 
   function renderCustomisationForm(product) {
     const purchasable = productCanBePurchased(product);
-    const showPrice = purchasable || (product.placeholderPrice && product.orderable && productPrice(product) !== null);
+    const showPrice = purchasable || ((product.placeholderPrice || product.publication === "test") && product.orderable && productPrice(product) !== null);
     const customisationFields = renderCustomisationFields(product);
     const hasCustomisationFields = customisationFields.trim().length > 0;
     const note = product.customisation?.hardwareNote
@@ -1850,21 +1842,23 @@
         const finishedLength = configuration.length?.build?.finishedCm ?? configuration.length?.value;
         const extendedLength = Number(finishedLength) + Number(configuration.extender?.lengthCm);
         wearingLength.textContent = configuration.extender?.selected && Number.isFinite(extendedLength)
-          ? `Wearing length with the extender is approximately ${extendedLength.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm.`
+          ? `Wearing length with the extender is approximately ${Number(finishedLength).toLocaleString("en-AU", { maximumFractionDigits: 1 })}–${extendedLength.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm, depending on the usable attachment points.`
           : "";
       }
       summary.innerHTML = `
           <h3>${heading}</h3>
           <dl>
-            <div><dt>${escapeHtml(product.name)}</dt><dd>${money.format(productPrice(product))}</dd></div>
+            <div><dt>${escapeHtml(configuration.length?.retailPrice !== undefined
+              ? `${product.name} · ${configuration.length.label}`
+              : product.name)}</dt><dd>${money.format(catalog.configuredBaseAmount(product, configuration))}</dd></div>
             ${
               configuration.length?.priceDelta
-                ? `<div><dt>${escapeHtml(configuration.length.label)}</dt><dd>+${money.format(configuration.length.priceDelta)}</dd></div>`
+                ? `<div><dt>${escapeHtml(configuration.length.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.length.priceDelta))}</dd></div>`
                 : ""
             }
             ${
               configuration.clasp?.priceDelta
-                ? `<div><dt>${escapeHtml(configuration.clasp.label)}</dt><dd>+${money.format(configuration.clasp.priceDelta)}</dd></div>`
+                ? `<div><dt>${escapeHtml(configuration.clasp.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.clasp.priceDelta))}</dd></div>`
                 : ""
             }
             ${

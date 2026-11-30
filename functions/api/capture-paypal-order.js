@@ -5,7 +5,7 @@ import {
   paypalAccessToken,
   paypalBaseUrl,
   paypalEnvironment,
-  previewCheckoutEnabled,
+  checkoutRequestMode,
   verifyOrderToken,
 } from "../../src/checkout-shared.js";
 import { sendPayPalOrderEmails } from "../../src/customer-order-emails.js";
@@ -19,7 +19,7 @@ import { sendPayPalOrderEmails } from "../../src/customer-order-emails.js";
 */
 export async function onRequestPost(context) {
   try {
-    const preview = previewCheckoutEnabled(context);
+    const preview = checkoutRequestMode(context);
     assertCheckoutConfigured(context.env, preview);
     const input = await parseJsonBody(context.request);
     const orderID = String(input.orderID || "");

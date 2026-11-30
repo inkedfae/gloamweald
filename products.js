@@ -60,6 +60,7 @@
         checkoutConfiguredLineItem,
         claspOptionsForProduct,
         claspSupportsExtender,
+        configuredBaseAmount,
         configuredCartLine,
         configuredUnitAmount,
         customisationForProduct,

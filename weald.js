@@ -4,6 +4,7 @@ import {
   GLOAMWEALD_ARCHIVED_PRODUCTS,
   archivedProductById,
   productSlug,
+  publishedProductForLegacySlug,
 } from "./src/product-catalog.js";
 import {
   WORLD_BEGIN_HERE,
@@ -221,13 +222,15 @@ function scrollTargetToTop(target, behavior = "smooth") {
 }
 
 function relatedProductsForEntry(entry) {
-  const ids = Array.isArray(entry.relatedProductIds)
-    ? entry.relatedProductIds
-    : entry.relatedProductId
-      ? [entry.relatedProductId]
-      : [];
-
-  return ids.map((id) => productsById.get(id)).filter(Boolean);
+  const relatedIds = Array.isArray(entry.relatedProductIds) ? entry.relatedProductIds : [entry.relatedProductId];
+  const ids = new Set([entry.storyProductId, ...relatedIds].filter(Boolean));
+  const products = [...ids].map((id) => {
+    const active = productsById.get(id);
+    if (active) return active;
+    const archived = archivedProductById(id);
+    return archived ? publishedProductForLegacySlug(productSlug(archived)) : null;
+  });
+  return [...new Set(products.filter(Boolean))];
 }
 
 function storyProductForEntry(entry) {
@@ -244,9 +247,10 @@ function productTextLinkHtml(product) {
     <a
       class="tale-card__product-link"
       href="${escapeHtml(productPageHref(product))}"
-      data-product-link
-      data-product-id="${escapeHtml(product.id)}"
-    >${escapeHtml(product.name)}</a>
+      target="_blank" rel="noopener noreferrer"
+      data-lore-card-link
+      aria-label="View associated piece: ${escapeHtml(product.name)} (opens in a new tab)"
+    >View associated piece</a>
   `;
 }
 
@@ -379,14 +383,21 @@ function renderLoreFromEdge() {
       (entry) => {
         const storyProduct = storyProductForEntry(entry);
         const archivedLore = storyProduct?.publication === "archived" ? " data-archived-lore" : "";
-        const cardAttributes = storyProduct
-          ? ` role="button" tabindex="0" data-lore-open="${escapeHtml(storyProduct.id)}"${archivedLore}${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`
+        const loreAttributes = storyProduct
+          ? ` data-lore-open="${escapeHtml(storyProduct.id)}"${archivedLore}${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`
           : "";
+        const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.relatedCollectionId);
+        const cardAttributes = storyProduct
+          ? `${hasLinks ? ' tabindex="-1"' : ' role="button" tabindex="0"'}${loreAttributes}`
+          : "";
+        const heading = storyProduct && hasLinks
+          ? `<button type="button" class="tale-card__story-button"${loreAttributes}>${escapeHtml(entry.title)}</button>`
+          : escapeHtml(entry.title);
 
         return `
         <article class="tale-card${storyProduct ? " tale-card--interactive" : ""}"${cardAttributes}>
           <p class="tale-card__category">${escapeHtml(entry.category)}</p>
-          <h3>${escapeHtml(entry.title)}</h3>
+          <h3>${heading}</h3>
           <p>${escapeHtml(entry.excerpt)}</p>
           <div class="tale-card__actions">
             ${relationshipHtml(entry)}
