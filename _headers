@@ -1,0 +1,9 @@
+# Revalidate catalogue data and its shared renderer on each visit.
+/src/product-catalog.js
+  Cache-Control: no-cache
+/products.js
+  Cache-Control: no-cache
+/script.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache

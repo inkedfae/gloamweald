@@ -6,7 +6,7 @@
     This compatibility loader keeps the existing non-module pages working without
     duplicating product IDs, prices, or catalogue metadata here.
   */
-  const CATALOG_PATH = "src/product-catalog.js";
+  const CATALOG_PATH = "src/product-catalog.js?v=2";
 
   function loadPreviewConfig() {
     const { hostname } = window.location;
