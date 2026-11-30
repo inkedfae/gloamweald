@@ -104,7 +104,7 @@ related-product thumbnails in the lore dialog.
 
 ## Launch catalogue and checkout eligibility
 
-All 19 launch products are orderable at the prices in their own `lengthPrices`
+Launch products are orderable at the prices in their own `lengthPrices`
 entries. Each length price is an absolute AUD retail price, and the display
 range is generated automatically. The Functional Wallet Chain Product is
 visible in the shop for configuration checks and can be purchased through the

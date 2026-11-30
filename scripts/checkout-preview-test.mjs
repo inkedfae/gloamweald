@@ -101,8 +101,8 @@ test("production rejects test and archived products before contacting providers"
   assert.equal(request.mock.callCount(), 0);
 });
 
-test("all 19 launch products are orderable at their catalogue prices", () => {
-  assert.equal(GLOAMWEALD_PRODUCTS.length, 19);
+test("all 20 launch products are orderable at their catalogue prices", () => {
+  assert.equal(GLOAMWEALD_PRODUCTS.length, 20);
   for (const product of GLOAMWEALD_PRODUCTS) {
     const [item] = normaliseOrder({ ...input, items: [{ productId: product.id }] }).items;
     assert.equal(item.selections.length.value, product.customisation.length.defaultValue);
