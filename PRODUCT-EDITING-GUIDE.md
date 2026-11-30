@@ -75,8 +75,8 @@ a wallet chain.
 
 ## Change extender options
 
-Bracelet defaults are 3 cm at $0, 5 cm at $1, and 7 cm at $2. Necklaces
-default to an optional 5 cm extender at $1. All extenders are permanently
+Bracelet defaults are 3 cm at $0, 5 cm at $1, and 7 cm at $2. Necklace
+options are 5 cm at $0 and 7 cm at $1. All extenders are permanently
 attached during manufacture. The starting selection is always No extender.
 Wallet chains currently have extenders disabled.
 

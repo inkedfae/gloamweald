@@ -119,7 +119,7 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
     buyingGuide: [
       "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
       "Measure the string against a ruler before choosing a length.",
-      "A compatible, permanently attached 5 cm extender adds adjustable wearing length.",
+      "A compatible, permanently attached 5 cm or 7 cm extender adds adjustable wearing length.",
       "Contact Gloamweald for a custom length before ordering.",
       "Pendants may alter the visual drop even when the chain length is unchanged.",
     ],
@@ -341,14 +341,24 @@ const LAUNCH_EXTENDERS = Object.freeze({
   },
   necklaces: {
     enabled: true,
-    options: [{
-      value: 5,
-      label: "5 cm",
-      name: "5 cm stainless steel extender",
-      material: "Stainless steel",
-      dimensions: "5 cm",
-      priceDelta: 1,
-    }],
+    options: [
+      {
+        value: 5,
+        label: "5 cm",
+        name: "5 cm stainless steel extender",
+        material: "Stainless steel",
+        dimensions: "5 cm",
+        priceDelta: 0,
+      },
+      {
+        value: 7,
+        label: "7 cm",
+        name: "7 cm stainless steel extender",
+        material: "Stainless steel",
+        dimensions: "7 cm",
+        priceDelta: 1,
+      },
+    ],
   },
   "wallet-chains": { enabled: false },
 });

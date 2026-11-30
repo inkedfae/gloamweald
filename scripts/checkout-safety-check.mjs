@@ -524,16 +524,18 @@ check(
 );
 
 check(
-  "launch necklace extenders default off with one priced length",
+  "launch necklace extenders default off and offer 5 cm free or 7 cm for $1",
   orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
-    const [first, ...remaining] = extenderOptionsForProduct(product);
-    const without = normaliseProductConfiguration(product, { length: 51 });
-    const withExtender = normaliseProductConfiguration(product, { length: 51, extender: 5 });
-    return remaining.length === 0 && Number(first?.value) === 5 && withExtender.extender.selected === true &&
-      withExtender.extender.lengthCm === 5 && withExtender.extender.priceDelta === 1 &&
-      without.extender.selected === false && without.extender.priceDelta === 0;
+    const options = extenderOptionsForProduct(product);
+    const without = normaliseProductConfiguration(product, { length: 51 }).extender;
+    const free = normaliseProductConfiguration(product, { length: 51, extender: 5 }).extender;
+    const paid = normaliseProductConfiguration(product, { length: 51, extender: 7 }).extender;
+    return optionSignature(options) === optionSignature([{ value: 5 }, { value: 7, priceDelta: 1 }]) &&
+      !without.selected && without.priceDelta === 0 &&
+      free.selected && free.lengthCm === 5 && free.priceDelta === 0 &&
+      paid.selected && paid.lengthCm === 7 && paid.priceDelta === 1;
   }),
-  "The optional 5 cm extender is $1. The default finished necklace selection has no extender.",
+  "The optional 5 cm extender is free and the 7 cm extender costs $1. The default is no extender.",
 );
 
 const customer = {

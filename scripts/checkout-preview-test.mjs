@@ -225,12 +225,12 @@ test("necklace size and optional extender stay exact from cart to payment record
   const productId = "half-persian-necklace-standard";
   const necklace = productById(productId);
   const priceForLength = findLengthOption(necklace, 56).retailPrice;
-  const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 5, priceDelta: 0 } };
+  const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 7, priceDelta: 0 } };
   const cartLine = configuredCartLine({ productId, quantity: 2, selections }, { includeTestProducts: true });
   const restoredLine = configuredCartLine(cartLine, { includeTestProducts: true });
   assert.equal(restoredLine.key, cartLine.key);
   assert.equal(restoredLine.selections.length.value, 56);
-  assert.equal(restoredLine.selections.extender.lengthCm, 5);
+  assert.equal(restoredLine.selections.extender.lengthCm, 7);
   assert.equal(restoredLine.price, priceForLength + 1);
   assert.equal(restoredLine.lineTotal, 2 * (priceForLength + 1));
 
@@ -241,12 +241,12 @@ test("necklace size and optional extender stay exact from cart to payment record
   assert.equal(line.cartKey, cartLine.key);
   assert.deepEqual(line.selections, cartLine.selections);
   assert.equal(line.unitAmount, priceForLength + 1);
-  assert.match(line.name, /56 cm.*5 cm.*extender/i);
+  assert.match(line.name, /56 cm.*7 cm.*extender/i);
 
   const order = { ...orderDetails, items: [line] };
   const [purchase] = paypalOrderPayload(order).purchase_units;
   assert.equal(purchase.items[0].unit_amount.value, (priceForLength + 1).toFixed(2));
-  assert.match(purchase.items[0].name, /56 cm.*5 cm.*extender/i);
+  assert.match(purchase.items[0].name, /56 cm.*7 cm.*extender/i);
   const token = await signOrder(env, order);
   assert.deepEqual((await verifyOrderToken(env, token)).items[0].selections, cartLine.selections);
 
@@ -255,13 +255,18 @@ test("necklace size and optional extender stay exact from cart to payment record
     cancelUrl: previewHost + "/cart.html",
   });
   assert.equal(stripe.get("line_items[0][price_data][unit_amount]"), String(Math.round((priceForLength + 1) * 100)));
-  assert.match(stripe.get("line_items[0][price_data][product_data][name]"), /56 cm.*5 cm.*extender/i);
-  assert.match(stripe.get("metadata[items_1]"), /56 cm.*5 cm.*extender/i);
+  assert.match(stripe.get("line_items[0][price_data][product_data][name]"), /56 cm.*7 cm.*extender/i);
+  assert.match(stripe.get("metadata[items_1]"), /56 cm.*7 cm.*extender/i);
 
   const withoutExtender = configuredCartLine({ productId, selections: { length: 56 } }, { includeTestProducts: true });
   assert.equal(withoutExtender.price, priceForLength);
   assert.equal(withoutExtender.selections.extender.selected, false);
   assert.notEqual(withoutExtender.key, cartLine.key);
+
+  const freeExtender = configuredCartLine({ productId, selections: { length: 56, extender: 5 } }, { includeTestProducts: true });
+  assert.equal(freeExtender.price, priceForLength);
+  assert.equal(freeExtender.selections.extender.lengthCm, 5);
+  assert.notEqual(freeExtender.key, withoutExtender.key);
 
   for (const [invalid, message] of [
     [{ length: 50 }, /valid finished length/],
@@ -271,6 +276,19 @@ test("necklace size and optional extender stay exact from cart to payment record
       ...input,
       items: [{ productId, selections: invalid }],
     }, { preview: true }), message);
+  }
+});
+
+test("checkout rejects extenders with an incompatible alternative clasp", () => {
+  const productId = "half-persian-bracelet-heavy";
+  const selections = { length: 19, clasp: "bayonet" };
+  const orderForSelection = (options) => normaliseOrder({
+    ...input,
+    items: [{ productId, selections: { ...selections, ...options } }],
+  });
+  assert.equal(orderForSelection({}).items[0].selections.clasp.id, "bayonet");
+  for (const extender of [3, 5, 7]) {
+    assert.throws(() => orderForSelection({ extender }), /not available with this clasp/);
   }
 });
 
