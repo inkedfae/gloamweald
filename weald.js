@@ -1,6 +1,8 @@
 import {
   GLOAMWEALD_COLLECTIONS,
   GLOAMWEALD_PRODUCTS,
+  GLOAMWEALD_ARCHIVED_PRODUCTS,
+  archivedProductById,
   productSlug,
 } from "./src/product-catalog.js";
 import {
@@ -30,6 +32,8 @@ function escapeHtml(value) {
 }
 
 function productPageHref(product, hash = "") {
+  const productUrl = window.GloamwealdCart?.productUrl;
+  if (productUrl) return `${productUrl(product)}${hash}`;
   const slug = productSlug(product);
   return `product.html?product=${encodeURIComponent(slug)}${hash}`;
 }
@@ -227,8 +231,12 @@ function relatedProductsForEntry(entry) {
 }
 
 function storyProductForEntry(entry) {
-  const product = productsById.get(entry.storyProductId || entry.relatedProductId);
-  return productHasLore(product) ? product : null;
+  const id = entry.storyProductId || entry.relatedProductId;
+  const product = productsById.get(id);
+  if (productHasLore(product)) return product;
+  const archived = archivedProductById(id);
+  if (productHasLore(archived)) return archived;
+  return null;
 }
 
 function productTextLinkHtml(product) {
@@ -370,8 +378,9 @@ function renderLoreFromEdge() {
     .map(
       (entry) => {
         const storyProduct = storyProductForEntry(entry);
+        const archivedLore = storyProduct?.publication === "archived" ? " data-archived-lore" : "";
         const cardAttributes = storyProduct
-          ? ` role="button" tabindex="0" data-lore-open="${escapeHtml(storyProduct.id)}"${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`
+          ? ` role="button" tabindex="0" data-lore-open="${escapeHtml(storyProduct.id)}"${archivedLore}${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`
           : "";
 
         return `
@@ -423,7 +432,7 @@ function renderCollections() {
 
 function reportValidationIssues() {
   const issues = validateWorldContent({
-    products: GLOAMWEALD_PRODUCTS,
+    products: [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS],
     collections: GLOAMWEALD_COLLECTIONS,
   });
 

@@ -3,6 +3,7 @@ import {
   createStripeCheckoutSession,
   json,
   parseJsonBody,
+  previewCheckoutEnabled,
 } from "../../src/checkout-shared.js";
 import { normaliseOrder } from "../../src/checkout-order.js";
 
@@ -16,16 +17,17 @@ import { normaliseOrder } from "../../src/checkout-order.js";
 */
 export async function onRequestPost(context) {
   try {
-    assertStripeCheckoutConfigured(context.env);
+    const preview = previewCheckoutEnabled(context);
+    assertStripeCheckoutConfigured(context.env, preview);
     const input = await parseJsonBody(context.request);
-    const order = normaliseOrder(input);
+    const order = normaliseOrder(input, { preview });
     const origin = new URL(context.request.url).origin;
     const session = await createStripeCheckoutSession(context.env, order, {
       successUrl: `${origin}/success.html?provider=stripe&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${origin}/cart.html?checkout=stripe-cancelled`,
     });
 
-    if (!session.id || !session.url) {
+    if (!session.id || !session.url || (preview && session.livemode !== false)) {
       return json(400, { error: "Stripe did not return a hosted checkout URL." });
     }
 

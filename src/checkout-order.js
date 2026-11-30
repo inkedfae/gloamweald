@@ -87,16 +87,17 @@ export function checkoutShippingOptions(country, subtotal) {
   }));
 }
 
-function normaliseItems(input) {
+function normaliseItems(input, preview) {
   const rawItems = Array.isArray(input.items) ? input.items : [];
   const lines = new Map();
+  const options = { includeTestProducts: preview };
 
   rawItems.forEach((item) => {
     const line = checkoutConfiguredLineItem({
       productId: safeText(item.productId || item.id, 80),
       quantity: Math.max(1, Math.min(10, Number(item.quantity) || 1)),
       selections: item.selections || {},
-    });
+    }, options);
     const existing = lines.get(line.cartKey);
     if (existing) {
       existing.quantity = Math.min(10, existing.quantity + line.quantity);
@@ -152,8 +153,8 @@ function orderReference() {
   return `GLOAM-${Date.now().toString(36).toUpperCase()}-${suffix}`;
 }
 
-export function normaliseOrder(input) {
-  const items = normaliseItems(input);
+export function normaliseOrder(input, { preview = false } = {}) {
+  const items = normaliseItems(input, preview);
   const customer = normaliseCustomer(input.customer);
   const subtotal = items.reduce((total, item) => total + item.lineTotal, 0);
   const shippingId = safeText(input.shippingId || "au-standard", 80);

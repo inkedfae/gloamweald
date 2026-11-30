@@ -1,5 +1,7 @@
 import {
+  assertStripeMode,
   json,
+  previewCheckoutEnabled,
   verifyStripeWebhookSignature,
 } from "../../src/checkout-shared.js";
 import { sendStripeOrderEmailsOnce } from "../../src/customer-order-emails.js";
@@ -17,13 +19,23 @@ export async function onRequestPost(context) {
     const signature = context.request.headers.get("Stripe-Signature") || "";
     const event = await verifyStripeWebhookSignature(context.env, rawBody, signature);
     const session = event.data?.object;
+    const preview = previewCheckoutEnabled(context);
 
     if (
       (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
       session?.payment_status === "paid"
     ) {
+      assertStripeMode(context.env, preview);
+      if (preview && (event.livemode !== false || session.livemode !== false)) {
+        return json(400, { received: false, error: "Preview checkout requires a Stripe test event." });
+      }
+
+      const test = event.livemode === false || session.livemode === false;
+      const testRecipient = test ? String(context.env.CHECKOUT_TEST_EMAIL || "").trim() : "";
+      if (test && !testRecipient) return json(200, { received: true });
+
       try {
-        await sendStripeOrderEmailsOnce(context.env, session);
+        await sendStripeOrderEmailsOnce(context.env, session, testRecipient);
       } catch (error) {
         return json(500, {
           received: false,

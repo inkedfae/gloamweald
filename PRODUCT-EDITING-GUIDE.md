@@ -4,18 +4,30 @@ Product data lives in [src/product-catalog.js](src/product-catalog.js). That fil
 
 ## Add a new product
 
-1. Copy an existing product object that is similar to the new piece.
-2. Give it a unique `id` and `slug`. Keep both lowercase, URL-safe and unaccented.
-3. Enter the visible `name`, `price`, `description`, `material`, `dimensions`, `status` and `images`.
-4. Set the product `type`, such as `bracelets`, `necklaces`, `wallet-chains`, `earrings` or `other`.
-5. Add `lore` only if the product needs a story section.
-6. Set `orderable: true` only when the product can be bought through checkout.
-7. Enable only the customisation options that can genuinely be made for that product.
-8. Check the new product page on desktop and mobile.
+1. Copy a similar entry in `LAUNCH_PRODUCT_DEFINITIONS`. Give the new piece its own `id` and keep it stable after publishing. The slug defaults to the ID, and the public URL is `/products/<slug>`. The display name can change independently.
+2. Enter the name, description, material, status, and images. Leave unconfirmed finished measurements unset.
+3. Select a `type` and `profile`, and enter the `aesthetics` that describe the finished piece. The shop shows only filter values with published products.
+4. Use the same `productFamily` on different weights of the same design and type. The product page generates **Explore other weights** automatically.
+5. Add `lore` when the product has a story. Set compatible customisation options per piece and confirm them before accepting orders.
+6. Keep `placeholderPrice: true` through test pricing. Once a piece has a confirmed price and can be fulfilled, update `price.amount`, set `placeholderPrice: false`, and set `orderable: true`.
+7. Check the product page and option prices in a test cart before selling.
+
+## Archive or reintroduce a product
+
+Set `publication: "archived"` on the piece in `LAUNCH_PRODUCT_DEFINITIONS`
+to hide it from the shop. Existing Weald stories can still reference its ID,
+and its old product page points shoppers back to the active shop. To bring that
+piece back, set `publication: "published"` and confirm its photographs,
+options, length rules, and pricing.
+
+The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing
+matches an earlier piece, set `archivedSourceId` to the old ID to reuse its
+verified configuration and link. Check the inherited options and images before
+publishing the new listing.
 
 ## Change bracelet sizes
 
-All orderable bracelets currently use the same shared length options:
+Many bracelet entries use the shared length options:
 
 ```js
 options: STANDARD_BRACELET_LENGTHS,
@@ -28,6 +40,8 @@ That currently gives:
 - 23.5-25 cm +$10
 
 Keep the bracelet tolerance note on bracelet products so customers know the finished length may be slightly over the requested size, but never smaller.
+Keep any piece-specific increments or limits. Review entries whose lengths are
+marked provisional before enabling live orders.
 
 ## Change necklace lengths
 
@@ -54,6 +68,10 @@ allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
 The `includedOptionId` is the clasp supplied at no extra cost for that specific product. The included clasp must also appear in `allowedOptionIds`.
 
 Do not add a clasp ID to a product unless that clasp is structurally suitable for that design.
+Use `optionOverrides` under the product's clasp configuration when one piece
+needs its own option price or images. The pendant configuration supports the
+same overrides. Check both the default and pendant-free gallery before selling
+a wallet chain.
 
 ## Change extender options
 
@@ -76,6 +94,7 @@ There are several price layers:
 - Length surcharge: each length option's `priceDelta`
 - Clasp surcharge: the global clasp option's `priceDelta`
 - Extender surcharge: each extender option's `priceDelta`
+- Pendant surcharge: each pendant option's `priceDelta`
 
 The cart and checkout backend calculate the final item price from this catalogue data.
 

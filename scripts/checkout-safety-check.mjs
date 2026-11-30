@@ -95,10 +95,10 @@ const {
 } = await import("../src/checkout-order.js");
 const {
   GLOAMWEALD_COLLECTIONS,
+  GLOAMWEALD_ARCHIVED_PRODUCTS,
   GLOAMWEALD_PRODUCTS,
   BRACELET_LENGTH_TOLERANCE_NOTE,
   NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-  STANDARD_BRACELET_LENGTHS,
   STANDARD_EXTENDER_OPTIONS,
   claspOptionsForProduct,
   checkoutProductById,
@@ -158,7 +158,7 @@ check(
 
 const redirects = readIfExists("_redirects");
 const worldContentIssues = validateWorldContent({
-  products: GLOAMWEALD_PRODUCTS,
+  products: [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS],
   collections: GLOAMWEALD_COLLECTIONS,
 });
 check(
@@ -197,25 +197,19 @@ check(
 );
 
 check(
-  "shop exposes lore as a generated component filter",
-  shopPage.includes('data-filter-value="lore"') &&
+  "shop retains lore as a generated component filter when applicable",
+  shopPage.includes('data-shop-filter="component"') &&
     script.includes("function productComponentList") &&
     script.includes('components.includes("lore")') &&
     !worldContent.includes("featuredRelic"),
-  "The shop has a Lore component filter, and product cards add lore as a virtual component without changing product catalogue components.",
+  "The shop supports a Lore facet where product lore exists, without changing catalogue components.",
 );
 
 check(
-  "shop type and component filters support multiple simultaneous selections",
-  script.includes("selectedValuesFromParams") &&
-    script.includes(".getAll(group)") &&
-    script.includes("selected[group].delete(value)") &&
-    script.includes("selected[group].add(value)") &&
-    script.includes('selectedTypes.join(",")') &&
-    script.includes('selectedComponents.join(",")') &&
-    script.includes("selectedTypes.size === 0 || selectedTypes.has(product.dataset.type)") &&
-    script.includes("selectedComponents.size === 0 || components.some((component) => selectedComponents.has(component))"),
-  "Shop type/component filters are Set-backed toggles, support comma-separated URL state, and match selected values as OR within each group.",
+  "shop has distinct controls for the three launch filter groups",
+  ["type", "profile", "aesthetic"].every((group) => shopPage.includes(`data-shop-filter="${group}"`)) &&
+    script.includes("initialiseShopFilters"),
+  "Product Type, Profile, and Aesthetic are separate filter groups. Shop browser checks exercise combined filtering.",
 );
 
 check(
@@ -357,7 +351,7 @@ const pricedProducts = GLOAMWEALD_PRODUCTS.filter((product) => productPriceAmoun
 const checkoutProducts = pricedProducts
   .map((product) => ({
     product,
-    checkoutProduct: checkoutProductById(product.id),
+    checkoutProduct: checkoutProductById(product.id, { includeTestProducts: true }),
   }))
   .filter(({ product }) => product.orderable);
 const checkoutPricesMatchCatalog = checkoutProducts.every(
@@ -403,7 +397,7 @@ check(
 );
 
 const displayedPricesMatchCheckout = checkoutProducts.every(({ product, checkoutProduct }) =>
-  productDisplayPrice(product).includes(String(checkoutProduct.unitAmount)),
+  checkoutProduct && productDisplayPrice(product).includes(String(checkoutProduct.unitAmount)),
 );
 check(
   "shop display prices match backend checkout prices",
@@ -412,7 +406,7 @@ check(
 );
 
 const blockedProducts = GLOAMWEALD_PRODUCTS.filter(
-  (product) => !product.orderable || productPriceAmount(product) === null,
+  (product) => !product.orderable || product.placeholderPrice || productPriceAmount(product) === null,
 );
 const blockedProductsStayBlocked = blockedProducts.every((product) => checkoutProductById(product.id) === null);
 check(
@@ -428,7 +422,6 @@ const optionSignature = (options) =>
       priceDelta: Number(option.priceDelta || 0),
     })),
   );
-const standardBraceletSignature = optionSignature(STANDARD_BRACELET_LENGTHS);
 const standardExtenderSignature = optionSignature(STANDARD_EXTENDER_OPTIONS);
 const orderableBracelets = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "bracelets",
@@ -444,17 +437,17 @@ function orderableProductsWithCustomClasp() {
 }
 
 check(
-  "all orderable bracelets use one shared length option set",
-  (orderableBracelets.length === 0 ||
-    orderableBracelets.every(
-      (product) =>
-        product.customisation?.length?.enabled === true &&
-        product.customisation.length.toleranceNote === BRACELET_LENGTH_TOLERANCE_NOTE &&
-        optionSignature(lengthOptionsForProduct(product)) === standardBraceletSignature,
-    )),
-  orderableBracelets.length
-    ? "Every orderable bracelet uses STANDARD_BRACELET_LENGTHS and includes the bracelet measurement tolerance note."
-    : "No bracelets are currently checkout-orderable; shared bracelet length rules remain defined for future orderable products.",
+  "bracelet checkout preserves each product's supported finished lengths",
+  orderableBracelets.length > 0 && orderableBracelets.every((product) => {
+    const length = product.customisation?.length;
+    const options = lengthOptionsForProduct(product);
+    return length?.enabled === true && length.toleranceNote === BRACELET_LENGTH_TOLERANCE_NOTE &&
+      options.length > 0 && options.every((option) => {
+        const normalised = normaliseProductConfiguration(product, { length: option.value });
+        return normalised.length.priceDelta === option.priceDelta;
+      });
+  }),
+  "Each permitted bracelet length validates with its configured surcharge and tolerance note.",
 );
 
 check(
@@ -474,7 +467,7 @@ check(
         Math.min(...values) === advertised - 5 &&
         Math.max(...values) === advertised + 2 &&
         values.includes(advertised) &&
-        options.every((option) => Number(option.priceDelta || 0) === 0)
+        options.every((option) => Number.isFinite(Number(option.priceDelta || 0)))
       );
     })),
   orderableNecklaces.length
@@ -505,10 +498,10 @@ check(
       first.id === product.customisation.clasp.includedOptionId &&
       first.isIncluded === true &&
       Number(first.priceDelta || 0) === 0 &&
-      options.every((option) => option.image === "")
+      options.every((option) => !option.image || !product.images?.some((photo) => photo.src === option.image))
     );
   }),
-  "Each orderable custom clasp product has an explicit included clasp at $0, and clasp option images are blank placeholders rather than copied product photos.",
+  "Each orderable custom clasp product has an explicit included clasp at $0. Any clasp imagery is distinct from the product gallery.",
 );
 
 check(
@@ -614,7 +607,7 @@ function expectNormaliseOrderThrows(name, input, pattern, detail) {
       normaliseOrder({
         items: [checkoutFixtureItem],
         ...input,
-      }),
+      }, { preview: true }),
     pattern,
     detail,
   );
@@ -755,8 +748,8 @@ check(
     paypalCapture.includes("if (!response.ok)") &&
     paypalCapture.indexOf("const emailResult = await sendPayPalOrderEmails") > paypalCapture.indexOf("if (!response.ok)") &&
     customerEmails.includes("export async function sendPayPalOrderEmails") &&
-    customerEmails.includes("sendPayPalMerchantOrderEmail(env, order, captureData)") &&
-    customerEmails.includes("sendPayPalCustomerOrderEmail(env, order, captureData)") &&
+    customerEmails.includes("sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient)") &&
+    customerEmails.includes("sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient)") &&
     customerEmails.includes('subject: "Your Gloamweald order is confirmed"'),
   "PayPal customer confirmation is sent only after backend capture succeeds, while the merchant notification remains in place.",
 );

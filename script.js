@@ -5,7 +5,9 @@
   const products = window.GLOAMWEALD_PRODUCTS || [];
   const collections = window.GLOAMWEALD_COLLECTIONS || {};
   const productTypes = window.GLOAMWEALD_PRODUCT_TYPES || {};
-  const CART_STORAGE_KEY = "gloamweald-cart";
+  const localStaticPreview = !catalog.checkoutConfig &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const CART_STORAGE_KEY = catalog.previewCheckout === true ? "gloamweald-preview-cart" : "gloamweald-cart";
   const RETURN_STORAGE_KEY = "gloamweald-catalog-return";
   const CONTACT_EMAIL = "gloamweald@gmail.com";
   const LORE_MIN_SCALE = 0.85;
@@ -17,6 +19,7 @@
     necklaces: "Necklace",
     "wallet-chains": "Wallet chain",
     earrings: "Earrings",
+    cuffs: "Cuff",
     other: "Other",
   };
 
@@ -47,7 +50,16 @@
   }
 
   function productDisplayPrice(product) {
+    if (product?.placeholderPrice) {
+      if (catalog.previewCheckout !== true) return "Price to be confirmed";
+      return `${money.format(productPrice(product))} AUD`;
+    }
     return catalog.productDisplayPrice?.(product) || product?.displayPrice || product?.price || "Price on enquiry";
+  }
+
+  function productPriceLabel(product) {
+    const prefix = product.placeholderPrice && catalog.previewCheckout === true ? "Preview price " : "";
+    return `${prefix}${productDisplayPrice(product)}`;
   }
 
   function productById(id) {
@@ -64,10 +76,12 @@
 
   function productUrl(product) {
     const slug = encodeURIComponent(productSlug(product));
-    return slug ? `product.html?product=${slug}` : "shop.html";
+    if (!slug) return "shop.html";
+    return localStaticPreview ? `product.html?product=${slug}` : `/products/${slug}`;
   }
 
   function productTypeUrl(type) {
+    if (type && localStaticPreview) return `type.html?type=${encodeURIComponent(type)}`;
     const config = productTypes[type];
     return config?.fallbackUrl || (type ? `/types/${encodeURIComponent(type)}` : "shop.html");
   }
@@ -230,8 +244,8 @@
     return cartLineItems().reduce((total, item) => total + item.lineTotal, 0);
   }
 
-  function addConfiguredToCart(line) {
-    const cart = readCart();
+  function addConfiguredToCart(line, replaceKey = "") {
+    const cart = readCart().filter((item) => !replaceKey || (item.key || item.id) !== replaceKey);
     const existing = cart.find((item) => (item.key || item.id) === (line.key || line.id));
     if (existing) {
       existing.quantity = Math.min(10, existing.quantity + line.quantity);
@@ -240,7 +254,7 @@
     }
 
     writeCart(cart);
-    announceCart(`${line.productName} added to cart.`);
+    announceCart(`${line.productName} ${replaceKey ? "updated in" : "added to"} cart.`);
   }
 
   function updateCartItem(cartKey, quantity) {
@@ -392,7 +406,7 @@
 
     return `
       <div
-        class="product-visual product-visual--${escapeHtml(product.visual)}"
+        class="product-visual product-visual--${escapeHtml(product.visual || "classic")}"
         role="img"
         aria-label="Photography placeholder for ${escapeHtml(product.name)}"
       >
@@ -424,8 +438,9 @@
     const collectionTag = collection
       ? `<a class="product-collection-link" href="${escapeHtml(collection.url)}">${escapeHtml(collection.name)}</a>`
       : "";
-    const price = productPrice(product);
-    const madeToOrder = product.orderable && /made to order/i.test(product.status || "");
+    const orderable = productCanBePurchased(product);
+    const price = product.placeholderPrice && !orderable ? null : productPrice(product);
+    const madeToOrder = orderable && /made to order/i.test(product.status || "");
 
     return `
       <article
@@ -437,7 +452,7 @@
         data-collection="${escapeHtml(product.collection || "")}"
         data-components="${escapeHtml(components.join(" "))}"
         data-price-value="${price === null ? "" : escapeHtml(String(price))}"
-        data-orderable="${product.orderable ? "true" : "false"}"
+        data-orderable="${orderable ? "true" : "false"}"
         data-made-to-order="${madeToOrder ? "true" : "false"}"
       >
         ${productMedia(product)}
@@ -450,17 +465,12 @@
           <div class="product-title-row">
             <div class="product-title-copy">
               <h3><a href="${escapeHtml(productUrl(product))}" data-product-link data-product-id="${escapeHtml(product.id)}">${escapeHtml(product.name)}</a></h3>
-              <p class="price">${escapeHtml(productDisplayPrice(product))}</p>
+              <p class="price">${escapeHtml(productPriceLabel(product))}</p>
             </div>
             ${productLoreButton(product)}
           </div>
           <p class="product-description">${escapeHtml(product.description)}</p>
-          <dl class="product-specs">
-            <div><dt>Material</dt><dd>${escapeHtml(product.material)}</dd></div>
-            <div><dt>Clasp</dt><dd>${escapeHtml(product.clasp)}</dd></div>
-            <div><dt>Dimensions</dt><dd>${escapeHtml(product.dimensions)}</dd></div>
-            <div><dt>Status</dt><dd>${escapeHtml(product.status)}</dd></div>
-          </dl>
+          ${renderProductSpecs(product)}
           ${productAction(product)}
         </div>
       </article>
@@ -478,6 +488,9 @@
       });
 
       grid.innerHTML = visibleProducts.map(productCard).join("");
+      if (collection && !visibleProducts.length) {
+        grid.innerHTML = '<p class="empty-state">There are no pieces in this collection at the moment.</p>';
+      }
     });
   }
 
@@ -492,9 +505,13 @@
     next.disabled = gallery.scrollLeft >= maximum - 2;
   }
 
-  function initialiseProductGalleries() {
-    document.querySelectorAll("[data-product-gallery]").forEach((gallery) => {
-      gallery.addEventListener("scroll", () => updateGalleryButtons(gallery), {
+  function handleGalleryScroll(event) {
+    updateGalleryButtons(event.currentTarget);
+  }
+
+  function initialiseProductGalleries(root = document) {
+    root.querySelectorAll("[data-product-gallery]").forEach((gallery) => {
+      gallery.addEventListener("scroll", handleGalleryScroll, {
         passive: true,
       });
       updateGalleryButtons(gallery);
@@ -772,16 +789,17 @@
     });
   }
 
-  function openLightbox(productId, imageIndex) {
+  function openLightbox(productId, imageIndex, pendantId) {
     const product = productById(productId);
-    if (!product?.images?.length) return;
+    const images = selectedProductImages(product, pendantId);
+    if (!images.length) return;
 
     const { dialog, title, track } = lightboxElements();
     if (!dialog || !track) return;
 
-    lightboxState.images = product.images;
+    lightboxState.images = images;
     if (title) title.textContent = `${product.name} photographs`;
-    track.innerHTML = product.images
+    track.innerHTML = images
       .map(
         (image) => `
           <div class="lightbox-slide">
@@ -806,7 +824,9 @@
   }
 
   function openLore(productId, opener) {
-    const product = productById(productId);
+    const product = opener?.hasAttribute("data-archived-lore")
+      ? catalog.archivedProductById?.(productId)
+      : productById(productId);
     if (!productHasLore(product)) return;
 
     const { dialog, title, copy, scroll, close } = loreElements();
@@ -971,214 +991,204 @@
   }
 
   function initialiseShopFilters() {
-    const filterButtons = [...document.querySelectorAll("[data-filter-group]")];
-    const shopProducts = [...document.querySelectorAll("[data-shop-grid] [data-product]")];
-    const status = document.querySelector("#filter-status");
-    const clearButton = document.querySelector("#clear-filters");
-    const emptyState = document.querySelector("#empty-state");
-    const sortSelect = document.querySelector("#shop-sort");
-    const shopGrid = document.querySelector("[data-shop-grid]");
+    const panel = document.querySelector("[data-shop-filters]");
+    const grid = document.querySelector("[data-shop-grid]");
+    if (!panel || !grid) return;
 
-    if (!filterButtons.length || !shopProducts.length || !status || !clearButton || !emptyState) return;
+    const search = panel.querySelector("#shop-search");
+    const sort = panel.querySelector("#shop-sort");
+    const status = panel.querySelector("#filter-status");
+    const clear = panel.querySelector("#clear-filters");
+    const empty = document.querySelector("#empty-state");
+    const profiles = catalog.productProfiles || {};
+    const aesthetics = catalog.productAesthetics || {};
+    const profileOrder = Object.keys(profiles);
+    const searchable = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const productsById = new Map(products.map((product) => [product.id, product]));
 
-    const params = new URLSearchParams(location.search);
-    const validValuesByGroup = filterButtons.reduce((groups, button) => {
-      const { filterGroup, filterValue } = button.dataset;
-      if (!filterGroup || !filterValue || filterValue === "all") return groups;
-      if (!groups.has(filterGroup)) groups.set(filterGroup, new Set());
-      groups.get(filterGroup).add(filterValue);
-      return groups;
-    }, new Map());
-    const selected = {
-      type: selectedValuesFromParams("type"),
-      component: selectedValuesFromParams("component"),
-    };
-    const defaultOrder = new Map(shopProducts.map((product, index) => [product, index]));
-
-    function selectedValuesFromParams(group) {
-      const validValues = validValuesByGroup.get(group) || new Set();
-      return new Set(
-        params
-          .getAll(group)
-          .flatMap((value) => value.split(","))
-          .map((value) => value.trim())
-          .filter((value) => value && value !== "all" && validValues.has(value)),
-      );
-    }
-
-    function productSortPrice(card) {
-      const rawPrice = card.dataset.priceValue;
-      if (!rawPrice) return null;
-      const price = Number(rawPrice);
-      return Number.isFinite(price) ? price : null;
-    }
-
-    function defaultSort(a, b) {
-      return defaultOrder.get(a) - defaultOrder.get(b);
-    }
-
-    function comparePrice(direction) {
-      return (a, b) => {
-        const priceA = productSortPrice(a);
-        const priceB = productSortPrice(b);
-
-        if (priceA === null && priceB === null) return defaultSort(a, b);
-        if (priceA === null) return 1;
-        if (priceB === null) return -1;
-
-        return direction === "ascending"
-          ? priceA - priceB || defaultSort(a, b)
-          : priceB - priceA || defaultSort(a, b);
+    const cards = [...grid.querySelectorAll("[data-product]")].map((card, index) => {
+      const product = productsById.get(card.dataset.productId);
+      const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
+      return {
+        card,
+        index,
+        price: card.dataset.priceValue === "" ? null : Number(card.dataset.priceValue),
+        profile: profileOrder.indexOf(product.profile),
+        searchText: searchable([
+          product.name,
+          product.description,
+          product.material,
+          product.weave,
+          productTypes[product.type]?.label,
+          profiles[product.profile]?.label,
+        ].join(" ")),
+        facets: {
+          type: [product.type],
+          profile: product.profile ? [product.profile] : [],
+          aesthetic: [...new Set([
+            ...(product.aesthetics || []),
+            ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
+          ])],
+          component: productComponentList(product),
+          availability: card.dataset.orderable === "true" ? ["made-to-order"] : [],
+        },
       };
+    });
+
+    // Preserve old component and availability URLs even if their pieces are currently archived.
+    const groupLabels = {
+      type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
+      profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
+      aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
+      component: { gemstone: "Gemstone", bone: "Bone", fossil: "Fossil", lore: "Lore" },
+      availability: { "made-to-order": "Available to order" },
+    };
+
+    const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
+      const name = fieldset.dataset.shopFilter;
+      const labels = groupLabels[name];
+      const available = new Set(cards.flatMap((card) => card.facets[name]));
+      const values = [...new Set([...Object.keys(labels), ...available])];
+      return {
+        name,
+        labels,
+        values,
+        available,
+        fieldset,
+        options: fieldset.querySelector(".filter-options"),
+        selected: new Set(),
+      };
+    });
+    const profileGroup = groups.find((group) => group.name === "profile");
+    for (const option of sort.options) {
+      if (option.value.startsWith("profile-")) option.hidden = profileGroup.available.size < 2;
     }
 
-    function availableSort(a, b) {
-      const aOrderable = a.dataset.orderable === "true";
-      const bOrderable = b.dataset.orderable === "true";
-      const aMadeToOrder = a.dataset.madeToOrder === "true";
-      const bMadeToOrder = b.dataset.madeToOrder === "true";
-
-      if (aOrderable !== bOrderable) {
-        return aOrderable ? -1 : 1;
-      }
-
-      if (aMadeToOrder !== bMadeToOrder) {
-        return aMadeToOrder ? -1 : 1;
-      }
-
-      return defaultSort(a, b);
-    }
-
-    function sortProducts() {
-      if (!sortSelect || !shopGrid) return;
-
-      const sortedProducts = [...shopProducts].sort((a, b) => {
-        switch (sortSelect.value) {
-          case "price-ascending":
-            return comparePrice("ascending")(a, b);
-          case "price-descending":
-            return comparePrice("descending")(a, b);
-          case "made-to-order":
-            return availableSort(a, b);
-          case "default":
-          default:
-            return defaultSort(a, b);
-        }
-      });
-
-      shopGrid.append(...sortedProducts);
-    }
-
-    function selectedValuesInButtonOrder(group) {
-      const selectedValues = selected[group] || new Set();
-      return filterButtons
-        .filter((button) => button.dataset.filterGroup === group && button.dataset.filterValue !== "all")
-        .map((button) => button.dataset.filterValue)
-        .filter((value) => selectedValues.has(value));
-    }
-
-    function setPressedState(group) {
-      const selectedValues = selected[group] || new Set();
-      filterButtons
-        .filter((button) => button.dataset.filterGroup === group)
-        .forEach((button) => {
-          const { filterValue } = button.dataset;
-          const isPressed = filterValue === "all" ? selectedValues.size === 0 : selectedValues.has(filterValue);
-          button.setAttribute("aria-pressed", String(isPressed));
-        });
-    }
-
-    function toggleFilter(group, value) {
-      if (!(selected[group] instanceof Set)) selected[group] = new Set();
-
-      if (value === "all") {
-        selected[group].clear();
-      } else if (selected[group].has(value)) {
-        selected[group].delete(value);
-      } else {
-        selected[group].add(value);
-      }
-
-      setPressedState(group);
+    function renderFilterOptions(group) {
+      const visibleValues = group.values.filter((value) => group.available.has(value) || group.selected.has(value));
+      group.fieldset.hidden = visibleValues.length === 0;
+      group.options.replaceChildren(...visibleValues.map((value) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.filterValue = value;
+        button.textContent = group.labels[value] || value;
+        button.setAttribute("aria-pressed", String(group.selected.has(value)));
+        return button;
+      }));
     }
 
     function updateShopUrl() {
-      const next = new URLSearchParams(location.search);
-      const selectedTypes = selectedValuesInButtonOrder("type");
-      const selectedComponents = selectedValuesInButtonOrder("component");
-      selectedTypes.length ? next.set("type", selectedTypes.join(",")) : next.delete("type");
-      selectedComponents.length ? next.set("component", selectedComponents.join(",")) : next.delete("component");
-      sortSelect?.value && sortSelect.value !== "default" ? next.set("sort", sortSelect.value) : next.delete("sort");
-      const query = next.toString();
-      history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
+      const params = new URLSearchParams(location.search);
+      for (const group of groups) {
+        const values = group.values.filter((value) => group.selected.has(value));
+        values.length ? params.set(group.name, values.join(",")) : params.delete(group.name);
+      }
+      const query = search.value.trim();
+      query ? params.set("q", query) : params.delete("q");
+      sort.value === "default" ? params.delete("sort") : params.set("sort", sort.value);
+      const serialized = params.toString();
+      history.replaceState(history.state, "", `${location.pathname}${serialized ? `?${serialized}` : ""}${location.hash}`);
+    }
+
+    function sortProducts() {
+      const [field, direction] = sort.value.split("-");
+      const sorted = [...cards];
+      if (field === "profile" || field === "price") {
+        sorted.sort((a, b) => {
+          const first = a[field];
+          const second = b[field];
+          if (first === second) return a.index - b.index;
+          if (first === null || first === -1) return 1;
+          if (second === null || second === -1) return -1;
+          return direction === "ascending" ? first - second : second - first;
+        });
+      }
+      grid.append(...sorted.map(({ card }) => card));
     }
 
     function updateProducts() {
+      const activeGroups = groups.filter((group) => group.selected.size > 0);
+      const terms = searchable(search.value.trim()).split(/\s+/).filter(Boolean);
       let visibleCount = 0;
-      const availabilityOnly = sortSelect?.value === "made-to-order";
 
-      shopProducts.forEach((product) => {
-        const components = product.dataset.components.split(/\s+/).filter(Boolean);
-        const selectedTypes = selected.type;
-        const selectedComponents = selected.component;
-        const matchesType =
-          selectedTypes.size === 0 || selectedTypes.has(product.dataset.type);
-        const matchesComponent =
-          selectedComponents.size === 0 || components.some((component) => selectedComponents.has(component));
-        const matchesAvailability = !availabilityOnly || product.dataset.orderable === "true";
-        const isVisible = matchesType && matchesComponent && matchesAvailability;
+      for (const entry of cards) {
+        const matchesFilters = activeGroups.every(({ name, selected }) =>
+          entry.facets[name].some((value) => selected.has(value)),
+        );
+        const matchesSearch = terms.every((term) => entry.searchText.includes(term));
+        entry.card.hidden = !matchesFilters || !matchesSearch;
+        if (!entry.card.hidden) visibleCount += 1;
+      }
 
-        product.hidden = !isVisible;
-        if (isVisible) visibleCount += 1;
-      });
-
-      const filtersAreClear =
-        selected.type.size === 0 && selected.component.size === 0;
-      const productSetIsClear = filtersAreClear && !availabilityOnly;
-
-      clearButton.hidden = filtersAreClear;
-      emptyState.hidden = visibleCount !== 0;
-      status.textContent = productSetIsClear
-        ? `Showing all ${shopProducts.length} pieces.`
-        : visibleCount === 0
-          ? "No pieces match these filters yet."
-          : `Showing ${visibleCount} of ${shopProducts.length} pieces.`;
+      clear.hidden = activeGroups.length === 0 && terms.length === 0;
+      empty.hidden = visibleCount !== 0;
+      const noun = cards.length === 1 ? "piece" : "pieces";
+      status.textContent = clear.hidden
+        ? `Showing all ${cards.length} ${noun}.`
+        : `Showing ${visibleCount} of ${cards.length} ${noun}.`;
     }
 
-    filterButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        const { filterGroup, filterValue } = button.dataset;
-        toggleFilter(filterGroup, filterValue);
+    function restoreShopState() {
+      const params = new URLSearchParams(location.search);
+      for (const group of groups) {
+        const values = params.getAll(group.name).flatMap((value) => value.split(",").map((part) => part.trim()));
+        if (group.name === "availability" && params.get("sort") === "made-to-order") values.push("made-to-order");
+        group.selected = new Set(values.filter((value) => group.values.includes(value)));
+        renderFilterOptions(group);
+      }
+      search.value = params.get("q") || "";
+      const requestedSort = params.get("sort");
+      sort.value = [...sort.options].some((option) => option.value === requestedSort && !option.hidden)
+        ? requestedSort
+        : "default";
+      sortProducts();
+      updateProducts();
+    }
+
+    for (const group of groups) {
+      group.options.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-filter-value]");
+        if (!button) return;
+
+        const { filterValue } = button.dataset;
+        if (group.selected.has(filterValue)) {
+          group.selected.delete(filterValue);
+        } else {
+          group.selected.add(filterValue);
+        }
+        if (group.available.has(filterValue)) {
+          button.setAttribute("aria-pressed", String(group.selected.has(filterValue)));
+        } else {
+          renderFilterOptions(group);
+          (group.options.querySelector("button") || search).focus();
+        }
         updateShopUrl();
         updateProducts();
       });
+    }
+
+    clear.addEventListener("click", () => {
+      search.value = "";
+      for (const group of groups) {
+        group.selected.clear();
+        renderFilterOptions(group);
+      }
+      updateShopUrl();
+      updateProducts();
+      search.focus();
     });
 
-    clearButton.addEventListener("click", () => {
-      selected.type.clear();
-      selected.component.clear();
-      setPressedState("type");
-      setPressedState("component");
+    search.addEventListener("input", () => {
       updateShopUrl();
       updateProducts();
     });
-
-    sortSelect?.addEventListener("change", () => {
+    sort.addEventListener("change", () => {
       sortProducts();
       updateShopUrl();
-      updateProducts();
     });
 
-    setPressedState("type");
-    setPressedState("component");
-    if (sortSelect) {
-      const requestedSort = params.get("sort") || "default";
-      sortSelect.value = [...sortSelect.options].some((option) => option.value === requestedSort)
-        ? requestedSort
-        : "default";
-    }
-    sortProducts();
-    updateProducts();
+    window.addEventListener("popstate", restoreShopState);
+    restoreShopState();
   }
 
   function priceDeltaLabel(amount) {
@@ -1194,14 +1204,18 @@
   }
 
   function productSlugFromLocation() {
-    const params = new URLSearchParams(location.search);
-    const requested = params.get("slug") || params.get("product");
-    if (requested) return requested;
-
     const parts = location.pathname.split("/").filter(Boolean);
     const productIndex = parts.indexOf("products");
-    if (productIndex >= 0) return decodeURIComponent(parts[productIndex + 1] || "");
-    return "";
+    if (productIndex === -1) {
+      const params = new URLSearchParams(location.search);
+      return params.get("slug") || params.get("product") || "";
+    }
+
+    try {
+      return decodeURIComponent(parts[productIndex + 1] || "");
+    } catch {
+      return "";
+    }
   }
 
   function updateProductMeta(product) {
@@ -1222,17 +1236,14 @@
     }
   }
 
-  function renderProductPageGallery(product) {
-    const images = product.images?.length
-      ? product.images
-      : [
-          {
-            src: "",
-            alt: `Photography coming soon for ${product.name}`,
-          },
-        ];
+  function selectedProductImages(product, pendantId) {
+    const option = pendantId ? catalog.findPendantOption?.(product, pendantId) : null;
+    return option?.images ?? product?.images ?? [];
+  }
 
-    if (!product.images?.length) {
+  function renderProductPageGallery(product, images = product.images || []) {
+
+    if (!images.length) {
       return `
         <div class="product-page-gallery product-page-gallery--placeholder">
           <div class="product-visual product-visual--${escapeHtml(product.visual || "classic")}">
@@ -1280,22 +1291,75 @@
     `;
   }
 
-  function renderProductSpecs(product) {
+  function productProfileLabel(product) {
+    return catalog.productProfiles?.[product.profile]?.label || "";
+  }
+
+  function renderProductSpecs(product, detailPage = false) {
+    const measurements = product.specifications || {};
+    const finishedDimensions = product.dimensions || [
+      measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm wide` : "",
+      measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
+    ].filter(Boolean).join(" × ");
     const specs = [
       ["Material", product.material],
+      ...(detailPage ? [
+        ["Weave", product.weave],
+        ["Profile", productProfileLabel(product)],
+        ["Finished length", measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : ""],
+        ["Weight", measurements.weightGrams ? `${measurements.weightGrams} g` : ""],
+        ["Construction", measurements.construction],
+        ["Care", measurements.care],
+      ] : []),
       ["Clasp", product.clasp],
-      ["Dimensions", product.dimensions],
-      ["Status", product.status],
+      ["Dimensions", measurements.approximateDimensions && !product.dimensions && finishedDimensions
+        ? `Approximately ${finishedDimensions}`
+        : finishedDimensions],
+      ["Status", product.status === "Price to be confirmed" && product.placeholderPrice &&
+        catalog.previewCheckout !== true ? "" : product.status],
     ].filter(([, value]) => String(value || "").trim());
 
     if (!specs.length) return "";
 
     return `
-      <dl class="product-specs product-specs--page">
+      <dl class="product-specs${detailPage ? " product-specs--page" : ""}">
         ${specs
           .map(([term, value]) => `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(value)}</dd></div>`)
           .join("")}
       </dl>
+    `;
+  }
+
+  function renderRelatedWeights(product) {
+    if (!product.productFamily || !productProfileLabel(product)) return "";
+
+    const profileOrder = Object.keys(catalog.productProfiles);
+    const family = products.filter((candidate) =>
+      candidate.publication !== "test" &&
+      candidate.productFamily === product.productFamily &&
+      candidate.type === product.type &&
+      productProfileLabel(candidate),
+    );
+    if (!family.some((candidate) => candidate.profile !== product.profile)) return "";
+
+    family.sort((a, b) => profileOrder.indexOf(a.profile) - profileOrder.indexOf(b.profile));
+    const weights = family.map((candidate) => {
+      const current = candidate.id === product.id;
+      const photo = candidate.images?.[0];
+      const content = `
+        ${photo ? `<img src="${escapeHtml(photo.src)}" alt="" loading="lazy" />` : ""}
+        <span>${escapeHtml(productProfileLabel(candidate))}</span>
+      `;
+      return current
+        ? `<li><span class="weight-option" aria-current="page">${content}</span></li>`
+        : `<li><a class="weight-option" href="${escapeHtml(productUrl(candidate))}" aria-label="${escapeHtml(candidate.name)}">${content}</a></li>`;
+    });
+
+    return `
+      <section class="related-weights" aria-labelledby="product-weights-title">
+        <h2 id="product-weights-title">Explore other weights</h2>
+        <ul>${weights.join("")}</ul>
+      </section>
     `;
   }
 
@@ -1335,7 +1399,7 @@
         <div class="product-lore-teaser__actions">
           <a
             class="lore-button lore-button--inline"
-            href="#lore"
+            href="${escapeHtml(productPageAnchor("lore"))}"
             data-product-lore-jump
             aria-label="Jump to lore for ${escapeHtml(product.name)}"
           >
@@ -1345,6 +1409,12 @@
         </div>
       </aside>
     `;
+  }
+
+  function productPageAnchor(id) {
+    const url = new URL(location.href);
+    url.hash = id;
+    return url.href;
   }
 
   function measuringGuideHtml(product) {
@@ -1432,6 +1502,7 @@
         <p id="${descriptionId}">${escapeHtml(helper)}</p>
         ${control}
         ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
+        ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
         ${measuringGuideHtml(product)}
       </fieldset>
     `;
@@ -1447,7 +1518,7 @@
     return `
       <fieldset class="customisation-field customisation-field--clasp">
         <legend>Choose your clasp</legend>
-        <p>The included clasp is marked Included. You can keep it or choose another compatible style.</p>
+        ${options.length > 1 ? "<p>Keep the included clasp or choose another compatible style.</p>" : ""}
         <div class="clasp-options">
           ${options
             .map((option, index) => {
@@ -1459,8 +1530,8 @@
                   <input type="radio" name="clasp" value="${escapeHtml(option.id)}" ${index === 0 ? "checked" : ""} />
                   <span class="clasp-option__image">${image}</span>
                   <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
-                  <span class="clasp-option__meta">${escapeHtml(option.dimensions || "Measurement to be added")}</span>
-                  <span class="clasp-option__price">${escapeHtml(priceDeltaLabel(option.priceDelta))}</span>
+                  <span class="clasp-option__meta">${escapeHtml(option.provisional ? "Provisional option" : option.dimensions || "Measurement to be added")}</span>
+                  <span class="clasp-option__price">${escapeHtml(option.isIncluded ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
                 </label>
               `;
             })
@@ -1530,7 +1601,9 @@
   }
 
   function productCanBePurchased(product) {
-    return Boolean(product?.orderable && productPrice(product) !== null);
+    if (catalog.canPurchaseProduct) return catalog.canPurchaseProduct(product);
+    return Boolean(product?.orderable && productPrice(product) !== null &&
+      ((!product.placeholderPrice && product.publication !== "test") || catalog.previewCheckout === true));
   }
 
   function renderCustomisationFields(product) {
@@ -1545,7 +1618,7 @@
   function renderInquiryPanel(product) {
     return `
       <div class="product-purchase-panel product-purchase-panel--inquiry">
-        <p>${escapeHtml(product.status || "This piece is not currently available to order.")}</p>
+        <p>${escapeHtml(product.placeholderPrice ? "Online ordering will open once pricing is confirmed." : product.status || "This piece is not currently available to order.")}</p>
         ${contactPageLink("Send an inquiry", "button button--solid")}
       </div>
     `;
@@ -1668,11 +1741,25 @@
     return option?.supportsExtender !== false;
   }
 
+  function updatePendantGallery(product, pendantId) {
+    const gallery = document.querySelector("[data-product-page-gallery]");
+    if (!gallery) return;
+
+    const option = catalog.findPendantOption?.(product, pendantId);
+    const variant = Array.isArray(option?.images) ? option.id : "";
+    if ((gallery.dataset.pendantGallery || "") === variant) return;
+
+    gallery.dataset.pendantGallery = variant;
+    gallery.innerHTML = renderProductPageGallery(product, selectedProductImages(product, variant));
+    initialiseProductGalleries(gallery);
+  }
+
   function updateProductPurchaseForm(form) {
     const product = productById(form.dataset.productId);
     if (!product) return;
 
     const selections = productPageSelections(form);
+    updatePendantGallery(product, selections.pendant);
     const addButton = form.querySelector("[data-product-add-button]");
     const error = form.querySelector("[data-product-form-error]");
     const summary = form.querySelector("[data-price-summary]");
@@ -1707,7 +1794,7 @@
       if (addButton) addButton.disabled = true;
       if (summary) {
         summary.innerHTML = `
-          <h3>Price</h3>
+          <h3>${product.placeholderPrice ? "Preview price" : "Price"}</h3>
           <p class="summary-total">Total: ${escapeHtml(productDisplayPrice(product))}</p>
           <p class="field-note">Choose the required options to confirm the final price.</p>
         `;
@@ -1726,7 +1813,7 @@
       if (error) error.textContent = "";
       if (summary) {
         summary.innerHTML = `
-          <h3>Price</h3>
+          <h3>${product.placeholderPrice ? "Preview price" : "Price"}</h3>
           <dl>
             <div><dt>${escapeHtml(product.name)}</dt><dd>${money.format(line.basePrice)}</dd></div>
             ${
@@ -1763,13 +1850,16 @@
     const root = document.querySelector("[data-product-page]");
     if (!root) return;
 
-    const product = productBySlug(productSlugFromLocation());
+    document.querySelector(".skip-link")?.setAttribute("href", productPageAnchor(root.id));
+    const slug = productSlugFromLocation();
+    const product = productBySlug(slug) || catalog.publishedProductForLegacySlug?.(slug);
     if (!product) {
+      const archived = catalog.archivedProductBySlug?.(slug);
       root.innerHTML = `
         <section class="section product-not-found">
           <p class="eyebrow">Lost in the trees</p>
-          <h1>Product not found</h1>
-          <p>This piece may have moved, changed name, or not yet made it out of the weald.</p>
+          <h1>${archived ? "This design is archived" : "Product not found"}</h1>
+          <p>${archived ? "Browse the shop to see the current catalogue." : "This piece may have moved, changed name, or not yet made it out of the weald."}</p>
           <a class="button button--solid" href="shop.html">Return to shop</a>
         </section>
       `;
@@ -1782,7 +1872,7 @@
         <a class="quiet-button product-back-link" href="${escapeHtml(continueShoppingUrl(product))}" data-continue-shopping>Continue shopping</a>
         <div class="product-page-layout${productHasLore(product) ? " product-page-layout--has-lore" : ""}">
           <div class="product-page__media-stack">
-            <div class="product-page__media">
+            <div class="product-page__media" data-product-page-gallery>
               ${renderProductPageGallery(product)}
             </div>
             ${productLoreSection(product)}
@@ -1793,9 +1883,10 @@
               <h1>${escapeHtml(product.name)}</h1>
             </div>
             <div class="product-page__info">
-              <p class="price product-page-price">${escapeHtml(productDisplayPrice(product))}</p>
+              <p class="price product-page-price">${escapeHtml(productPriceLabel(product))}</p>
               <p>${escapeHtml(product.description)}</p>
-              ${renderProductSpecs(product)}
+              ${renderRelatedWeights(product)}
+              ${renderProductSpecs(product, true)}
               ${productLoreTeaser(product)}
               ${renderCustomisationForm(product)}
             </div>
@@ -1808,7 +1899,6 @@
       applyCartEditParams(form, product);
       updateProductPurchaseForm(form);
     });
-    initialiseProductGalleries();
     if (location.hash === "#lore") {
       requestAnimationFrame(scrollToProductLore);
     }
@@ -1848,7 +1938,7 @@
     const title = dialog?.querySelector("#cart-confirmation-title");
     if (!dialog || !body) return;
 
-    const image = product.images?.[0];
+    const image = selectedProductImages(product, line.selections.pendant?.id)[0];
     cartConfirmState.opener = opener || null;
     cartConfirmState.product = product;
     if (title) title.textContent = action === "updated" ? "Updated your cart" : "Added to your cart";
@@ -2012,6 +2102,8 @@
     moneyValue,
     productById,
     productPrice,
+    productUrl,
+    selectedProductImages,
     readCart,
     removeCartItem,
     updateCartCount,
@@ -2089,6 +2181,7 @@
       openLightbox(
         imageButton.dataset.lightboxOpen,
         Number(imageButton.dataset.imageIndex),
+        imageButton.closest("[data-product-page-gallery]")?.dataset.pendantGallery,
       );
       return;
     }
@@ -2179,8 +2272,7 @@
         quantity,
         selections: productPageSelections(form),
       });
-      if (editCartKey) removeCartItem(editCartKey);
-      addConfiguredToCart(line);
+      addConfiguredToCart(line, editCartKey);
       updateProductPurchaseForm(form);
       openAddToCartDialog(line, product, addButton, editCartKey ? "updated" : "added");
     } catch (validationError) {

@@ -4,7 +4,9 @@ import {
   parseJsonBody,
   paypalAccessToken,
   paypalBaseUrl,
+  paypalEnvironment,
   paypalOrderPayload,
+  previewCheckoutEnabled,
   signOrder,
 } from "../../src/checkout-shared.js";
 import { normaliseOrder } from "../../src/checkout-order.js";
@@ -18,9 +20,10 @@ import { normaliseOrder } from "../../src/checkout-order.js";
 */
 export async function onRequestPost(context) {
   try {
-    assertCheckoutConfigured(context.env);
+    const preview = previewCheckoutEnabled(context);
+    assertCheckoutConfigured(context.env, preview);
     const input = await parseJsonBody(context.request);
-    const order = normaliseOrder(input);
+    const order = normaliseOrder(input, { preview });
     const accessToken = await paypalAccessToken(context.env);
 
     const response = await fetch(`${paypalBaseUrl(context.env)}/v2/checkout/orders`, {
@@ -42,6 +45,8 @@ export async function onRequestPost(context) {
     }
 
     order.paypalOrderId = data.id;
+    order.paypalEnvironment = paypalEnvironment(context.env);
+    order.preview = preview;
 
     return json(200, {
       id: data.id,

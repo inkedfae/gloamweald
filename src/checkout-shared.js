@@ -63,26 +63,57 @@ export function requireEnv(env, name) {
   return value;
 }
 
-export function assertCheckoutConfigured(env) {
+export function previewCheckoutEnabled(context) {
+  if (context.env?.CATALOG_PREVIEW_CHECKOUT !== "true" || !context.request) return false;
+
+  const { hostname } = new URL(context.request.url);
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname)
+    || /^[^.]+\.[^.]+\.pages\.dev$/.test(hostname);
+}
+
+function assertOrderEmailsConfigured(env, preview) {
+  if (preview && !String(env.CHECKOUT_TEST_EMAIL || "").trim()) return;
+  requireEnv(env, "RESEND_API_KEY");
+  requireEnv(env, "CONTACT_EMAIL");
+}
+
+export function assertCheckoutConfigured(env, preview = false) {
   requireEnv(env, "PAYPAL_CLIENT_ID");
   requireEnv(env, "PAYPAL_CLIENT_SECRET");
-  requireEnv(env, "RESEND_API_KEY");
-  requireEnv(env, "CONTACT_EMAIL");
+  assertOrderEmailsConfigured(env, preview);
+  if (preview && env.PAYPAL_ENV === "live") {
+    throw new Error("Preview checkout requires PayPal sandbox credentials.");
+  }
 }
 
-export function assertStripeCheckoutConfigured(env) {
-  requireEnv(env, "STRIPE_SECRET_KEY");
+export function assertStripeMode(env, preview) {
+  const key = requireEnv(env, "STRIPE_SECRET_KEY");
+  if (preview && !/^(sk|rk)_test_/.test(key)) {
+    throw new Error("Preview checkout requires a Stripe test key.");
+  }
+}
+
+export function assertStripeCheckoutConfigured(env, preview = false) {
+  assertStripeMode(env, preview);
   requireEnv(env, "STRIPE_WEBHOOK_SECRET");
-  requireEnv(env, "RESEND_API_KEY");
-  requireEnv(env, "CONTACT_EMAIL");
+  assertOrderEmailsConfigured(env, preview);
 }
 
-export function stripeCheckoutConfigured(env) {
-  return Boolean(env?.STRIPE_SECRET_KEY && env?.STRIPE_WEBHOOK_SECRET && env?.RESEND_API_KEY && env?.CONTACT_EMAIL);
+export function stripeCheckoutConfigured(env, preview = false) {
+  try {
+    assertStripeCheckoutConfigured(env, preview);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function paypalEnvironment(env) {
+  return env.PAYPAL_ENV === "live" ? "live" : "sandbox";
 }
 
 export function paypalBaseUrl(env) {
-  return env.PAYPAL_ENV === "live"
+  return paypalEnvironment(env) === "live"
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
 }

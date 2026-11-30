@@ -1,74 +1,31 @@
 /*
   Product catalogue source of truth.
 
-  This file is meant to be edited by a human. Each item in
-  GLOAMWEALD_PRODUCTS is a complete product object; there are no wrapper
-  functions hiding product-specific defaults.
+  Edit launch products in LAUNCH_PRODUCT_DEFINITIONS. Keep IDs and slugs stable
+  when editing titles, and use lowercase, URL-safe values. Public purchase needs
+  a confirmed price, placeholderPrice: false, and orderable: true.
 
-  How to add or edit a product:
-  - Duplicate a similar product object and edit the copy.
-  - id and slug must both be unique. Keep them lowercase, URL-safe, and stable.
-  - type must be one of: bracelets, necklaces, wallet-chains, earrings, other.
-  - collection can be null or one of the keys in GLOAMWEALD_COLLECTIONS.
-  - For a normal price, use price.amount and CATALOG_CURRENCY.
-  - For price TBC / coming soon, set price.amount to null and use price.label.
-  - orderable: true means the item can go through cart/checkout; false shows enquiry text instead.
-  - Add images as { src: "assets/images/file.webp", alt: "Useful description" }.
-  - Product order in GLOAMWEALD_PRODUCTS controls the catalogue display order.
-  - Bracelet lengths usually use STANDARD_BRACELET_LENGTHS.
-  - Necklace adjustments usually use necklaceAdjustmentOptions(advertisedLengthCm).
-  - Wallet chains usually use STANDARD_WALLET_CHAIN_LENGTHS.
-  - Use includedOptionId for the clasp included at $0, and allowedOptionIds for compatible clasp choices.
-  - Disable an option with enabled: false, or use customisation: {} when there are no options.
-  - Shared global rules such as clasp pricing, length lists, extender pricing, and product type copy live above the product list.
-
-  PRODUCT TEMPLATE — copy this when adding a similar product
-  {
-    id: "unique-product-id",
-    slug: "unique-product-url",
-    name: "Customer-facing product name",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description: "Short product description.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x width x depth",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  }
+  Every launch product can override its shared settings with product-specific
+  values. Verify provisional length and clasp settings before accepting orders.
+  Set publication: "archived" to remove a launch product from public listings
+  and checkout while preserving its record for existing lore and old links.
 */
 
 export const CATALOG_CURRENCY = "AUD";
 
 export const CLASP_OPTIONS = Object.freeze({
+  carabiner: {
+    id: "carabiner",
+    name: "Carabiner",
+    priceDelta: 0,
+    supportsExtender: true,
+  },
+  bayonet: {
+    id: "bayonet",
+    name: "Bayonet clasp",
+    priceDelta: 0,
+    supportsExtender: false,
+  },
   lobster: {
     id: "lobster",
     name: "Lobster clasp",
@@ -137,6 +94,7 @@ export const CLASP_OPTIONS = Object.freeze({
 export const PRODUCT_TYPE_CONFIG = Object.freeze({
   bracelets: {
     slug: "bracelets",
+    label: "Bracelet",
     title: "Bracelets",
     description:
       "Bracelet sizes refer to the finished end-to-end length, including the clasp. Each bracelet is sized before being added to the cart, and compatible clasp and extender options are shown on the individual product page.",
@@ -153,6 +111,7 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
   },
   necklaces: {
     slug: "necklaces",
+    label: "Necklace",
     title: "Necklaces",
     description:
       "Necklaces are generally made to the advertised length, with small length adjustments available on the individual product page where suitable.",
@@ -168,6 +127,7 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
   },
   "wallet-chains": {
     slug: "wallet-chains",
+    label: "Wallet Chain",
     title: "Wallet chains",
     description:
       "Wallet-chain length is measured from one attachment point to the other along the chain. Use string to test the amount of drape you want between your belt loop and wallet, keys or other attachment point, then measure the string.",
@@ -182,19 +142,80 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
   },
   earrings: {
     slug: "earrings",
+    label: "Earrings",
     title: "Earrings",
     description: "Earrings are listed with their relevant hardware and dimensions on each product page.",
     buyingGuideTitle: "Sizing & customisation guide",
     buyingGuide: ["Check the product page for dimensions, weight notes and available hardware."],
     fallbackUrl: "/types/earrings",
   },
+  cuffs: {
+    slug: "cuffs",
+    label: "Cuff",
+    title: "Cuffs",
+    description: "Check each cuff for its finished length, dimensions and closure options.",
+    buyingGuideTitle: "Sizing & customisation guide",
+    buyingGuide: ["Measure a cuff that fits you and check the length and closure details before ordering."],
+    fallbackUrl: "/types/cuffs",
+  },
   other: {
     slug: "other",
+    label: "Accessories",
     title: "Accessories",
     description: "Accessories and other pieces use product-specific notes and customisation where relevant.",
     buyingGuideTitle: "Sizing & customisation guide",
     buyingGuide: ["Check the product page for measurements and available options."],
     fallbackUrl: "/types/other",
+  },
+});
+
+export const PRODUCT_PROFILES = Object.freeze({
+  micromaille: {
+    label: "Micromaille / Delicate",
+    description: "Fine-scale construction, intricate detailing, and delicate proportions",
+  },
+  light: {
+    label: "Light",
+    description: "Subtle, low-profile, and relatively lightweight",
+  },
+  standard: {
+    label: "Standard",
+    description: "Balanced proportions with a noticeable physical presence",
+  },
+  heavy: {
+    label: "Heavy",
+    description: "Bold, substantial, and visually prominent",
+  },
+});
+
+export const PRODUCT_AESTHETICS = Object.freeze({
+  minimal: {
+    label: "Minimal",
+    description: "Clean forms, restrained detailing, understated construction",
+  },
+  industrial: {
+    label: "Industrial",
+    description: "Mechanical structures, exposed hardware, utilitarian steelwork",
+  },
+  armoured: {
+    label: "Armoured",
+    description: "Dense interlocking structures, maille, and armour-inspired forms",
+  },
+  barbed: {
+    label: "Barbed",
+    description: "Sharp silhouettes, pointed forms, and aggressive textures",
+  },
+  "dark-romantic": {
+    label: "Dark Romantic",
+    description: "Flowing, intricate, ornamental, or elegant forms",
+  },
+  organic: {
+    label: "Organic",
+    description: "Natural materials or structures inspired by organic forms",
+  },
+  folkloric: {
+    label: "Folkloric",
+    description: "Mythological, otherworldly, historical, or folklore-inspired designs",
   },
 });
 
@@ -274,6 +295,11 @@ export const WALLET_CHAIN_PENDANT_OPTIONS = Object.freeze({
     label: "Raven pendant",
     priceDelta: 0,
   },
+  "raven-skull": {
+    id: "raven-skull",
+    label: "Raven skull pendant",
+    priceDelta: 0,
+  },
   none: {
     id: "none",
     label: "No pendant",
@@ -296,7 +322,330 @@ export const GLOAMWEALD_COLLECTIONS = Object.freeze({
   },
 });
 
-export const GLOAMWEALD_PRODUCTS = Object.freeze([
+const LAUNCH_PRODUCT_DEFINITIONS = [
+  {
+    id: "half-persian-bracelet-light",
+    name: "Half Persian Bracelet — Light",
+    type: "bracelets",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-bracelet",
+    profile: "light",
+    aesthetics: ["minimal", "industrial"],
+    description:
+      "A slender Half Persian chainmail bracelet with a tightly interlocking, directional structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered alongside other jewellery.",
+    archivedSourceId: "half-persian-bracelet-light-build",
+    specifications: {
+      finishedWidthMm: 6,
+      finishedThicknessMm: 3,
+      approximateDimensions: true,
+      referenceRing: { internalDiameterMm: 5, wireDiameterMm: 1 },
+    },
+  },
+  {
+    id: "half-persian-bracelet-standard",
+    name: "Half Persian Bracelet — Standard",
+    type: "bracelets",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-bracelet",
+    profile: "standard",
+    aesthetics: ["industrial"],
+    description:
+      "Interlocking steel rings form a continuous, directional pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half Persian chainmail with a clean, wearable silhouette.",
+    archivedSourceId: "half-persian-bracelet",
+    specifications: {
+      finishedWidthMm: 8,
+      finishedThicknessMm: 4,
+      referenceRing: { internalDiameterMm: 7.5, wireDiameterMm: 1.5 },
+    },
+  },
+  {
+    id: "half-persian-bracelet-heavy",
+    name: "Half Persian Bracelet — Heavy",
+    type: "bracelets",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-bracelet",
+    profile: "heavy",
+    aesthetics: ["industrial", "armoured"],
+    description:
+      "Heavy-gauge steel woven into a broad, deeply textured Half Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
+    archivedSourceId: "half-persian-bracelet-heavy-build",
+    provisionalClaspId: "bayonet",
+    specifications: {
+      finishedWidthMm: 11,
+      finishedThicknessMm: 6,
+      approximateDimensions: true,
+      referenceRing: { internalDiameterMm: 10, wireDiameterMm: 2 },
+    },
+  },
+  {
+    id: "half-persian-necklace-light",
+    name: "Half Persian Necklace — Light",
+    type: "necklaces",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-necklace",
+    profile: "light",
+    aesthetics: ["minimal", "industrial"],
+    description:
+      "A fine Half Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear or layering with heavier chains and pendants.",
+    archivedSourceId: "half-persian-necklace-light-build",
+    specifications: {
+      finishedWidthMm: 5,
+      finishedThicknessMm: 3,
+      advertisedLengthCm: 45,
+      approximateDimensions: true,
+      referenceRing: { internalDiameterMm: 5, wireDiameterMm: 1 },
+    },
+  },
+  {
+    id: "half-persian-necklace-standard",
+    name: "Half Persian Necklace — Standard",
+    type: "necklaces",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-necklace",
+    profile: "standard",
+    aesthetics: ["industrial"],
+    description:
+      "A textured steel necklace built from interlocking Half Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone.",
+    archivedSourceId: "small-half-persian-necklace",
+    images: [
+      { src: "assets/images/half-persian-n-1.webp", alt: "Half Persian Necklace — Standard worn close around a tattooed neck" },
+    ],
+    provisionalClaspId: "ring-clasp",
+    specifications: {
+      finishedWidthMm: 6,
+      finishedThicknessMm: 3.5,
+      advertisedLengthCm: 47,
+      referenceRing: { internalDiameterMm: 7.5, wireDiameterMm: 1.5 },
+    },
+  },
+  {
+    id: "half-persian-wallet-chain",
+    name: "Half Persian Wallet Chain",
+    type: "wallet-chains",
+    weave: "Half Persian 4-in-1",
+    weaveFamily: "Persian",
+    productFamily: "half-persian-wallet-chain",
+    profile: "heavy",
+    aesthetics: ["industrial", "armoured"],
+    description:
+      "A substantial Half Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a medieval detail.",
+    archivedSourceId: "half-persian-wallet-chain-pendant",
+    pendantId: "sword",
+    pendantAesthetics: { sword: ["folkloric"] },
+    specifications: {
+      finishedWidthMm: 15,
+      finishedThicknessMm: 8,
+    },
+    images: [
+      { src: "assets/images/half-persian-w-1.webp", alt: "Half Persian Wallet Chain with sword pendant and two carabiners" },
+      { src: "assets/images/half-persian-w-3.webp", alt: "Close-up of the sword pendant and carabiner hardware" },
+    ],
+  },
+  {
+    id: "full-flat-persian-bracelet",
+    name: "Full Flat Persian Bracelet",
+    type: "bracelets",
+    weave: "Full Flat Persian 5-in-1",
+    weaveFamily: "Persian",
+    productFamily: "full-flat-persian-bracelet",
+    profile: "heavy",
+    aesthetics: ["industrial", "armoured"],
+    description:
+      "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial physical presence.",
+    provisionalClaspId: "bayonet",
+  },
+  {
+    id: "full-flat-persian-wallet-chain",
+    name: "Full Flat Persian Wallet Chain",
+    type: "wallet-chains",
+    weave: "Full Flat Persian 5-in-1",
+    weaveFamily: "Persian",
+    productFamily: "full-flat-persian-wallet-chain",
+    profile: "heavy",
+    aesthetics: ["industrial", "armoured"],
+    description:
+      "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with oversized hardware and an optional raven skull pendant.",
+    pendantId: "raven-skull",
+    pendantAesthetics: { "raven-skull": ["folkloric"] },
+  },
+  {
+    id: "jens-pind-bracelet-light",
+    name: "Jens Pind Bracelet — Light",
+    type: "bracelets",
+    weave: "Jens Pind Linkage (JPL)",
+    weaveFamily: "Spiral",
+    productFamily: "jens-pind-bracelet",
+    profile: "light",
+    aesthetics: ["minimal"],
+    description:
+      "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
+    archivedSourceId: "jpl-bracelet-light-build",
+    provisionalClaspId: "toggle",
+    specifications: {
+      finishedWidthMm: 4,
+      finishedThicknessMm: 4,
+      approximateDimensions: true,
+    },
+  },
+  {
+    id: "jens-pind-bracelet-standard",
+    name: "Jens Pind Bracelet — Standard",
+    type: "bracelets",
+    weave: "Jens Pind Linkage (JPL)",
+    weaveFamily: "Spiral",
+    productFamily: "jens-pind-bracelet",
+    profile: "standard",
+    aesthetics: ["minimal", "industrial"],
+    description:
+      "A continuous spiral of closely interlocking steel rings. The compact, three-dimensional structure of Jens Pind Linkage creates a distinctive repeating texture while maintaining a clean, balanced profile.",
+    archivedSourceId: "jpl-bracelet-mid-build",
+    specifications: {
+      finishedWidthMm: 5,
+      finishedThicknessMm: 5,
+      approximateDimensions: true,
+      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
+    },
+  },
+  {
+    id: "jens-pind-bracelet-heavy",
+    name: "Jens Pind Bracelet — Heavy",
+    type: "bracelets",
+    weave: "Jens Pind Linkage (JPL)",
+    weaveFamily: "Spiral",
+    productFamily: "jens-pind-bracelet",
+    profile: "heavy",
+    aesthetics: ["industrial"],
+    description:
+      "A substantial steel bracelet formed from thick rings interlocked into a continuous spiral. Its rounded, densely packed structure gives the piece a pronounced mechanical character and considerable visual weight.",
+    archivedSourceId: "jpl-bracelet-heavy-build",
+    specifications: {
+      finishedWidthMm: 7,
+      finishedThicknessMm: 7,
+      approximateDimensions: true,
+    },
+  },
+  {
+    id: "jens-pind-necklace-standard",
+    name: "Jens Pind Necklace — Standard",
+    type: "necklaces",
+    weave: "Jens Pind Linkage (JPL)",
+    weaveFamily: "Spiral",
+    productFamily: "jens-pind-necklace",
+    profile: "standard",
+    aesthetics: ["minimal", "industrial"],
+    description:
+      "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
+    archivedSourceId: "jpl-necklace-mid-build",
+    specifications: {
+      finishedWidthMm: 5,
+      finishedThicknessMm: 5,
+      advertisedLengthCm: 47,
+      approximateDimensions: true,
+      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
+    },
+  },
+  {
+    id: "jens-pind-necklace-heavy",
+    name: "Jens Pind Necklace — Heavy",
+    type: "necklaces",
+    weave: "Jens Pind Linkage (JPL)",
+    weaveFamily: "Spiral",
+    productFamily: "jens-pind-necklace",
+    profile: "heavy",
+    aesthetics: ["industrial"],
+    description:
+      "Heavy-gauge steel rings woven into a dense, continuous spiral. The rounded construction and substantial proportions create a bold statement chain with a distinctly mechanical appearance.",
+    archivedSourceId: "jpl-necklace-heavy-build",
+    specifications: {
+      finishedWidthMm: 7,
+      finishedThicknessMm: 7,
+      advertisedLengthCm: 50,
+      approximateDimensions: true,
+    },
+  },
+  {
+    id: "celtic-visions-bracelet-standard",
+    name: "Celtic Visions Bracelet",
+    type: "bracelets",
+    weave: "Celtic Visions",
+    weaveFamily: "Celtic",
+    productFamily: "celtic-visions-bracelet",
+    profile: "standard",
+    aesthetics: ["armoured", "folkloric"],
+    description:
+      "Repeating units of interlocking steel rings form an intricate, geometric chain. The open spaces and layered circular forms of Celtic Visions give this bracelet an ornamental character reminiscent of old metalwork.",
+    provisionalClaspId: "toggle",
+  },
+  {
+    id: "barbed-celtic-visions-bracelet",
+    name: "Barbed Celtic Visions Bracelet",
+    type: "bracelets",
+    weave: "Modified Celtic Visions — Barbed",
+    weaveFamily: "Celtic",
+    productFamily: "barbed-celtic-visions-bracelet",
+    profile: "heavy",
+    aesthetics: ["barbed", "industrial", "armoured"],
+    description:
+      "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn — hard.",
+    archivedSourceId: "barbed-wire-bracelet-heavy-build",
+    provisionalClaspId: "toggle",
+    specifications: {
+      finishedWidthMm: 20,
+      finishedThicknessMm: 9,
+      approximateDimensions: true,
+    },
+  },
+  {
+    id: "dense-european-maille-bracelet-standard",
+    name: "Dense European Maille Bracelet — Standard",
+    type: "bracelets",
+    weave: "European 4-in-1 — Dense",
+    weaveFamily: "European",
+    productFamily: "dense-european-maille-bracelet",
+    profile: "standard",
+    aesthetics: ["armoured", "industrial"],
+    description:
+      "A narrow band of densely interlocking European chainmail. Its compact construction draws on traditional maille armour, creating a layered steel surface with a close, repeating texture.",
+    specifications: {
+      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
+    },
+  },
+  {
+    id: "dense-european-maille-bracelet-heavy",
+    name: "Dense European Maille Bracelet — Heavy",
+    type: "bracelets",
+    weave: "European 4-in-1 — Dense",
+    weaveFamily: "European",
+    productFamily: "dense-european-maille-bracelet",
+    profile: "heavy",
+    aesthetics: ["armoured", "industrial"],
+    description:
+      "Substantial steel rings woven into a dense band of European maille. Overlapping links create a heavily textured, armour-inspired surface with a bold and imposing silhouette.",
+  },
+  {
+    id: "persian-dragonback-bracelet-micromaille",
+    name: "Persian Dragonback Bracelet — Micromaille",
+    type: "bracelets",
+    weave: "Persian Dragonback",
+    weaveFamily: "Persian",
+    productFamily: "persian-dragonback-bracelet",
+    profile: "micromaille",
+    aesthetics: ["armoured", "dark-romantic"],
+    description:
+      "Intricate Persian chainmail woven on a miniature scale. Tiny interlocking steel rings form a finely articulated, ridged structure reminiscent of overlapping scales, bringing the complexity of heavier maille into a delicate silhouette.",
+    specifications: {
+      referenceRing: { internalDiameterMm: 3.6, wireDiameterMm: 0.7 },
+    },
+  },
+];
+
+// Historical records are retained in their original form for lore, assets and old links.
+const HISTORICAL_PRODUCTS = Object.freeze([
   {
     id: "dark-elf-bracelet",
     slug: "dark-elf-bracelet",
@@ -1886,15 +2235,194 @@ And it is still said, all these centuries later, that those with a stubborn, det
     },
     images: [],
   },
-]);
+].map((product) => ({ ...product, publication: "archived" })));
 
-export function productById(id) {
-  return GLOAMWEALD_PRODUCTS.find((product) => product.id === id) || null;
+const PROVISIONAL_LENGTHS = Object.freeze({
+  bracelets: {
+    enabled: true,
+    required: true,
+    label: "Finished bracelet length",
+    mode: "standard",
+    options: STANDARD_BRACELET_LENGTHS,
+    toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
+  },
+  "wallet-chains": {
+    enabled: true,
+    required: true,
+    label: "Finished wallet-chain length",
+    mode: "standard",
+    options: STANDARD_WALLET_CHAIN_LENGTHS,
+    helperText: "Choose the complete end-to-end length, including attachment hardware.",
+  },
+});
+
+const LAUNCH_PREVIEW_PRICE = Object.freeze({ amount: 1, currency: CATALOG_CURRENCY });
+const WALLET_HARDWARE_NOTE = "A carabiner at each end. The finished length includes both attachments.";
+
+function launchClasp(provisionalId, twoEnded, includedOptionId = "carabiner") {
+  const optionOverrides = twoEnded
+    ? { [includedOptionId]: { name: "Carabiner pair" } }
+    : {};
+
+  if (provisionalId) {
+    optionOverrides[provisionalId] = {
+      priceDelta: 0,
+      provisional: true,
+      ...(twoEnded ? { name: `${CLASP_OPTIONS[provisionalId].name} pair` } : {}),
+    };
+  }
+
+  return {
+    enabled: true,
+    required: false,
+    includedOptionId,
+    allowedOptionIds: provisionalId ? [includedOptionId, provisionalId] : [includedOptionId],
+    optionOverrides,
+  };
 }
 
-export function productBySlug(slug) {
+function removablePendant(includedOptionId, optionOverrides = {}) {
+  return {
+    enabled: true,
+    required: true,
+    includedOptionId,
+    allowedOptionIds: [includedOptionId, "none"],
+    optionOverrides,
+  };
+}
+
+function launchProduct({
+  id,
+  archivedSourceId,
+  provisionalClaspId,
+  pendantId,
+  placeholderPrice = true,
+  price = placeholderPrice ? LAUNCH_PREVIEW_PRICE : { amount: null, currency: CATALOG_CURRENCY },
+  orderable = true,
+  ...details
+}) {
+  const source = archivedSourceId
+    ? HISTORICAL_PRODUCTS.find((product) => product.id === archivedSourceId)
+    : null;
+  const isWalletChain = details.type === "wallet-chains";
+  const length = details.customisation?.length ?? source?.customisation?.length;
+  const provisionalLength = !length?.enabled && Boolean(PROVISIONAL_LENGTHS[details.type]);
+  const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
+  const dimensions = isWalletChain
+    ? (finishedWidthMm && finishedThicknessMm
+      ? `Custom finished length x ${finishedWidthMm}mm x ${finishedThicknessMm}mm`
+      : undefined)
+    : source?.dimensions;
+  const supportsExtender = details.type === "bracelets" || details.type === "necklaces";
+  let status = "Price to be confirmed";
+  if (placeholderPrice === false && Number.isFinite(price?.amount)) {
+    status = orderable ? "Available" : "Available by enquiry";
+  }
+
+  return {
+    id,
+    slug: id,
+    legacySlugs: source ? [productSlug(source)] : [],
+    components: [],
+    collection: null,
+    price,
+    placeholderPrice,
+    material: "Stainless steel",
+    constructionStyle: "Chainmail",
+    clasp: isWalletChain ? "Carabiner at each end" : "Carabiner",
+    dimensions,
+    status,
+    publication: "published",
+    orderable,
+    visual: "classic",
+    provisionalLength,
+    images: source?.images || [],
+    ...details,
+    customisation: {
+      ...source?.customisation,
+      length: length?.enabled ? length : PROVISIONAL_LENGTHS[details.type] ?? length,
+      clasp: launchClasp(
+        provisionalClaspId,
+        isWalletChain,
+        isWalletChain ? source?.customisation?.clasp?.includedOptionId : undefined,
+      ),
+      ...(pendantId ? {
+        pendant: removablePendant(pendantId, { none: { images: [] } }),
+      } : {}),
+      ...(isWalletChain ? { hardwareNote: WALLET_HARDWARE_NOTE } : {}),
+      extender: source?.customisation?.extender ?? (supportsExtender
+        ? { enabled: true, options: STANDARD_EXTENDER_OPTIONS }
+        : undefined),
+      ...details.customisation,
+    },
+  };
+}
+
+const LAUNCH_PRODUCTS = LAUNCH_PRODUCT_DEFINITIONS.map(launchProduct);
+
+export const GLOAMWEALD_PRODUCTS = Object.freeze(
+  LAUNCH_PRODUCTS.filter((product) => product.publication === "published"),
+);
+
+export const GLOAMWEALD_ARCHIVED_PRODUCTS = Object.freeze([
+  ...HISTORICAL_PRODUCTS,
+  ...LAUNCH_PRODUCTS.filter((product) => product.publication === "archived"),
+]);
+
+const bonelink = archivedProductById("bonelink-wallet-chain");
+
+// Sharing the original lore value keeps the complete text, line breaks and effects intact.
+export const GLOAMWEALD_TEST_PRODUCTS = Object.freeze([
+  {
+    ...bonelink,
+    id: "functional-wallet-chain-product",
+    slug: "functional-wallet-chain-product",
+    name: "Functional Wallet Chain Product",
+    dimensions: "Custom finished length x 12mm x 12mm",
+    specifications: { finishedWidthMm: 12, finishedThicknessMm: 12 },
+    clasp: "Carabiner at each end",
+    status: "Checkout test product",
+    price: LAUNCH_PREVIEW_PRICE,
+    placeholderPrice: true,
+    publication: "test",
+    orderable: true,
+    provisionalLength: true,
+    images: [],
+    customisation: {
+      ...bonelink.customisation,
+      length: PROVISIONAL_LENGTHS["wallet-chains"],
+      clasp: launchClasp("large-carabiner", true, "medium-carabiner"),
+      pendant: removablePendant("raven", { none: { images: bonelink.images } }),
+      hardwareNote: WALLET_HARDWARE_NOTE,
+    },
+  },
+]);
+
+export function productById(id, { includeTestProducts = false } = {}) {
+  return GLOAMWEALD_PRODUCTS.find((product) => product.id === id) ||
+    (includeTestProducts && GLOAMWEALD_TEST_PRODUCTS.find((product) => product.id === id)) ||
+    null;
+}
+
+export function productBySlug(slug, { includeTestProducts = false } = {}) {
   const value = String(slug || "").trim();
-  return GLOAMWEALD_PRODUCTS.find((product) => (product.slug || product.id) === value) || null;
+  return GLOAMWEALD_PRODUCTS.find((product) => productSlug(product) === value) ||
+    (includeTestProducts && GLOAMWEALD_TEST_PRODUCTS.find((product) => productSlug(product) === value)) ||
+    null;
+}
+
+export function archivedProductById(id) {
+  return GLOAMWEALD_ARCHIVED_PRODUCTS.find((product) => product.id === id) || null;
+}
+
+export function archivedProductBySlug(slug) {
+  const value = String(slug || "").trim();
+  return GLOAMWEALD_ARCHIVED_PRODUCTS.find((product) => productSlug(product) === value) || null;
+}
+
+export function publishedProductForLegacySlug(slug) {
+  const value = String(slug || "").trim();
+  return GLOAMWEALD_PRODUCTS.find((product) => product.legacySlugs?.includes(value)) || null;
 }
 
 export function productSlug(product) {
@@ -1906,11 +2434,21 @@ export function productPriceAmount(product) {
   return Number.isFinite(amount) ? amount : null;
 }
 
+export function canPurchaseProduct(product, { includeTestProducts = false } = {}) {
+  const amount = productPriceAmount(product);
+  if (product?.orderable !== true || amount === null || amount < 0) return false;
+
+  const preview = includeTestProducts === true;
+  const available = product.publication === "published" || (preview && product.publication === "test");
+  return available && (preview || product.placeholderPrice === false);
+}
+
 export function productDisplayPrice(product) {
   const amount = productPriceAmount(product);
 
   if (amount !== null) {
-    return `$${amount} ${product.price?.currency || CATALOG_CURRENCY}`;
+    const price = amount.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `$${price} ${product.price?.currency || CATALOG_CURRENCY}`;
   }
 
   return product?.price?.label || "Price on enquiry";
@@ -1981,12 +2519,20 @@ export function claspOptionsForProduct(product) {
   return ids
     .map((id) => CLASP_OPTIONS[id])
     .filter(Boolean)
-    .map((option) => ({
-      ...option,
-      label: option.name,
-      priceDelta: option.id === includedId ? 0 : normalisePriceDelta(option.priceDelta),
-      isIncluded: option.id === includedId,
-    }));
+    .map((option) => {
+      const overrides = config.optionOverrides?.[option.id];
+      const name = overrides?.name ?? option.name;
+      const priceDelta = option.id === includedId ? 0 : (overrides?.priceDelta ?? option.priceDelta);
+      return {
+        ...option,
+        ...overrides,
+        id: option.id,
+        name,
+        label: name,
+        priceDelta: normalisePriceDelta(priceDelta),
+        isIncluded: option.id === includedId,
+      };
+    });
 }
 
 export function extenderOptionsForProduct(product) {
@@ -2021,13 +2567,19 @@ export function pendantOptionsForProduct(product) {
   return ids
     .map((id) => WALLET_CHAIN_PENDANT_OPTIONS[id])
     .filter(Boolean)
-    .map((option) => ({
-      ...option,
-      name: option.name || option.label,
-      priceDelta: option.id === includedId ? 0 : normalisePriceDelta(option.priceDelta),
-      isIncluded: option.id === includedId,
-      isDefault: option.id === includedId,
-    }));
+    .map((option) => {
+      const overrides = config.optionOverrides?.[option.id];
+      const priceDelta = overrides?.priceDelta ?? (option.id === includedId ? 0 : option.priceDelta);
+      return {
+        ...option,
+        ...overrides,
+        id: option.id,
+        name: overrides?.label ?? option.name ?? option.label,
+        priceDelta: normalisePriceDelta(priceDelta),
+        isIncluded: option.id === includedId,
+        isDefault: option.id === includedId,
+      };
+    });
 }
 
 export function findLengthOption(product, value) {
@@ -2168,10 +2720,13 @@ export function cartLineKey(productId, configuration = {}) {
   return [productId, `length:${length}`, `clasp:${clasp}`, `pendant:${pendant}`, extender].join("|");
 }
 
-export function configuredCartLine(input = {}) {
+export function configuredCartLine(input = {}, options = {}) {
   const productId = String(input.productId || input.id || "").trim();
-  const product = productById(productId);
+  const product = productById(productId, options);
   if (!product) throw new Error("Cart contains an unknown product.");
+  if (!canPurchaseProduct(product, options)) {
+    throw new Error("This product is not currently available for checkout.");
+  }
 
   const configuration = normaliseProductConfiguration(product, input.selections || {});
   const basePrice = productPriceAmount(product);
@@ -2195,8 +2750,8 @@ export function configuredCartLine(input = {}) {
   };
 }
 
-export function checkoutConfiguredLineItem(input = {}) {
-  const line = configuredCartLine(input);
+export function checkoutConfiguredLineItem(input = {}, options = {}) {
+  const line = configuredCartLine(input, options);
   const name = line.lineSummary
     ? `${line.productName} — ${line.lineSummary}`
     : line.productName;
@@ -2214,13 +2769,11 @@ export function checkoutConfiguredLineItem(input = {}) {
   };
 }
 
-export function checkoutProductById(id) {
-  const product = productById(id);
+export function checkoutProductById(id, options = {}) {
+  const product = productById(id, options);
   const amount = productPriceAmount(product);
 
-  if (!product?.orderable || amount === null) {
-    return null;
-  }
+  if (!canPurchaseProduct(product, options)) return null;
 
   return {
     id: product.id,
@@ -2234,7 +2787,7 @@ export function validateProductCatalogue() {
   const ids = new Set();
   const slugs = new Set();
 
-  GLOAMWEALD_PRODUCTS.forEach((product) => {
+  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_TEST_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS].forEach((product) => {
     const label = product?.id || product?.name || "Unnamed product";
 
     if (!product?.id) issues.push("A product is missing an id.");
@@ -2248,6 +2801,14 @@ export function validateProductCatalogue() {
 
     if (!product?.name) issues.push(`${label} is missing a name.`);
     if (!PRODUCT_TYPE_CONFIG[product?.type]) issues.push(`${label} has an unsupported product type.`);
+    if (product.profile && !Object.hasOwn(PRODUCT_PROFILES, product.profile)) {
+      issues.push(`${label} has an unknown profile: ${product.profile}.`);
+    }
+
+    const aesthetics = [...(product.aesthetics || []), ...Object.values(product.pendantAesthetics || {}).flat()];
+    aesthetics.forEach((aesthetic) => {
+      if (!Object.hasOwn(PRODUCT_AESTHETICS, aesthetic)) issues.push(`${label} has an unknown aesthetic: ${aesthetic}.`);
+    });
 
     const amount = productPriceAmount(product);
     if (product?.orderable && amount === null) issues.push(`${label} is orderable but has no numeric price.`);
