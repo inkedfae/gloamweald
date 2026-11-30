@@ -407,6 +407,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Interlocking steel rings form a continuous, directional pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half Persian chainmail with a clean, wearable silhouette.",
     archivedSourceId: "half-persian-bracelet",
+    images: [],
     specifications: {
       finishedWidthMm: 8,
       finishedThicknessMm: 4,
@@ -470,9 +471,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A textured steel necklace built from interlocking Half Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone.",
     archivedSourceId: "small-half-persian-necklace",
-    images: [
-      { src: "assets/images/half-persian-n-1.webp", alt: "Half Persian Necklace — Standard worn close around a tattooed neck" },
-    ],
+    images: [],
     provisionalClaspId: "ring-clasp",
     specifications: {
       finishedWidthMm: 6,
@@ -514,10 +513,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
       finishedWidthMm: 15,
       finishedThicknessMm: 8,
     },
-    images: [
-      { src: "assets/images/half-persian-w-1.webp", alt: "Half Persian Wallet Chain with sword pendant and two carabiners" },
-      { src: "assets/images/half-persian-w-3.webp", alt: "Close-up of the sword pendant and carabiner hardware" },
-    ],
+    images: [],
   },
   {
     id: "full-flat-persian-bracelet",
