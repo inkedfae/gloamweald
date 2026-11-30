@@ -968,6 +968,31 @@ nav a[aria-current="page"]::after {
   transform: scale(1.012);
 }
 
+.shop-photo-hover {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-photo:has(> .shop-photo-hover) {
+    position: relative;
+  }
+
+  .product-photo > img.shop-photo-hover {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: #050605;
+    opacity: 0;
+    pointer-events: none;
+    transform: none;
+    transition: opacity 100ms ease-out;
+  }
+
+  [data-shop-photo-at-start] .product-photo:hover > .shop-photo-hover {
+    opacity: 1;
+  }
+}
+
 .gallery-arrow,
 .lightbox-arrow,
 .lightbox-close {

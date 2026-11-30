@@ -339,8 +339,11 @@
     }, 80);
   }
 
-  function productMedia(product) {
+  function productMedia(product, context) {
     if (product.images?.length) {
+      const hoverPhoto = context === "shop" && window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        ? product.images[1]
+        : null;
       const images = product.images
         .map(
           (image, index) => `
@@ -356,6 +359,9 @@
                 alt="${escapeHtml(image.alt)}"
                 ${index === 0 ? "" : 'loading="lazy"'}
               />
+              ${index === 0 && hoverPhoto
+                ? `<img class="shop-photo-hover" src="${escapeHtml(hoverPhoto.src)}" alt="" aria-hidden="true" loading="lazy" />`
+                : ""}
             </button>
           `,
         )
@@ -385,6 +391,7 @@
             class="product-gallery"
             tabindex="0"
             data-product-gallery
+            ${hoverPhoto ? "data-shop-photo-at-start" : ""}
             aria-label="${escapeHtml(product.name)} product photographs"
           >
             ${images}
@@ -441,7 +448,7 @@
         data-components="${escapeHtml(components.join(" "))}"
         data-price-value="${price === null ? "" : escapeHtml(String(price))}"
       >
-        ${productMedia(product)}
+        ${productMedia(product, context)}
         <div class="product-details">
           <div class="product-tags" aria-label="Product categories">
             <span>${escapeHtml(productTypes[product.type]?.label || product.type)}</span>
@@ -488,8 +495,12 @@
     if (!previous || !next) return;
 
     const maximum = gallery.scrollWidth - gallery.clientWidth;
-    previous.disabled = gallery.scrollLeft <= 2;
+    const atStart = gallery.scrollLeft <= 2;
+    previous.disabled = atStart;
     next.disabled = gallery.scrollLeft >= maximum - 2;
+    if (gallery.querySelector(".shop-photo-hover")) {
+      gallery.toggleAttribute("data-shop-photo-at-start", atStart);
+    }
   }
 
   function handleGalleryScroll(event) {
@@ -2183,6 +2194,7 @@
       const gallery = galleryButton
         .closest(".product-visual")
         ?.querySelector("[data-product-gallery]");
+      gallery?.removeAttribute("data-shop-photo-at-start");
       gallery?.scrollBy({
         left: Number(galleryButton.dataset.galleryNav) * gallery.clientWidth,
         behavior: "smooth",
