@@ -841,10 +841,6 @@ nav a[aria-current="page"]::after {
   border-bottom: 1px solid var(--line);
 }
 
-[data-shop-grid] .product-specs > div {
-  column-gap: 1.15rem;
-}
-
 .product-specs dt,
 .product-specs dd {
   margin: 0;
