@@ -108,24 +108,38 @@ their lore and associations.
 
 ## Add product images
 
-Product images are currently stored in:
-
-```text
-assets/images/
-```
-
-Use lowercase, URL-safe filenames where possible. Product image paths should be added to the product's `images` array:
+1. Upload the photo files to `assets/images/` in the repository. Use short,
+   lowercase filenames with hyphens.
+2. In `src/product-catalog.js`, find the product by its ID under
+   `LAUNCH_PRODUCT_DEFINITIONS`. Add or replace its `images` list in the
+   order you want the photos to appear. Set `src` to the exact file path
+   and `alt` to a short description of that view.
 
 ```js
 images: [
   {
-    src: "assets/images/dark-elf-1.webp",
-    alt: "Dark Elf Bracelet in stainless steel on a dark surface",
+    src: "assets/images/your-product-front.webp",
+    alt: "Stainless steel bracelet viewed from the front",
+  },
+  {
+    src: "assets/images/your-product-detail.webp",
+    alt: "Close-up of the bracelet weave and clasp",
   },
 ],
 ```
 
-The shop cards display images inside a 4:5 frame with `object-fit: contain`, so the full image stays visible. Future product photos ideally work well as 4:5 portrait images, but they do not need to be cropped exactly because the dark frame will fill any empty space.
+The first file is the main photo. The second is also the preview that fades
+in when you hover over the first photo on the desktop shop page. Use the
+arrows to browse the photos in list order. The same list supplies the
+individual product gallery and the mobile swipe gallery. With one photo,
+the card shows it on its own. Set `images: []` to show “Photography coming
+soon”, including for a product that inherits photos from an archived entry.
+
+The shop uses the same 4:5 frame and image fitting for each slide and the
+hover preview. Photos can have different aspect ratios. A 4:5 portrait
+photo fills the frame more closely, and the frame fills any spare space
+around other photos. For updates and new products, the files and
+`images` list are all you need to edit.
 
 ## Product type pages
 

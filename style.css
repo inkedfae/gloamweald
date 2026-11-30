@@ -938,6 +938,13 @@ nav a[aria-current="page"]::after {
   background: var(--blood-bright);
 }
 
+/* The hover preview uses the slide's alignment, backing colour, and image styles. */
+.product-photo,
+.shop-photo-hover {
+  background: #050605;
+  place-items: center;
+}
+
 .product-photo {
   display: grid;
   min-width: 100%;
@@ -947,10 +954,8 @@ nav a[aria-current="page"]::after {
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: #050605;
   color: inherit;
   cursor: zoom-in;
-  place-items: center;
   scroll-snap-align: start;
   touch-action: pan-x pan-y pinch-zoom;
 }
@@ -981,8 +986,6 @@ nav a[aria-current="page"]::after {
     position: absolute;
     inset: 0;
     display: grid;
-    place-items: center;
-    background: #050605;
     opacity: 0;
     pointer-events: none;
     transition: opacity 125ms ease-out;

@@ -341,6 +341,7 @@
 
   function productMedia(product, context) {
     if (product.images?.length) {
+      // The second catalogue photo is the hover preview for the first slide on desktop shop cards.
       const hoverPhoto = context === "shop" && window.matchMedia("(hover: hover) and (pointer: fine)").matches
         ? product.images[1]
         : null;
