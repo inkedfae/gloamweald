@@ -1002,6 +1002,7 @@
     const status = panel.querySelector("#filter-status");
     const clear = panel.querySelector("#clear-filters");
     const empty = document.querySelector("#empty-state");
+    const scrollTopButton = document.querySelector(".shop-scroll-top");
     const profiles = catalog.productProfiles || {};
     const aesthetics = catalog.productAesthetics || {};
     const profileOrder = Object.keys(profiles);
@@ -1110,6 +1111,10 @@
       grid.append(...sorted.map(({ card }) => card));
     }
 
+    function updateScrollTopButton() {
+      scrollTopButton.hidden = panel.getBoundingClientRect().bottom > 0;
+    }
+
     function updateProducts() {
       const activeGroups = groups.filter((group) => group.selected.size > 0);
       const terms = searchable(search.value.trim()).split(/\s+/).filter(Boolean);
@@ -1131,6 +1136,7 @@
       status.textContent = clear.hidden
         ? `Showing all ${cards.length} ${noun}.`
         : `Showing ${visibleCount} of ${cards.length} ${noun}.`;
+      updateScrollTopButton();
     }
 
     function restoreShopState() {
@@ -1197,6 +1203,12 @@
       updateShopUrl();
     });
 
+    scrollTopButton.addEventListener("click", () => {
+      document.querySelector(".page-hero--shop h1")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+    window.addEventListener("scroll", updateScrollTopButton, { passive: true });
+    window.addEventListener("resize", updateScrollTopButton);
     window.addEventListener("popstate", restoreShopState);
     restoreShopState();
   }

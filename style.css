@@ -668,6 +668,27 @@ nav a[aria-current="page"]::after {
   cursor: pointer;
 }
 
+.shop-scroll-top {
+  position: fixed;
+  z-index: 30;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgb(9 11 10 / 64%);
+  color: var(--bone);
+  font: 700 1.35rem / 1 var(--sans);
+  cursor: pointer;
+}
+
+.shop-scroll-top:hover,
+.shop-scroll-top:focus-visible {
+  border-color: var(--bone);
+}
+
 [data-shop-filters] .shop-sort {
   max-width: 26rem;
 }
@@ -839,6 +860,10 @@ nav a[aria-current="page"]::after {
   gap: 0.65rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+[data-shop-grid] .product-specs > div {
+  column-gap: 1.15rem;
 }
 
 .product-specs dt,
