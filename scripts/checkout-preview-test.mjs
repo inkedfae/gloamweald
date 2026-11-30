@@ -154,12 +154,12 @@ test("production checkout creates provider requests using the selected retail pr
     }
     if (url === "https://api-m.paypal.com/v2/checkout/orders") {
       const [purchase] = JSON.parse(options.body).purchase_units;
-      assert.equal(purchase.items[0].unit_amount.value, "8.00");
+      assert.equal(purchase.items[0].unit_amount.value, "82.00");
       return Response.json({ id: "MOCKRETAILORDER" });
     }
     assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
     const fields = new URLSearchParams(options.body);
-    assert.equal(fields.get("line_items[0][price_data][unit_amount]"), "800");
+    assert.equal(fields.get("line_items[0][price_data][unit_amount]"), "8200");
     return Response.json({ id: "cs_live_mock", url: "https://checkout.stripe.com/mock" });
   });
 
@@ -207,14 +207,14 @@ test("server derives absolute length price, clasp, pendant and shipping from cat
     assert.throws(() => normaliseOrder(orderInput, { preview: true }), error);
   }
 
-  for (const [productId, pendant] of [
-    ["half-persian-wallet-chain", "sword"],
-    ["full-flat-persian-wallet-chain", "raven-skull"],
+  for (const [productId, pendant, price] of [
+    ["half-persian-wallet-chain", "sword", 127],
+    ["full-flat-persian-wallet-chain", "raven-skull", 218],
   ]) {
     const orderInput = { ...input, items: [{ productId, selections: { length: 75 } }] };
     const [item] = normaliseOrder(orderInput, { preview: true }).items;
     assert.equal(item.selections.pendant.id, pendant);
-    assert.equal(item.unitAmount, 11);
+    assert.equal(item.unitAmount, price);
   }
 
   const archived = { ...input, items: [{ ...input.items[0], productId: "bonelink-wallet-chain" }] };
