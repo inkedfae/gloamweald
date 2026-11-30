@@ -12,6 +12,7 @@
     escapeHtml,
     money,
     moneyValue,
+    productUrl,
   } = cart;
 
   const PAYPAL_CONFIG_ENDPOINT = "/api/checkout-config";
@@ -21,6 +22,7 @@
   const STRIPE_CREATE_SESSION_ENDPOINT = "/api/create-stripe-session";
   const STRIPE_CONFIRM_SESSION_ENDPOINT = "/api/confirm-stripe-session";
   const CHECKOUT_SUCCESS_URL = "success.html";
+  const PAYPAL_CONFIRMATION_KEY = "gloamweald-paypal-confirmation";
   const FREE_STANDARD_SHIPPING_THRESHOLD = 150;
 
   let checkoutConfig = {
@@ -30,6 +32,7 @@
     paypalClientId: "",
     currency: PAYPAL_CURRENCY,
     paypalEnv: "sandbox",
+    previewCheckout: false,
     stripeConfigured: false,
     stripeError: "",
     error: "",
@@ -135,21 +138,19 @@
   function priceDeltaLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "Included";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function addOnPriceLabel(amount) {
     const value = Number(amount || 0);
     if (!value) return "$0";
-    return `+${money.format(value)}`;
+    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function cartProductUrl(item) {
-    const slug = item.product?.slug || item.product?.id || item.productId || "";
-    if (!slug) return "shop.html";
-
-    const params = new URLSearchParams();
-    params.set("product", slug);
+    if (!item.product) return "/shop.html";
+    const url = new URL(productUrl(item.product), window.location.origin);
+    const params = url.searchParams;
     params.set("editCart", item.key || item.id || "");
     params.set("quantity", String(item.quantity || 1));
 
@@ -164,14 +165,14 @@
       params.set("extender", String(extenderValue));
     }
 
-    return `product.html?${params.toString()}`;
+    return `${url.pathname}${url.search}`;
   }
 
   function cartModifierCostRows(item) {
     const selections = item.selections || {};
     const rows = [];
 
-    if (selections.length?.label) {
+    if (selections.length?.label && selections.length.retailPrice === undefined) {
       rows.push({
         label: `Length: ${selections.length.label}`,
         price: priceDeltaLabel(selections.length.priceDelta),
@@ -206,7 +207,9 @@
 
     return `
       <dl class="cart-line-costs" aria-label="Price details for ${escapeHtml(item.productName || item.product.name)}">
-        <div><dt>Base piece</dt><dd>${basePrice}</dd></div>
+        <div><dt>${selections.length?.retailPrice !== undefined
+          ? escapeHtml(`Piece at ${selections.length.label}`)
+          : "Base piece"}</dt><dd>${basePrice}</dd></div>
         ${rows
           .map(
             (row) => `
@@ -417,9 +420,31 @@
       orderID: result.orderID || "",
       captureID: result.captureID || "",
     });
-    if (result.warning) params.set("warning", result.warning);
-    if (result.emailSent === false) params.set("emailFailed", "1");
+    clearCart();
+    try {
+      sessionStorage.setItem(PAYPAL_CONFIRMATION_KEY, JSON.stringify(result));
+    } catch {
+      const notice = document.querySelector("[data-checkout-result]");
+      if (notice) {
+        notice.hidden = false;
+        const confirmation = result.test ? "PayPal test payment confirmed." : "PayPal payment confirmed.";
+        const reference = `PayPal order ${result.orderID}. Capture ${result.captureID}.`;
+        notice.textContent = [confirmation, reference, result.warning].filter(Boolean).join(" ");
+        notice.scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
     window.location.assign(`${CHECKOUT_SUCCESS_URL}?${params.toString()}`);
+  }
+
+  function paypalConfirmation(orderID, captureID) {
+    try {
+      const result = JSON.parse(sessionStorage.getItem(PAYPAL_CONFIRMATION_KEY));
+      if (result?.orderID === orderID && result?.captureID === captureID) return result;
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   async function confirmStripeStatus(sessionId) {
@@ -499,8 +524,7 @@
     const stripeSessionId = params.get("session_id") || params.get("sessionID") || "";
     const paypalOrder = params.get("orderID") || "";
     const paypalCapture = params.get("captureID") || "";
-    const emailFailed = params.get("emailFailed") === "1";
-    const warning = params.get("warning") || "";
+    const paypal = paypalOrder && paypalCapture ? paypalConfirmation(paypalOrder, paypalCapture) : null;
 
     if (provider === "stripe" && stripeSessionId) {
       setSuccessState({
@@ -527,10 +551,11 @@
 
         clearCart();
         setSuccessState({
-          eyebrow: "Payment confirmed",
-          title: "Stripe payment confirmed.",
-          message:
-            "Your cart has been cleared. Keep your Stripe receipt for your records and check your email for your order confirmation.",
+          eyebrow: stripe.test ? "Test checkout" : "Payment confirmed",
+          title: stripe.test ? "Stripe test payment confirmed." : "Stripe payment confirmed.",
+          message: stripe.test
+            ? "Your test cart has been cleared. No real payment was taken."
+            : "Your cart has been cleared. Keep your Stripe receipt for your records and check your email for your order confirmation.",
         });
         renderSuccessDetails({
           orderLabel: "Stripe session",
@@ -553,17 +578,17 @@
       return;
     }
 
-    if (provider === "paypal" && paypalOrder && paypalCapture) {
-      clearCart();
+    if (provider === "paypal" && paypal) {
       setSuccessState({
-        eyebrow: "Order received",
-        title: "Thank you - your chainmail is in the making queue.",
-        message:
-          "Your cart has been cleared. Keep your PayPal receipt for your records and check your email for your order confirmation.",
+        eyebrow: paypal.test ? "Test checkout" : "Order received",
+        title: paypal.test ? "PayPal test payment confirmed." : "Thank you - your chainmail is in the making queue.",
+        message: paypal.test
+          ? "Your test cart has been cleared. No real payment was taken."
+          : "Your cart has been cleared. Keep your PayPal receipt for your records and check your email for your order confirmation.",
         warning:
-          warning ||
+          paypal.warning ||
           "Payment was captured, but the order email could not be sent. Please contact Gloamweald with your PayPal order ID.",
-        showWarning: Boolean(emailFailed || warning),
+        showWarning: Boolean(!paypal.test && (paypal.emailSent === false || paypal.warning)),
       });
       renderSuccessDetails({
         orderLabel: "PayPal order",
@@ -625,6 +650,7 @@
           paypalClientId: String(data.paypalClientId || "").trim(),
           currency: String(data.currency || PAYPAL_CURRENCY).trim() || PAYPAL_CURRENCY,
           paypalEnv: String(data.paypalEnv || "sandbox").trim() || "sandbox",
+          previewCheckout: response.ok && data.previewCheckout === true,
           stripeConfigured: Boolean(data.stripeConfigured),
           stripeError: String(data.stripeError || "").trim(),
           error: data.error || "PayPal checkout is temporarily unavailable. Please try again later or contact Gloamweald.",
@@ -820,6 +846,8 @@
     updatePayPalStatus();
     updateStripeStatus();
     await loadCheckoutConfig();
+    const previewNotice = document.querySelector("[data-checkout-preview]");
+    if (previewNotice) previewNotice.hidden = !checkoutConfig.previewCheckout;
     updatePayPalStatus();
     updateStripeStatus();
     renderPayPalButtons();

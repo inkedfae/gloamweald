@@ -8,6 +8,22 @@
   */
   const CATALOG_PATH = "src/product-catalog.js";
 
+  function loadPreviewConfig() {
+    const { hostname } = window.location;
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+    const pagesPreview = /^[^.]+\.[^.]+\.pages\.dev$/.test(hostname);
+    if (!local && !pagesPreview) return null;
+
+    try {
+      const request = new XMLHttpRequest();
+      request.open("GET", "/api/checkout-config", false);
+      request.send(null);
+      return request.status === 200 ? JSON.parse(request.responseText) : null;
+    } catch {
+      return null;
+    }
+  }
+
   function loadCatalogSource() {
     const request = new XMLHttpRequest();
     request.open("GET", CATALOG_PATH, false);
@@ -32,10 +48,19 @@
         CLASP_OPTIONS,
         collections: GLOAMWEALD_COLLECTIONS,
         productTypes: PRODUCT_TYPE_CONFIG,
+        productProfiles: PRODUCT_PROFILES,
+        productAesthetics: PRODUCT_AESTHETICS,
         products: GLOAMWEALD_PRODUCTS,
+        testProducts: GLOAMWEALD_TEST_PRODUCTS,
+        archivedProductById,
+        archivedProductBySlug,
+        publishedProductForLegacySlug,
+        canPurchaseProduct,
         cartLineKey,
         checkoutConfiguredLineItem,
         claspOptionsForProduct,
+        claspSupportsExtender,
+        configuredBaseAmount,
         configuredCartLine,
         configuredUnitAmount,
         customisationForProduct,
@@ -60,16 +85,28 @@
 
   try {
     const catalog = evaluateCatalog(loadCatalogSource());
+    const checkoutConfig = loadPreviewConfig();
+    const previewCheckout = checkoutConfig?.previewCheckout === true;
+    const checkoutOptions = { includeTestProducts: previewCheckout };
+    const visibleTestProducts = catalog.testProducts.filter((product) => product.showInCatalogue === true);
     window.GLOAMWEALD_COLLECTIONS = catalog.collections;
     window.GLOAMWEALD_PRODUCT_TYPES = catalog.productTypes;
     window.GLOAMWEALD_CLASP_OPTIONS = catalog.CLASP_OPTIONS;
-    window.GLOAMWEALD_PRODUCTS = catalog.products.map((product) => ({
+    window.GLOAMWEALD_PRODUCTS = [...catalog.products, ...visibleTestProducts].map((product) => ({
       ...product,
       displayPrice: catalog.productDisplayPrice(product),
     }));
     window.GloamwealdCatalog = {
       ...catalog,
       products: window.GLOAMWEALD_PRODUCTS,
+      checkoutConfig,
+      previewCheckout,
+      productById: (id) => catalog.productById(id, checkoutOptions) ||
+        visibleTestProducts.find((product) => product.id === id),
+      productBySlug: (slug) => catalog.productBySlug(slug, checkoutOptions) ||
+        visibleTestProducts.find((product) => catalog.productSlug(product) === slug),
+      configuredCartLine: (input) => catalog.configuredCartLine(input, checkoutOptions),
+      canPurchaseProduct: (product) => catalog.canPurchaseProduct(product, checkoutOptions),
     };
   } catch (error) {
     console.error("Gloamweald product catalogue could not be loaded.", error);

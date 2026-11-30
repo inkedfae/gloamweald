@@ -1,0 +1,494 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import test from "node:test";
+import { onRequestPost as capturePayPal } from "../functions/api/capture-paypal-order.js";
+import { onRequestGet as checkoutConfig } from "../functions/api/checkout-config.js";
+import { onRequestGet as confirmStripe } from "../functions/api/confirm-stripe-session.js";
+import { onRequestPost as createPayPal } from "../functions/api/create-paypal-order.js";
+import { onRequestPost as createStripe } from "../functions/api/create-stripe-session.js";
+import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.js";
+import { normaliseOrder } from "../src/checkout-order.js";
+import { paypalOrderPayload, signOrder, stripeCheckoutSessionForm, verifyOrderToken } from "../src/checkout-shared.js";
+import {
+  claspOptionsForProduct,
+  configuredBaseAmount,
+  configuredCartLine,
+  configuredUnitAmount,
+  findLengthOption,
+  normaliseProductConfiguration,
+  productById,
+  productDisplayPrice,
+  GLOAMWEALD_PRODUCTS,
+} from "../src/product-catalog.js";
+
+const previewHost = "https://preview.gloamweald.pages.dev";
+const liveHost = "https://gloamweald.com";
+const env = {
+  CATALOG_PREVIEW_CHECKOUT: "true",
+  PAYPAL_CLIENT_ID: "mock-client-id",
+  PAYPAL_CLIENT_SECRET: "mock-client-secret",
+  PAYPAL_ENV: "sandbox",
+  STRIPE_SECRET_KEY: "sk_test_mock",
+  STRIPE_WEBHOOK_SECRET: "whsec_mock",
+  RESEND_API_KEY: "mock-email-key",
+  CONTACT_EMAIL: "merchant@example.test",
+  CHECKOUT_TEST_EMAIL: "preview@example.test",
+};
+const input = {
+  items: [{
+    productId: "functional-wallet-chain-product",
+    quantity: 1,
+    price: 0,
+    selections: {
+      length: { value: 75, retailPrice: 0 },
+      pendant: { id: "none", priceDelta: -999 },
+    },
+  }],
+  shippingId: "au-express",
+  customer: {
+    name: "Test Customer",
+    email: "buyer@example.test",
+    address1: "1 Test Street",
+    city: "Brisbane",
+    state: "QLD",
+    postcode: "4000",
+    country: "AU",
+  },
+};
+
+function context(route, { host = previewHost, body, headers, environment = env } = {}) {
+  return {
+    env: environment,
+    request: new Request(host + route, body === undefined
+      ? { headers }
+      : { method: "POST", body: JSON.stringify(body), headers }),
+  };
+}
+
+test("preview is a server opt-in and never applies to the main site", async () => {
+  for (const [host, expected] of [
+    [previewHost, true],
+    ["http://localhost:8788", true],
+    ["https://gloamweald.pages.dev", false],
+    [liveHost, false],
+  ]) {
+    const response = await checkoutConfig(context("/api/checkout-config", { host }));
+    const body = await response.json();
+    assert.equal(body.previewCheckout, expected);
+    assert.equal(body.paypalEnv, "sandbox");
+    assert.equal(body.paypalClientId, env.PAYPAL_CLIENT_ID);
+    assert.ok(!Object.values(body).includes(env.PAYPAL_CLIENT_SECRET));
+    assert.ok(!Object.values(body).includes(env.STRIPE_SECRET_KEY));
+    assert.ok(!Object.values(body).includes(env.CHECKOUT_TEST_EMAIL));
+  }
+
+  const environment = { ...env, CATALOG_PREVIEW_CHECKOUT: undefined };
+  const off = await checkoutConfig(context("/api/checkout-config", { environment }));
+  assert.equal((await off.json()).previewCheckout, false);
+});
+
+test("production rejects test and archived products before contacting providers", async (t) => {
+  const request = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Production should not contact a payment provider for these products.");
+  });
+
+  for (const productId of ["functional-wallet-chain-product", "bonelink-wallet-chain"]) {
+    const body = { ...input, items: [{ ...input.items[0], productId }] };
+    const paypal = await createPayPal(context("/api/create-paypal-order", { host: liveHost, body }));
+    const stripe = await createStripe(context("/api/create-stripe-session", { host: liveHost, body }));
+    assert.equal(paypal.status, 400);
+    assert.equal(stripe.status, 400);
+  }
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("all 20 launch products are orderable at their catalogue prices", () => {
+  assert.equal(GLOAMWEALD_PRODUCTS.length, 20);
+  for (const product of GLOAMWEALD_PRODUCTS) {
+    const [item] = normaliseOrder({ ...input, items: [{ productId: product.id }] }).items;
+    assert.equal(item.selections.length.value, product.customisation.length.defaultValue);
+    assert.equal(item.unitAmount, configuredBaseAmount(product, item.selections));
+    if (product.type === "wallet-chains") {
+      assert.deepEqual(product.customisation.length.options.map((option) => option.value), [45, 55, 65, 75]);
+      assert.equal(product.customisation.clasp.allowedOptionIds.length, 1);
+      assert.throws(() => normaliseOrder({
+        ...input, items: [{ productId: product.id, selections: { extender: 5 } }],
+      }), /Extenders are not available/);
+    }
+  }
+});
+
+test("price range sorts by actual prices and excludes option modifiers", () => {
+  const product = structuredClone(productById("half-persian-bracelet-standard"));
+  product.customisation.length.options = [
+    { value: 16, label: "16 cm", retailPrice: 25.5 },
+    { value: 17, label: "17 cm", retailPrice: 11 },
+    { value: 19, label: "19 cm", retailPrice: 18 },
+  ];
+  assert.equal(productDisplayPrice(product), "$11–$25.50 AUD");
+  const configuration = normaliseProductConfiguration(product, { length: 16, extender: 7 });
+  assert.equal(configuredUnitAmount(product, configuration), 27.5);
+  product.customisation.length.options[0].retailPrice = 10;
+  assert.equal(productDisplayPrice(product), "$10–$18 AUD");
+  product.customisation.length.options = [product.customisation.length.options[2]];
+  assert.equal(productDisplayPrice(product), "$18.00 AUD");
+});
+
+test("a hosted draft without sandbox opt-in cannot create a payment", async (t) => {
+  const environment = { ...env, CATALOG_PREVIEW_CHECKOUT: undefined, PAYPAL_ENV: "live", STRIPE_SECRET_KEY: "sk_live_mock" };
+  const request = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected provider request"));
+  const body = { ...input, items: [{ productId: "half-persian-bracelet-light" }] };
+  for (const endpoint of [createStripe, createPayPal]) {
+    const result = await endpoint(context("/api/create-order", { environment, body }));
+    assert.match((await result.json()).error, /enable sandbox checkout/);
+  }
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("production checkout creates provider requests using the selected retail price", async (t) => {
+  const environment = { ...env, PAYPAL_ENV: "live", STRIPE_SECRET_KEY: "sk_live_mock" };
+  const selections = { length: { value: 22, retailPrice: 0.01 }, extender: { value: 7, priceDelta: 0 } };
+  const body = { ...input, items: [{ productId: "half-persian-bracelet-light", selections }] };
+  const providerRequests = t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api-m.paypal.com/v1/oauth2/token") {
+      return Response.json({ access_token: "mock-token" });
+    }
+    if (url === "https://api-m.paypal.com/v2/checkout/orders") {
+      const [purchase] = JSON.parse(options.body).purchase_units;
+      assert.equal(purchase.items[0].unit_amount.value, "82.00");
+      return Response.json({ id: "MOCKRETAILORDER" });
+    }
+    assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
+    const fields = new URLSearchParams(options.body);
+    assert.equal(fields.get("line_items[0][price_data][unit_amount]"), "8200");
+    return Response.json({ id: "cs_live_mock", url: "https://checkout.stripe.com/mock" });
+  });
+
+  for (const endpoint of [createStripe, createPayPal]) {
+    const result = await endpoint(context("/api/create-order", { host: liveHost, environment, body }));
+    assert.equal(result.status, 200, await result.text());
+  }
+  assert.equal(providerRequests.mock.callCount(), 3);
+});
+
+test("preview refuses live provider credentials before any payment request", async (t) => {
+  const request = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Preview should not use live credentials.");
+  });
+  const environment = { ...env, PAYPAL_ENV: "live", STRIPE_SECRET_KEY: "sk_live_mock" };
+  const config = await checkoutConfig(context("/api/checkout-config", { environment }));
+  const configBody = await config.json();
+  assert.equal(configBody.previewCheckout, true);
+  assert.equal(configBody.paypalConfigured, false);
+  assert.equal(configBody.stripeConfigured, false);
+  assert.equal(configBody.paypalClientId, undefined);
+
+  const paypal = await createPayPal(context("/api/create-paypal-order", { environment, body: input }));
+  const stripe = await createStripe(context("/api/create-stripe-session", { environment, body: input }));
+  assert.match((await paypal.json()).error, /sandbox credentials/);
+  assert.match((await stripe.json()).error, /Stripe test key/);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("server derives absolute length price, clasp, pendant and shipping from catalogue", () => {
+  const order = normaliseOrder(input, { preview: true });
+  assert.equal(order.items[0].unitAmount, 11);
+  assert.equal(order.shipping.amount, 13.95);
+  assert.equal(order.total.toFixed(2), "24.95");
+  assert.match(order.items[0].selections.clasp.id, /carabiner/);
+  assert.equal(order.items[0].selections.pendant.id, "none");
+
+  for (const [key, value, error] of [
+    ["length", 70, /valid finished length/],
+    ["clasp", "invalid-hardware", /compatible clasp/],
+    ["pendant", "invalid-pendant", /valid pendant/],
+  ]) {
+    const selections = { ...input.items[0].selections, [key]: value };
+    const orderInput = { ...input, items: [{ ...input.items[0], selections }] };
+    assert.throws(() => normaliseOrder(orderInput, { preview: true }), error);
+  }
+
+  for (const [productId, pendant, price] of [
+    ["half-persian-wallet-chain", "sword", 127],
+    ["full-flat-persian-wallet-chain", "raven-skull", 218],
+  ]) {
+    const orderInput = { ...input, items: [{ productId, selections: { length: 75 } }] };
+    const [item] = normaliseOrder(orderInput, { preview: true }).items;
+    assert.equal(item.selections.pendant.id, pendant);
+    assert.equal(item.unitAmount, price);
+  }
+
+  const archived = { ...input, items: [{ ...input.items[0], productId: "bonelink-wallet-chain" }] };
+  assert.throws(() => normaliseOrder(archived, { preview: true }), /unknown product/);
+});
+
+test("necklace size and optional extender stay exact from cart to payment records", async () => {
+  const productId = "half-persian-necklace-standard";
+  const necklace = productById(productId);
+  const priceForLength = findLengthOption(necklace, 56).retailPrice;
+  const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 7, priceDelta: 0 } };
+  const cartLine = configuredCartLine({ productId, quantity: 2, selections }, { includeTestProducts: true });
+  const restoredLine = configuredCartLine(cartLine, { includeTestProducts: true });
+  assert.equal(restoredLine.key, cartLine.key);
+  assert.equal(restoredLine.selections.length.value, 56);
+  assert.equal(restoredLine.selections.extender.lengthCm, 7);
+  assert.equal(restoredLine.price, priceForLength + 1);
+  assert.equal(restoredLine.lineTotal, 2 * (priceForLength + 1));
+
+  const { items: [line], ...orderDetails } = normaliseOrder({
+    ...input,
+    items: [restoredLine],
+  }, { preview: true });
+  assert.equal(line.cartKey, cartLine.key);
+  assert.deepEqual(line.selections, cartLine.selections);
+  assert.equal(line.unitAmount, priceForLength + 1);
+  assert.match(line.name, /56 cm.*7 cm.*extender/i);
+
+  const order = { ...orderDetails, items: [line] };
+  const [purchase] = paypalOrderPayload(order).purchase_units;
+  assert.equal(purchase.items[0].unit_amount.value, (priceForLength + 1).toFixed(2));
+  assert.match(purchase.items[0].name, /56 cm.*7 cm.*extender/i);
+  const token = await signOrder(env, order);
+  assert.deepEqual((await verifyOrderToken(env, token)).items[0].selections, cartLine.selections);
+
+  const stripe = stripeCheckoutSessionForm(order, {
+    successUrl: previewHost + "/success.html",
+    cancelUrl: previewHost + "/cart.html",
+  });
+  assert.equal(stripe.get("line_items[0][price_data][unit_amount]"), String(Math.round((priceForLength + 1) * 100)));
+  assert.match(stripe.get("line_items[0][price_data][product_data][name]"), /56 cm.*7 cm.*extender/i);
+  assert.match(stripe.get("metadata[items_1]"), /56 cm.*7 cm.*extender/i);
+
+  const withoutExtender = configuredCartLine({ productId, selections: { length: 56 } }, { includeTestProducts: true });
+  assert.equal(withoutExtender.price, priceForLength);
+  assert.equal(withoutExtender.selections.extender.selected, false);
+  assert.notEqual(withoutExtender.key, cartLine.key);
+
+  const freeExtender = configuredCartLine({ productId, selections: { length: 56, extender: 5 } }, { includeTestProducts: true });
+  assert.equal(freeExtender.price, priceForLength);
+  assert.equal(freeExtender.selections.extender.lengthCm, 5);
+  assert.notEqual(freeExtender.key, withoutExtender.key);
+
+  for (const [invalid, message] of [
+    [{ length: 50 }, /valid finished length/],
+    [{ length: 51, extender: 6 }, /valid extender length/],
+  ]) {
+    assert.throws(() => normaliseOrder({
+      ...input,
+      items: [{ productId, selections: invalid }],
+    }, { preview: true }), message);
+  }
+});
+
+test("only the listed launch clasps are offered at the correct prices and exclude extenders", () => {
+  const expected = {
+    "half-persian-bracelet-heavy": [["bayonet", 4]],
+    "half-persian-necklace-heavy": [["bayonet", 4]],
+    "half-persian-bracelet-light": [["ring-clasp", 2.75]],
+    "half-persian-necklace-light": [["ring-clasp", 2.75]],
+    "jens-pind-bracelet-light": [["toggle", 1], ["ring-clasp", 3]],
+    "celtic-visions-bracelet-standard": [["toggle", 1]],
+    "barbed-celtic-visions-bracelet": [["toggle", 1]],
+    "persian-dragonback-bracelet-micromaille": [["toggle", 1]],
+  };
+
+  for (const product of GLOAMWEALD_PRODUCTS) {
+    const options = claspOptionsForProduct(product);
+    assert.match(options[0].name, /^Carabiner/);
+    assert.equal(options[0].priceDelta, 0);
+    assert.deepEqual(options.slice(1).map(({ id, priceDelta }) => [id, priceDelta]), expected[product.id] ?? []);
+    const orderWith = (selections) => normaliseOrder({
+      ...input,
+      items: [{ productId: product.id, selections }],
+    }).items[0];
+    const base = orderWith({}).unitAmount;
+
+    for (const alternative of options.slice(1)) {
+      const selections = { clasp: alternative.id };
+      assert.equal(orderWith(selections).unitAmount, base + alternative.priceDelta);
+      for (const { value } of product.customisation.extender.options) {
+        assert.throws(() => orderWith({ ...selections, extender: value }), /not available with this clasp/);
+      }
+    }
+  }
+});
+
+test("verified necklace construction chooses whole repeats within tolerance", () => {
+  const necklace = structuredClone(productById("half-persian-necklace-standard"));
+  const length = necklace.customisation.length;
+  length.construction = {
+    wovenBaseCm: 0.5,
+    repeatCm: 0.7,
+    hardwareCm: 1.2,
+    toleranceCm: 0.4,
+  };
+
+  const configuration = normaliseProductConfiguration(necklace, { length: 51 });
+  assert.equal(configuration.length.value, 51);
+  assert.deepEqual(configuration.length.build, {
+    repeats: 70,
+    wovenCm: 49.5,
+    hardwareCm: 1.2,
+    finishedCm: 50.7,
+  });
+
+  length.construction.toleranceCm = 0.2;
+  assert.throws(() => normaliseProductConfiguration(necklace, { length: 51 }), /finishing tolerance/);
+
+  length.construction.hardwareCmByClasp = { [configuration.clasp.id]: 1.5 };
+  assert.equal(normaliseProductConfiguration(necklace, { length: 51 }).length.build.finishedCm, 51);
+});
+
+test("PayPal sandbox creates and captures a configured order with test-only email routing", async (t) => {
+  let captureStatus = "PENDING";
+  let captureCurrency = "AUD";
+  let captureAmount = "24.95";
+  const emails = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api-m.sandbox.paypal.com/v1/oauth2/token") {
+      return Response.json({ access_token: "sandbox-token" });
+    }
+    if (url === "https://api-m.sandbox.paypal.com/v2/checkout/orders") {
+      const order = JSON.parse(options.body).purchase_units[0];
+      assert.equal(order.amount.value, "24.95");
+      assert.match(order.items[0].name, /Functional Wallet Chain Product/);
+      assert.match(order.items[0].name, /no pendant/i);
+      return Response.json({ id: "FAKEPAYPALORDER" });
+    }
+    if (url === "https://api-m.sandbox.paypal.com/v2/checkout/orders/FAKEPAYPALORDER/capture") {
+      return Response.json({
+        id: "FAKEPAYPALORDER",
+        purchase_units: [{ payments: { captures: [{
+          id: "FAKECAPTURE",
+          status: captureStatus,
+          amount: { currency_code: captureCurrency, value: captureAmount },
+        }] } }],
+      });
+    }
+    if (url === "https://api.resend.com/emails") {
+      emails.push(JSON.parse(options.body));
+      return Response.json({ id: "fake-email" });
+    }
+    throw new Error("Unexpected provider call");
+  });
+
+  const created = await createPayPal(context("/api/create-paypal-order", { body: input }));
+  assert.equal(created.status, 200, await created.clone().text());
+  const order = await created.json();
+  const body = { orderID: order.id, orderToken: order.orderToken };
+  const wrongEnvironment = await capturePayPal(context("/api/capture-paypal-order", { host: liveHost, body }));
+  assert.equal(wrongEnvironment.status, 400);
+
+  const pending = await capturePayPal(context("/api/capture-paypal-order", { body }));
+  assert.equal(pending.status, 400);
+  assert.equal(emails.length, 0);
+
+  captureStatus = "COMPLETED";
+  captureCurrency = "USD";
+  assert.equal((await capturePayPal(context("/api/capture-paypal-order", { body }))).status, 400);
+  captureCurrency = "AUD";
+  captureAmount = "1.00";
+  assert.equal((await capturePayPal(context("/api/capture-paypal-order", { body }))).status, 400);
+  assert.equal(emails.length, 0);
+  captureAmount = "24.95";
+
+  const noEmail = await capturePayPal(context("/api/capture-paypal-order", {
+    body,
+    environment: { ...env, CHECKOUT_TEST_EMAIL: undefined },
+  }));
+  assert.equal(noEmail.status, 200);
+  assert.equal((await noEmail.json()).test, true);
+  assert.equal(emails.length, 0);
+
+  const captured = await capturePayPal(context("/api/capture-paypal-order", { body }));
+  assert.equal(captured.status, 200);
+  assert.equal((await captured.json()).customerEmailSent, true);
+  assert.equal(emails.length, 2);
+  for (const email of emails) {
+    assert.deepEqual(email.to, [env.CHECKOUT_TEST_EMAIL]);
+    assert.match(email.subject, /TEST.*DO NOT FULFIL/);
+    assert.match(email.text, /no pendant/i);
+  }
+});
+
+test("Stripe test checkout, paid confirmation and signed webhook preserve configuration", async (t) => {
+  const session = {
+    id: "cs_test_fake",
+    url: "https://checkout.stripe.com/mock",
+    livemode: false,
+    status: "complete",
+    payment_status: "paid",
+    payment_intent: "pi_test_fake",
+    amount_total: 2495,
+    metadata: {},
+  };
+  const emails = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api.stripe.com/v1/checkout/sessions") {
+      assert.equal(options.headers.Authorization, "Bearer sk_test_mock");
+      assert.equal(options.body.get("line_items[0][price_data][unit_amount]"), "1100");
+      assert.equal(options.body.get("line_items[1][price_data][unit_amount]"), "1395");
+      assert.match(options.body.get("line_items[0][price_data][product_data][name]"), /no pendant/i);
+      session.metadata = Object.fromEntries(
+        [...options.body].filter(([key]) => key.startsWith("metadata["))
+          .map(([key, value]) => [key.slice("metadata[".length, -1), value]),
+      );
+      return Response.json(session);
+    }
+    if (url === "https://api.stripe.com/v1/checkout/sessions/cs_test_fake") {
+      if (options.method === "POST") {
+        for (const [key, value] of options.body) {
+          session.metadata[key.slice("metadata[".length, -1)] = value;
+        }
+      }
+      return Response.json(session);
+    }
+    if (url === "https://api.resend.com/emails") {
+      emails.push(JSON.parse(options.body));
+      return Response.json({ id: "fake-email" });
+    }
+    throw new Error("Unexpected provider call");
+  });
+
+  const created = await createStripe(context("/api/create-stripe-session", { body: input }));
+  assert.equal(created.status, 200, await created.clone().text());
+  const confirmed = await confirmStripe(context("/api/confirm-stripe-session?session_id=cs_test_fake"));
+  assert.equal(confirmed.status, 200);
+  assert.equal((await confirmed.json()).test, true);
+
+  const body = { type: "checkout.session.completed", livemode: false, data: { object: session } };
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac("sha256", env.STRIPE_WEBHOOK_SECRET)
+    .update(`${timestamp}.${JSON.stringify(body)}`).digest("hex");
+  const headers = { "Stripe-Signature": `t=${timestamp},v1=${signature}` };
+
+  const withoutEmail = await stripeWebhook(context("/api/stripe-webhook", {
+    body,
+    headers,
+    environment: { ...env, CHECKOUT_TEST_EMAIL: undefined },
+  }));
+  assert.equal(withoutEmail.status, 200);
+  assert.equal(emails.length, 0);
+
+  const signedEvent = () => stripeWebhook(context("/api/stripe-webhook", { body, headers }));
+  assert.equal((await signedEvent()).status, 200);
+  assert.equal(emails.length, 2);
+  for (const email of emails) {
+    assert.deepEqual(email.to, [env.CHECKOUT_TEST_EMAIL]);
+    assert.match(email.subject, /TEST.*DO NOT FULFIL/);
+    assert.match(email.text, /no pendant/i);
+  }
+
+  // Replaying the original signed payload uses the metadata just written by fulfilment.
+  const originalObject = { ...session, metadata: {} };
+  body.data.object = originalObject;
+  const replayTimestamp = Math.floor(Date.now() / 1000);
+  const replaySignature = createHmac("sha256", env.STRIPE_WEBHOOK_SECRET)
+    .update(`${replayTimestamp}.${JSON.stringify(body)}`).digest("hex");
+  const replay = await stripeWebhook(context("/api/stripe-webhook", {
+    body,
+    headers: { "Stripe-Signature": `t=${replayTimestamp},v1=${replaySignature}` },
+  }));
+  assert.equal(replay.status, 200);
+  assert.equal(emails.length, 2);
+});

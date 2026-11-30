@@ -448,7 +448,7 @@ function stripeCustomerEmailPayload(env, session) {
   };
 }
 
-async function sendResendEmail(env, { to, replyTo, subject, text, html, idempotencyKey }) {
+async function sendResendEmail(env, { to, replyTo, subject, text, html, idempotencyKey }, testRecipient) {
   const headers = {
     Authorization: `Bearer ${requireEnv(env, "RESEND_API_KEY")}`,
     "Content-Type": "application/json",
@@ -457,12 +457,12 @@ async function sendResendEmail(env, { to, replyTo, subject, text, html, idempote
 
   const body = {
     from: env.RESEND_FROM || DEFAULT_RESEND_FROM,
-    to: [to],
-    subject,
+    to: [testRecipient || to],
+    subject: testRecipient ? `[TEST • DO NOT FULFIL] ${subject}` : subject,
     text,
   };
 
-  if (replyTo) body.reply_to = replyTo;
+  if (testRecipient || replyTo) body.reply_to = testRecipient || replyTo;
   if (html) body.html = html;
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -476,7 +476,7 @@ async function sendResendEmail(env, { to, replyTo, subject, text, html, idempote
   return data;
 }
 
-async function sendPayPalMerchantOrderEmail(env, order, captureData) {
+async function sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient) {
   const captureId = paypalCaptureId(captureData);
   return sendResendEmail(env, {
     to: requireEnv(env, "CONTACT_EMAIL"),
@@ -484,10 +484,10 @@ async function sendPayPalMerchantOrderEmail(env, order, captureData) {
     subject: `GLOAMWEALD PayPal order ${order.reference}`,
     text: paypalMerchantEmailText(order, captureData),
     idempotencyKey: `gloamweald-paypal-merchant-email-${captureId || order.paypalOrderId || order.reference}`,
-  });
+  }, testRecipient);
 }
 
-async function sendPayPalCustomerOrderEmail(env, order, captureData) {
+async function sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient) {
   const captureId = paypalCaptureId(captureData);
   const email = paypalCustomerEmailPayload(env, order, captureData);
   return sendResendEmail(env, {
@@ -497,13 +497,13 @@ async function sendPayPalCustomerOrderEmail(env, order, captureData) {
     text: email.text,
     html: email.html,
     idempotencyKey: `gloamweald-paypal-customer-email-${captureId || order.paypalOrderId || order.reference}`,
-  });
+  }, testRecipient);
 }
 
-export async function sendPayPalOrderEmails(env, order, captureData) {
+export async function sendPayPalOrderEmails(env, order, captureData, testRecipient) {
   const [merchantEmail, customerEmail] = await Promise.allSettled([
-    sendPayPalMerchantOrderEmail(env, order, captureData),
-    sendPayPalCustomerOrderEmail(env, order, captureData),
+    sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient),
+    sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient),
   ]);
 
   return {
@@ -538,7 +538,7 @@ async function markStripeCustomerEmailSent(env, session, resendResponse = {}) {
   });
 }
 
-async function sendStripeMerchantOrderEmail(env, session) {
+async function sendStripeMerchantOrderEmail(env, session, testRecipient) {
   const metadata = session.metadata || {};
   return sendResendEmail(env, {
     to: requireEnv(env, "CONTACT_EMAIL"),
@@ -546,10 +546,10 @@ async function sendStripeMerchantOrderEmail(env, session) {
     subject: `GLOAMWEALD Stripe order ${metadata.reference || session.id}`,
     text: stripeMerchantEmailText(session),
     idempotencyKey: `gloamweald-stripe-order-email-${session.id}`,
-  });
+  }, testRecipient);
 }
 
-async function sendStripeCustomerOrderEmail(env, session) {
+async function sendStripeCustomerOrderEmail(env, session, testRecipient) {
   const customerEmail = session.metadata?.customer_email || session.customer_details?.email || "";
   if (!customerEmail) throw new Error("Stripe customer email is missing.");
 
@@ -561,10 +561,10 @@ async function sendStripeCustomerOrderEmail(env, session) {
     text: email.text,
     html: email.html,
     idempotencyKey: `gloamweald-stripe-customer-email-${session.id}`,
-  });
+  }, testRecipient);
 }
 
-export async function sendStripeOrderEmailsOnce(env, session) {
+export async function sendStripeOrderEmailsOnce(env, session, testRecipient) {
   if (!session?.id) throw new Error("Stripe Checkout Session ID is missing.");
 
   const result = {
@@ -580,7 +580,7 @@ export async function sendStripeOrderEmailsOnce(env, session) {
   result.merchantEmailSkipped = stripeMerchantEmailAlreadySent(latestSession);
   if (!result.merchantEmailSkipped) {
     try {
-      const resendResponse = await sendStripeMerchantOrderEmail(env, latestSession);
+      const resendResponse = await sendStripeMerchantOrderEmail(env, latestSession, testRecipient);
       await markStripeMerchantEmailSent(env, latestSession, resendResponse);
       result.merchantEmailSent = true;
     } catch (error) {
@@ -592,7 +592,7 @@ export async function sendStripeOrderEmailsOnce(env, session) {
   result.customerEmailSkipped = stripeCustomerEmailAlreadySent(sessionAfterMerchant);
   if (!result.customerEmailSkipped) {
     try {
-      const resendResponse = await sendStripeCustomerOrderEmail(env, sessionAfterMerchant);
+      const resendResponse = await sendStripeCustomerOrderEmail(env, sessionAfterMerchant, testRecipient);
       await markStripeCustomerEmailSent(env, sessionAfterMerchant, resendResponse);
       result.customerEmailSent = true;
     } catch (error) {

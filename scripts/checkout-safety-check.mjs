@@ -95,11 +95,9 @@ const {
 } = await import("../src/checkout-order.js");
 const {
   GLOAMWEALD_COLLECTIONS,
+  GLOAMWEALD_ARCHIVED_PRODUCTS,
   GLOAMWEALD_PRODUCTS,
-  BRACELET_LENGTH_TOLERANCE_NOTE,
   NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-  STANDARD_BRACELET_LENGTHS,
-  STANDARD_EXTENDER_OPTIONS,
   claspOptionsForProduct,
   checkoutProductById,
   extenderOptionsForProduct,
@@ -158,7 +156,7 @@ check(
 
 const redirects = readIfExists("_redirects");
 const worldContentIssues = validateWorldContent({
-  products: GLOAMWEALD_PRODUCTS,
+  products: [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS],
   collections: GLOAMWEALD_COLLECTIONS,
 });
 check(
@@ -197,25 +195,19 @@ check(
 );
 
 check(
-  "shop exposes lore as a generated component filter",
-  shopPage.includes('data-filter-value="lore"') &&
+  "shop retains lore as a generated component filter when applicable",
+  shopPage.includes('data-shop-filter="component"') &&
     script.includes("function productComponentList") &&
     script.includes('components.includes("lore")') &&
     !worldContent.includes("featuredRelic"),
-  "The shop has a Lore component filter, and product cards add lore as a virtual component without changing product catalogue components.",
+  "The shop supports a Lore facet where product lore exists, without changing catalogue components.",
 );
 
 check(
-  "shop type and component filters support multiple simultaneous selections",
-  script.includes("selectedValuesFromParams") &&
-    script.includes(".getAll(group)") &&
-    script.includes("selected[group].delete(value)") &&
-    script.includes("selected[group].add(value)") &&
-    script.includes('selectedTypes.join(",")') &&
-    script.includes('selectedComponents.join(",")') &&
-    script.includes("selectedTypes.size === 0 || selectedTypes.has(product.dataset.type)") &&
-    script.includes("selectedComponents.size === 0 || components.some((component) => selectedComponents.has(component))"),
-  "Shop type/component filters are Set-backed toggles, support comma-separated URL state, and match selected values as OR within each group.",
+  "shop has distinct controls for the three launch filter groups",
+  ["type", "profile", "aesthetic"].every((group) => shopPage.includes(`data-shop-filter="${group}"`)) &&
+    script.includes("initialiseShopFilters"),
+  "Product Type, Profile, and Aesthetic are separate filter groups. Shop browser checks exercise combined filtering.",
 );
 
 check(
@@ -357,7 +349,7 @@ const pricedProducts = GLOAMWEALD_PRODUCTS.filter((product) => productPriceAmoun
 const checkoutProducts = pricedProducts
   .map((product) => ({
     product,
-    checkoutProduct: checkoutProductById(product.id),
+    checkoutProduct: checkoutProductById(product.id, { includeTestProducts: true }),
   }))
   .filter(({ product }) => product.orderable);
 const checkoutPricesMatchCatalog = checkoutProducts.every(
@@ -403,7 +395,7 @@ check(
 );
 
 const displayedPricesMatchCheckout = checkoutProducts.every(({ product, checkoutProduct }) =>
-  productDisplayPrice(product).includes(String(checkoutProduct.unitAmount)),
+  checkoutProduct && productDisplayPrice(product).includes(String(checkoutProduct.unitAmount)),
 );
 check(
   "shop display prices match backend checkout prices",
@@ -412,7 +404,7 @@ check(
 );
 
 const blockedProducts = GLOAMWEALD_PRODUCTS.filter(
-  (product) => !product.orderable || productPriceAmount(product) === null,
+  (product) => !product.orderable || product.placeholderPrice || productPriceAmount(product) === null,
 );
 const blockedProductsStayBlocked = blockedProducts.every((product) => checkoutProductById(product.id) === null);
 check(
@@ -428,15 +420,16 @@ const optionSignature = (options) =>
       priceDelta: Number(option.priceDelta || 0),
     })),
   );
-const standardBraceletSignature = optionSignature(STANDARD_BRACELET_LENGTHS);
-const standardExtenderSignature = optionSignature(STANDARD_EXTENDER_OPTIONS);
+const standardExtenderSignature = optionSignature([{ value: 3 }, { value: 5, priceDelta: 1 }, { value: 7, priceDelta: 2 }]);
 const orderableBracelets = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "bracelets",
 );
 const orderableNecklaces = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "necklaces",
 );
-const orderableBraceletsAndNecklaces = [...orderableBracelets, ...orderableNecklaces];
+const archivedAdjustableNecklaces = GLOAMWEALD_ARCHIVED_PRODUCTS.filter(
+  (product) => product.type === "necklaces" && product.customisation?.length?.mode === "adjustment",
+);
 function orderableProductsWithCustomClasp() {
   return GLOAMWEALD_PRODUCTS.filter(
     (product) => product.orderable && product.customisation?.clasp?.enabled === true,
@@ -444,55 +437,52 @@ function orderableProductsWithCustomClasp() {
 }
 
 check(
-  "all orderable bracelets use one shared length option set",
-  (orderableBracelets.length === 0 ||
-    orderableBracelets.every(
-      (product) =>
-        product.customisation?.length?.enabled === true &&
-        product.customisation.length.toleranceNote === BRACELET_LENGTH_TOLERANCE_NOTE &&
-        optionSignature(lengthOptionsForProduct(product)) === standardBraceletSignature,
-    )),
-  orderableBracelets.length
-    ? "Every orderable bracelet uses STANDARD_BRACELET_LENGTHS and includes the bracelet measurement tolerance note."
-    : "No bracelets are currently checkout-orderable; shared bracelet length rules remain defined for future orderable products.",
+  "bracelet checkout preserves each product's supported finished lengths",
+  orderableBracelets.length > 0 && orderableBracelets.every((product) => {
+    const length = product.customisation?.length;
+    const options = lengthOptionsForProduct(product);
+    return length?.enabled === true && length.defaultValue === 19 &&
+      options.map((option) => option.value).join(",") === "16,17,18,19,20,21,22" && options.every((option) => {
+        const normalised = normaliseProductConfiguration(product, { length: option.value });
+        return normalised.length.retailPrice === option.retailPrice;
+      });
+  }),
+  "Each permitted bracelet length validates with its configured absolute price and standard default.",
 );
 
 check(
-  "orderable necklaces use fixed-length adjustment dropdowns",
-  (orderableNecklaces.length === 0 ||
-    orderableNecklaces.every((product) => {
-      const config = product.customisation?.length;
-      const options = lengthOptionsForProduct(product);
-      const values = options.map((option) => Number(option.value));
-      const advertised = Number(config?.advertisedLengthCm);
-      return (
-        config?.enabled === true &&
-        config.mode === "adjustment" &&
-        config.inputType === "select" &&
-        config.toleranceNote === NECKLACE_LENGTH_ADJUSTMENT_NOTE &&
-        Number.isFinite(advertised) &&
-        Math.min(...values) === advertised - 5 &&
-        Math.max(...values) === advertised + 2 &&
-        values.includes(advertised) &&
-        options.every((option) => Number(option.priceDelta || 0) === 0)
-      );
-    })),
-  orderableNecklaces.length
-    ? "Orderable necklaces only allow catalogue-listed adjustments from 5 cm shorter to 2 cm longer."
-    : "No necklaces are currently checkout-orderable; fixed adjustment validation will apply when a necklace becomes orderable.",
+  "launch necklaces use four standard finished lengths",
+  orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
+    const options = lengthOptionsForProduct(product);
+    return product.customisation.length.defaultValue === 51 &&
+      options.map((option) => option.value).join(",") === "41,46,51,56" &&
+      options.every((option) => {
+        const normalised = normaliseProductConfiguration(product, { length: option.value });
+        return normalised.length.retailPrice === option.retailPrice;
+      });
+  }),
+  "Each standard finished necklace length validates with its own absolute price.",
 );
 
 check(
-  "bracelet and necklace extenders share 2-10 cm pricing",
-  (orderableBraceletsAndNecklaces.length === 0 ||
-    orderableBraceletsAndNecklaces.every(
-      (product) =>
-        product.customisation?.extender?.enabled === true &&
-        optionSignature(extenderOptionsForProduct(product)) === standardExtenderSignature,
-    )),
-  orderableBraceletsAndNecklaces.length
-    ? "Every orderable bracelet and necklace uses STANDARD_EXTENDER_OPTIONS: 2-5 cm at $0 and 6-10 cm at +$1."
-    : "No bracelets or necklaces are currently checkout-orderable; standard extender pricing remains defined for future orderable products.",
+  "archived necklace adjustment controls retain their length configurations",
+  archivedAdjustableNecklaces.length > 0 && archivedAdjustableNecklaces.every((product) => {
+    const config = product.customisation.length;
+    const lengths = lengthOptionsForProduct(product).map((option) => Number(option.value));
+    return config.toleranceNote === NECKLACE_LENGTH_ADJUSTMENT_NOTE &&
+      Math.min(...lengths) === config.advertisedLengthCm - 5 &&
+      Math.max(...lengths) === config.advertisedLengthCm + 2;
+  }),
+  "Archived custom-length configuration remains available for future designs and order enquiries.",
+);
+
+check(
+  "bracelet extenders offer 3, 5, and 7 cm options",
+  orderableBracelets.length > 0 && orderableBracelets.every((product) =>
+    product.customisation?.extender?.enabled === true &&
+    optionSignature(extenderOptionsForProduct(product)) === standardExtenderSignature,
+  ),
+  "Bracelet extenders cost $0, $1, and $2 for 3, 5, and 7 cm respectively.",
 );
 
 check(
@@ -505,32 +495,47 @@ check(
       first.id === product.customisation.clasp.includedOptionId &&
       first.isIncluded === true &&
       Number(first.priceDelta || 0) === 0 &&
-      options.every((option) => option.image === "")
+      options.every((option) => !option.image || !product.images?.some((photo) => photo.src === option.image))
     );
   }),
-  "Each orderable custom clasp product has an explicit included clasp at $0, and clasp option images are blank placeholders rather than copied product photos.",
+  "Each orderable custom clasp product has an explicit included clasp at $0. Any clasp imagery is distinct from the product gallery.",
 );
 
 check(
   "extender choices normalise with exact free/paid prices",
-  orderableBraceletsAndNecklaces.every((product) => {
+  orderableBracelets.every((product) => {
     const length = lengthOptionsForProduct(product)[0]?.value;
     const clasp = product.customisation?.clasp?.includedOptionId;
     const selections = { clasp, extender: "no" };
     if (length !== undefined) selections.length = length;
 
-    const free = normaliseProductConfiguration(product, { ...selections, extender: 5 }).extender;
-    const paid = normaliseProductConfiguration(product, { ...selections, extender: 6 }).extender;
+    const free = normaliseProductConfiguration(product, { ...selections, extender: 3 }).extender;
+    const paid = normaliseProductConfiguration(product, { ...selections, extender: 7 }).extender;
     return (
       free.selected === true &&
-      free.lengthCm === 5 &&
+      free.lengthCm === 3 &&
       Number(free.priceDelta || 0) === 0 &&
       paid.selected === true &&
-      paid.lengthCm === 6 &&
-      Number(paid.priceDelta || 0) === 1
+      paid.lengthCm === 7 &&
+      Number(paid.priceDelta || 0) === 2
     );
   }),
-  "Backend catalogue normalisation keeps 5 cm extenders free and 6 cm extenders at +$1 for bracelets and necklaces.",
+  "Backend catalogue normalisation keeps 3 cm bracelet extenders free and 7 cm bracelet extenders at +$2.",
+);
+
+check(
+  "launch necklace extenders default off and offer 5 cm free or 7 cm for $1",
+  orderableNecklaces.length > 0 && orderableNecklaces.every((product) => {
+    const options = extenderOptionsForProduct(product);
+    const without = normaliseProductConfiguration(product, { length: 51 }).extender;
+    const free = normaliseProductConfiguration(product, { length: 51, extender: 5 }).extender;
+    const paid = normaliseProductConfiguration(product, { length: 51, extender: 7 }).extender;
+    return optionSignature(options) === optionSignature([{ value: 5 }, { value: 7, priceDelta: 1 }]) &&
+      !without.selected && without.priceDelta === 0 &&
+      free.selected && free.lengthCm === 5 && free.priceDelta === 0 &&
+      paid.selected && paid.lengthCm === 7 && paid.priceDelta === 1;
+  }),
+  "The optional 5 cm extender is free and the 7 cm extender costs $1. The default is no extender.",
 );
 
 const customer = {
@@ -614,7 +619,7 @@ function expectNormaliseOrderThrows(name, input, pattern, detail) {
       normaliseOrder({
         items: [checkoutFixtureItem],
         ...input,
-      }),
+      }, { preview: true }),
     pattern,
     detail,
   );
@@ -755,8 +760,8 @@ check(
     paypalCapture.includes("if (!response.ok)") &&
     paypalCapture.indexOf("const emailResult = await sendPayPalOrderEmails") > paypalCapture.indexOf("if (!response.ok)") &&
     customerEmails.includes("export async function sendPayPalOrderEmails") &&
-    customerEmails.includes("sendPayPalMerchantOrderEmail(env, order, captureData)") &&
-    customerEmails.includes("sendPayPalCustomerOrderEmail(env, order, captureData)") &&
+    customerEmails.includes("sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient)") &&
+    customerEmails.includes("sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient)") &&
     customerEmails.includes('subject: "Your Gloamweald order is confirmed"'),
   "PayPal customer confirmation is sent only after backend capture succeeds, while the merchant notification remains in place.",
 );

@@ -1,4 +1,11 @@
-import { json, stripeCheckoutConfigured } from "../../src/checkout-shared.js";
+import {
+  assertCheckoutConfigured,
+  checkoutRequestMode,
+  json,
+  paypalEnvironment,
+  previewCheckoutEnabled,
+  stripeCheckoutConfigured,
+} from "../../src/checkout-shared.js";
 
 /*
   Cloudflare Pages route:
@@ -9,34 +16,37 @@ import { json, stripeCheckoutConfigured } from "../../src/checkout-shared.js";
   STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, or CONTACT_EMAIL.
 */
 export async function onRequestGet(context) {
-  const paypalClientId = context.env?.PAYPAL_CLIENT_ID || "";
-  const paypalEnv = context.env?.PAYPAL_ENV || "sandbox";
-  const stripeConfigured = stripeCheckoutConfigured(context.env);
-
-  if (!paypalClientId) {
-    return json(200, {
-      configured: false,
-      paypalConfigured: false,
-      stripeConfigured,
-      currency: "AUD",
-      paypalEnv,
-      error: "PayPal checkout is not configured yet.",
-      stripeError: stripeConfigured
-        ? ""
-        : "Stripe checkout is not fully configured in Cloudflare yet.",
-    });
+  const env = context.env || {};
+  const previewCheckout = previewCheckoutEnabled(context);
+  let paypalConfigured = false;
+  let previewError = "";
+  try {
+    checkoutRequestMode(context);
+  } catch (error) {
+    previewError = error.message;
+  }
+  const stripeConfigured = !previewError && stripeCheckoutConfigured(env, previewCheckout);
+  if (!previewError) {
+    try {
+      assertCheckoutConfigured(env, previewCheckout);
+      paypalConfigured = true;
+    } catch {
+      // PayPal can be unavailable even when Stripe is ready.
+    }
   }
 
   return json(200, {
-    configured: true,
-    paypalConfigured: true,
+    configured: paypalConfigured,
+    paypalConfigured,
     stripeConfigured,
-    paypalClientId,
+    previewCheckout,
+    ...(paypalConfigured ? { paypalClientId: env.PAYPAL_CLIENT_ID } : {}),
     currency: "AUD",
-    paypalEnv,
+    paypalEnv: previewCheckout ? "sandbox" : paypalEnvironment(env),
+    error: paypalConfigured ? "" : previewError || "PayPal checkout is not configured yet.",
     stripeError: stripeConfigured
       ? ""
-      : "Stripe checkout is not fully configured in Cloudflare yet.",
+      : previewError || "Stripe checkout is not fully configured in Cloudflare yet.",
   });
 }
 

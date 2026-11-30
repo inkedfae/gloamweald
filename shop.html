@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shop | Gloamweald</title>
-  <meta name="description" content="Browse Gloamweald handmade chainmail jewellery and accessories by type and component." />
+  <meta name="description" content="Browse Gloamweald handmade chainmail jewellery and accessories by product type, profile, aesthetic or component." />
   <meta name="theme-color" content="#090b0a" />
   <link rel="icon" href="assets/images/many-eyed-raven-logo.jpg" type="image/jpeg" />
   <link rel="stylesheet" href="style.css" />
@@ -33,43 +33,46 @@
     <header class="page-hero page-hero--shop">
       <p class="eyebrow">From the bench</p>
       <h1>The shop</h1>
-      <p>Browse by the kind of object, or by the extra materials worked into the steel.</p>
+      <p>Browse by product type, profile, aesthetic or component.</p>
     </header>
 
     <section class="section shop-section" aria-labelledby="shop-filter-title">
       <h2 id="shop-filter-title" class="visually-hidden">Filter the shop</h2>
-      <div class="filter-panel" aria-label="Shop filters">
-        <fieldset class="filter-group">
-          <legend>Type</legend>
-          <div class="filter-options">
-            <button type="button" data-filter-group="type" data-filter-value="all" aria-pressed="true">All</button>
-            <button type="button" data-filter-group="type" data-filter-value="bracelets" aria-pressed="false">Bracelets</button>
-            <button type="button" data-filter-group="type" data-filter-value="necklaces" aria-pressed="false">Necklaces</button>
-            <button type="button" data-filter-group="type" data-filter-value="wallet-chains" aria-pressed="false">Wallet chains</button>
-            <button type="button" data-filter-group="type" data-filter-value="earrings" aria-pressed="false">Earrings</button>
-            <button type="button" data-filter-group="type" data-filter-value="other" aria-pressed="false">Other</button>
-          </div>
+      <div class="filter-panel" data-shop-filters>
+        <div class="shop-filter-search">
+          <label for="shop-search">Search pieces</label>
+          <input type="search" id="shop-search" />
+        </div>
+
+        <fieldset class="filter-group" data-shop-filter="type" hidden>
+          <legend>Product type</legend>
+          <div class="filter-options"></div>
         </fieldset>
 
-        <fieldset class="filter-group">
+        <fieldset class="filter-group" data-shop-filter="profile" hidden>
+          <legend>Profile</legend>
+          <div class="filter-options"></div>
+        </fieldset>
+
+        <fieldset class="filter-group" data-shop-filter="aesthetic" hidden>
+          <legend>Aesthetic</legend>
+          <div class="filter-options"></div>
+        </fieldset>
+
+        <fieldset class="filter-group" data-shop-filter="component" hidden>
           <legend>Components</legend>
-          <div class="filter-options">
-            <button type="button" data-filter-group="component" data-filter-value="all" aria-pressed="true">All</button>
-            <button type="button" data-filter-group="component" data-filter-value="gemstone" aria-pressed="false">Gemstone</button>
-            <button type="button" data-filter-group="component" data-filter-value="bone" aria-pressed="false">Bone</button>
-            <button type="button" data-filter-group="component" data-filter-value="fossil" aria-pressed="false">Fossil</button>
-            <button type="button" data-filter-group="component" data-filter-value="lore" aria-pressed="false">Lore</button>
-          </div>
+          <div class="filter-options"></div>
         </fieldset>
 
         <fieldset class="filter-group filter-group--sort">
           <legend>Sort by</legend>
-          <div class="filter-options filter-options--sort">
+          <div class="filter-options">
             <select class="shop-sort" id="shop-sort" aria-label="Sort shop products">
-              <option value="default">Default</option>
-              <option value="price-ascending">Price: Low-to-high</option>
-              <option value="price-descending">Price: High-to-low</option>
-              <option value="made-to-order">Available (Made to order)</option>
+              <option value="default">Featured</option>
+              <option value="price-ascending">Price: Low to high</option>
+              <option value="price-descending">Price: High to low</option>
+              <option value="profile-ascending" hidden>Profile: Finest to heaviest</option>
+              <option value="profile-descending" hidden>Profile: Heaviest to finest</option>
             </select>
           </div>
         </fieldset>

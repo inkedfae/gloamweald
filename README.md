@@ -6,7 +6,8 @@ accessories. It uses HTML, CSS, and a little JavaScript.
 ## Pages
 
 - `index.html` — Home
-- `shop.html` — The full catalogue, filtered by type and component
+- `shop.html` — The public catalogue, with type, profile, aesthetic, components, and search filters
+- `product.html` — The shared product page behind `/products/<slug>`
 - `weald.html` — World, lore, and collection hub
 - `collection-*.html` — One story and product page per collection
 - `about.html` — The maker, name, and process
@@ -23,13 +24,18 @@ Do not copy product prices into checkout functions.
 pages. It reads `src/product-catalog.js` and exposes the catalogue to the
 browser.
 
-Each product looks like this:
+See the [product editing guide](PRODUCT-EDITING-GUIDE.md) for how to edit,
+archive, and reintroduce pieces. A product entry can look like this:
 
 ```js
 {
   id: "unique-short-name",
+  slug: "unique-short-name",
   name: "Product Name",
   type: "bracelets",
+  profile: "standard",
+  aesthetics: ["industrial"],
+  productFamily: "example-bracelet",
   components: ["bone"],
   collection: null,
   price: {
@@ -39,7 +45,8 @@ Each product looks like this:
   description: "A short product description.",
   material: "Stainless steel · bone",
   status: "Available by enquiry",
-  orderable: true,
+  publication: "published",
+  orderable: false,
   visual: "bone",
 }
 ```
@@ -50,13 +57,14 @@ Accepted `type` values:
 - `necklaces`
 - `wallet-chains`
 - `earrings`
+- `cuffs`
 - `other`
 
 Accepted `components`:
 
 - `gemstone`
 - `bone`
-- `fossil`
+- `glass`
 
 Components are written inside square brackets. A piece can have none, one, or
 several:
@@ -94,21 +102,17 @@ on the relevant product object. Lore-from-the-edge entries use `storyProductId`
 to open that existing product lore, and `relatedProductIds` to show clickable
 related-product thumbnails in the lore dialog.
 
-## Concept products
+## Launch catalogue and checkout eligibility
 
-The collection pages currently contain clearly labelled concept placeholders.
-They are not presented as available products. Replace or remove them in
-`src/product-catalog.js` as the real collections are developed.
+Launch products are orderable at the prices in their own `lengthPrices`
+entries. Each length price is an absolute AUD retail price, and the display
+range is generated automatically. The Functional Wallet Chain Product is
+visible in the shop for configuration checks and can be purchased through the
+enabled sandbox checkout.
 
-Products only become checkout-eligible when both of these are true:
-
-```js
-orderable: true
-price: { amount: 45, currency: CATALOG_CURRENCY }
-```
-
-If `price.amount` is `null`, the product remains enquiry-only even if it is
-shown on the site.
+Historical pieces and their lore remain in the catalogue source as archived
+records. Published pieces appear in shopping results. Existing Weald stories
+can still open their original lore from archived records.
 
 ## Product photographs
 
@@ -136,13 +140,22 @@ filenames with hyphens.
 
 ## Previewing
 
-Ask Codex to start the local preview, or run this command in the project folder:
+Use Cloudflare Pages' local development server to preview the clean product
+URLs and configure items in a test cart:
 
 ```text
-python -m http.server 8000
+npx wrangler pages dev . --binding CATALOG_PREVIEW_CHECKOUT=true
 ```
 
-Then visit `http://127.0.0.1:8000/`.
+Open the local URL Wrangler prints. The test product is listed in the shop and
+can also be opened at `/products/functional-wallet-chain-product`. Cart and payment testing for that product requires an enabled Preview environment and sandbox providers. Hosted previews only accept sandbox payments.
+
+Set `CATALOG_PREVIEW_CHECKOUT=true` in Cloudflare's **Preview** environment
+for deployed branch previews. Use a Cloudflare Pages deployment or branch
+preview hostname. Configure Stripe test keys and/or PayPal sandbox credentials
+for an end-to-end test. Preview order emails are disabled by default. Set
+`CHECKOUT_TEST_EMAIL` to a controlled test inbox in the Preview environment to
+test delivery.
 
 ## Publishing
 
@@ -229,9 +242,13 @@ Run this before pushing checkout changes:
 
 ```powershell
 node scripts/checkout-safety-check.mjs
+node --test scripts/checkout-preview-test.mjs
 ```
 
-It verifies that `/api/checkout-config` exposes only public config, frontend
+These checks verify that `/api/checkout-config` exposes only public config, frontend
 code does not contain server-only environment variable names, the PayPal SDK is
 loaded only after a public Client ID is returned, Stripe uses only local backend
-routes, and the backend order token flow still works.
+routes, and the backend order token flow still works. The preview suite also runs
+mocked provider requests and verifies that launch products are orderable at
+catalogue prices and that production blocks the test product before contacting
+a payment provider.

@@ -10,14 +10,24 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="layout.css" />
   <link rel="stylesheet" href="lore.css" />
-  <link rel="stylesheet" href="weald.css?v=book-fit" />
+  <link rel="stylesheet" href="weald.css?v=cover" />
   <script src="products.js" defer></script>
   <script src="script.js" defer></script>
-  <script type="module" src="weald.js?v=book-fit"></script>
+  <script type="module" src="weald.js?v=cover"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header">
+  <dialog class="weald-cover" aria-labelledby="weald-cover-message" open>
+    <div class="weald-cover__message">
+      <p id="weald-cover-message">This section of the weald is still growing. Please come back later for the finished result</p>
+      <a class="button button--solid" href="shop.html" autofocus>return to the shop</a>
+    </div>
+    <form class="weald-cover__reveal" method="dialog" hidden>
+      <button type="submit">show me the work-in-progess. I promise I won't judge</button>
+    </form>
+  </dialog>
+
+  <a class="skip-link" href="#main-content" inert>Skip to content</a>
+  <header class="site-header" inert>
     <a class="brand" href="index.html" aria-label="Gloamweald home">
       <img class="brand-mark" src="assets/images/many-eyed-raven-logo.jpg" alt="" width="48" height="48" />
       <span><strong>Gloamweald</strong><small>Chainmail for the contemporary changeling</small></span>
@@ -31,7 +41,7 @@
     </nav>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1" inert>
     <header class="weald-hero" data-weald-hero></header>
 
     <noscript>
@@ -76,7 +86,7 @@
     </section>
   </main>
 
-  <footer>
+  <footer inert>
     <a class="footer-brand" href="index.html">Gloamweald</a>
     <p>Handmade chainmail jewellery &amp; accessories · Brisbane, Australia</p>
     <p>© 2026 Gloamweald</p>

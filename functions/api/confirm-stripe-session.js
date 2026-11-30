@@ -1,6 +1,7 @@
 import {
+  assertStripeMode,
   json,
-  requireEnv,
+  checkoutRequestMode,
   retrieveStripeCheckoutSession,
 } from "../../src/checkout-shared.js";
 
@@ -13,11 +14,12 @@ import {
 */
 export async function onRequestGet(context) {
   try {
-    requireEnv(context.env, "STRIPE_SECRET_KEY");
+    const preview = checkoutRequestMode(context);
+    assertStripeMode(context.env, preview);
     const sessionId = new URL(context.request.url).searchParams.get("session_id") || "";
     const session = await retrieveStripeCheckoutSession(context.env, sessionId);
 
-    if (session.status !== "complete" || session.payment_status !== "paid") {
+    if (session.status !== "complete" || session.payment_status !== "paid" || (preview && session.livemode !== false)) {
       return json(400, {
         paid: false,
         error: "Stripe payment has not been confirmed as paid.",
@@ -31,7 +33,7 @@ export async function onRequestGet(context) {
       provider: "stripe",
       sessionID: session.id,
       paymentIntent: session.payment_intent || "",
-      customerEmail: session.customer_details?.email || "",
+      test: session.livemode === false,
     });
   } catch (error) {
     return json(400, { paid: false, error: error.message });
