@@ -452,6 +452,23 @@ function reportValidationIssues() {
   }
 }
 
+function initialiseWealdCover() {
+  const cover = document.querySelector(".weald-cover");
+  if (!cover) return;
+
+  // The static cover prevents a flash of the page while the module loads.
+  cover.removeAttribute("open");
+  cover.querySelector(".weald-cover__reveal").hidden = false;
+  cover.showModal();
+  cover.addEventListener("close", () => {
+    document.querySelectorAll("body > [inert]").forEach((element) => {
+      element.inert = false;
+    });
+    document.querySelector("#main-content")?.focus({ preventScroll: true });
+  });
+}
+
+initialiseWealdCover();
 reportValidationIssues();
 renderHero();
 renderWorldIntro();
