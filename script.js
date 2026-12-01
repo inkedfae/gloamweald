@@ -1,13 +1,23 @@
-(() => {
-  "use strict";
+import * as catalog from "./src/product-catalog.js?v=2";
+import { previewConfig } from "./preview-config.js?v=2";
 
-  const catalog = window.GloamwealdCatalog || {};
-  const products = window.GLOAMWEALD_PRODUCTS || [];
-  const collections = window.GLOAMWEALD_COLLECTIONS || {};
-  const productTypes = window.GLOAMWEALD_PRODUCT_TYPES || {};
-  const localStaticPreview = !catalog.checkoutConfig &&
+(() => {
+  const {
+    GLOAMWEALD_PRODUCTS: products,
+    GLOAMWEALD_COLLECTIONS: collections,
+    PRODUCT_TYPE_CONFIG: productTypes,
+    PRODUCT_PROFILES: productProfiles,
+    PRODUCT_AESTHETICS: productAesthetics,
+    productPriceAmount: productPrice,
+    productDisplayPrice,
+    productById,
+    productBySlug,
+    productSlug,
+  } = catalog;
+  const allowPlaceholderPrice = previewConfig?.previewCheckout === true;
+  const localStaticPreview = !previewConfig &&
     ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  const CART_STORAGE_KEY = catalog.previewCheckout === true ? "gloamweald-preview-cart" : "gloamweald-cart";
+  const CART_STORAGE_KEY = allowPlaceholderPrice ? "gloamweald-preview-cart" : "gloamweald-cart";
   const RETURN_STORAGE_KEY = "gloamweald-catalog-return";
   const CONTACT_EMAIL = "gloamweald@gmail.com";
   const SHOP_COMPONENTS = { gemstone: "Gemstone", bone: "Bone", glass: "Glass", lore: "Lore" };
@@ -33,35 +43,10 @@
     return Number(amount || 0).toFixed(2);
   }
 
-  function productPrice(product) {
-    const catalogueAmount = catalog.productPriceAmount?.(product);
-    if (Number.isFinite(catalogueAmount)) return catalogueAmount;
-
-    const match = String(product?.displayPrice || product?.price || "").match(/\$?\s*([0-9]+(?:\.[0-9]{1,2})?)/);
-    return match ? Number(match[1]) : null;
-  }
-
-  function productDisplayPrice(product) {
-    return catalog.productDisplayPrice?.(product) || product?.displayPrice || product?.price || "Price on enquiry";
-  }
-
   function productPriceLabel(product) {
     const price = productDisplayPrice(product);
-    if (product.publication === "test") return `${price} · Test product`;
     if (!product.placeholderPrice || productPrice(product) === null) return price;
-    return catalog.previewCheckout === true ? `Preview price ${price}` : `${price} · Placeholder price`;
-  }
-
-  function productById(id) {
-    return catalog.productById?.(id) || products.find((product) => product.id === id);
-  }
-
-  function productBySlug(slug) {
-    return catalog.productBySlug?.(slug) || products.find((product) => (product.slug || product.id) === slug);
-  }
-
-  function productSlug(product) {
-    return catalog.productSlug?.(product) || product?.slug || product?.id || "";
+    return allowPlaceholderPrice ? `Preview price ${price}` : `${price} · Placeholder price`;
   }
 
   function productUrl(product) {
@@ -149,30 +134,11 @@
       return parsed
         .map((item) => {
           try {
-            if (catalog.configuredCartLine) {
-              return catalog.configuredCartLine({
-                productId: item.productId || item.id,
-                quantity: item.quantity,
-                selections: item.selections || {},
-              });
-            }
-
-            const product = productById(item.productId || item.id);
-            const price = productPrice(product);
-            if (!product?.orderable || price === null) return null;
-            return {
-              id: product.id,
-              key: product.id,
-              productId: product.id,
-              productName: product.name,
-              quantity: Math.max(1, Number(item.quantity) || 1),
-              basePrice: price,
-              finalUnitPrice: price,
-              price,
-              selections: {},
-              lineSummary: "",
-              product,
-            };
+            return catalog.configuredCartLine({
+              productId: item.productId || item.id,
+              quantity: item.quantity,
+              selections: item.selections || {},
+            }, { allowPlaceholderPrice });
           } catch (error) {
             console.warn("Removed invalid cart item.", error);
             return null;
@@ -406,7 +372,7 @@
 
     return `
       <div
-        class="product-visual product-visual--${escapeHtml(product.visual || "classic")}"
+        class="product-visual"
         role="img"
         aria-label="Photography placeholder for ${escapeHtml(product.name)}"
       >
@@ -666,12 +632,6 @@
       behavior: prefersReducedMotion ? "auto" : "smooth",
     });
     triggerProductLoreGlow(target);
-
-    try {
-      history.replaceState(null, "", `${location.pathname}${location.search}#lore`);
-    } catch {
-      /* Keep the visual behavior even if history cannot be updated. */
-    }
   }
 
   function clamp(number, min, max) {
@@ -826,7 +786,7 @@
 
   function openLore(productId, opener) {
     const product = opener?.hasAttribute("data-archived-lore")
-      ? catalog.archivedProductById?.(productId)
+      ? catalog.archivedProductById(productId)
       : productById(productId);
     if (!productHasLore(product)) return;
 
@@ -1003,8 +963,8 @@
     const clear = panel.querySelector("#clear-filters");
     const empty = document.querySelector("#empty-state");
     const scrollTopButton = document.querySelector(".shop-scroll-top");
-    const profiles = catalog.productProfiles || {};
-    const aesthetics = catalog.productAesthetics || {};
+    const profiles = productProfiles || {};
+    const aesthetics = productAesthetics || {};
     const profileOrder = Object.keys(profiles);
     const searchable = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const productsById = new Map(products.map((product) => [product.id, product]));
@@ -1259,7 +1219,7 @@
   }
 
   function selectedProductImages(product, pendantId) {
-    const option = pendantId ? catalog.findPendantOption?.(product, pendantId) : null;
+    const option = pendantId ? catalog.findPendantOption(product, pendantId) : null;
     return option?.images ?? product?.images ?? [];
   }
 
@@ -1268,7 +1228,7 @@
     if (!images.length) {
       return `
         <div class="product-page-gallery product-page-gallery--placeholder">
-          <div class="product-visual product-visual--${escapeHtml(product.visual || "classic")}">
+          <div class="product-visual">
             <span>Photography coming soon</span>
             <i aria-hidden="true"></i>
           </div>
@@ -1314,11 +1274,11 @@
   }
 
   function productProfileLabel(product) {
-    return catalog.productProfiles?.[product.profile]?.label || "";
+    return productProfiles?.[product.profile]?.label || "";
   }
 
   function productAestheticList(product) {
-    const defaultPendant = catalog.pendantOptionsForProduct?.(product).find((option) => option.isDefault);
+    const defaultPendant = catalog.pendantOptionsForProduct(product).find((option) => option.isDefault);
     return [...new Set([
       ...(product.aesthetics || []),
       ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
@@ -1333,7 +1293,7 @@
 
     if (context === "shop") {
       const aesthetics = productAestheticList(product)
-        .map((id) => catalog.productAesthetics?.[id]?.label || id)
+        .map((id) => productAesthetics?.[id]?.label || id)
         .join(" · ");
       const physicalComponents = (product.components || [])
         .filter((component) => component !== "lore")
@@ -1377,7 +1337,7 @@
   function renderRelatedWeights(product) {
     if (!product.productFamily || !productProfileLabel(product)) return "";
 
-    const profileOrder = Object.keys(catalog.productProfiles);
+    const profileOrder = Object.keys(productProfiles);
     const family = products.filter((candidate) =>
       candidate.publication !== "test" &&
       candidate.productFamily === product.productFamily &&
@@ -1433,28 +1393,6 @@
     `;
   }
 
-  function productLoreTeaser(product) {
-    if (!productHasLore(product)) return "";
-
-    return `
-      <aside class="product-lore-teaser" aria-labelledby="product-lore-teaser-title">
-        <p class="eyebrow">From the Gloamweald</p>
-        <h2 id="product-lore-teaser-title">A story lives with this piece.</h2>
-        <div class="product-lore-teaser__actions">
-          <a
-            class="lore-button lore-button--inline"
-            href="${escapeHtml(productPageAnchor("lore"))}"
-            data-product-lore-jump
-            aria-label="Jump to lore for ${escapeHtml(product.name)}"
-          >
-            <span class="lore-button__label" aria-hidden="true">~ LORE ~</span>
-          </a>
-          <a class="quiet-button" href="weald.html">More about the Gloamweald</a>
-        </div>
-      </aside>
-    `;
-  }
-
   function productPageAnchor(id) {
     const url = new URL(location.href);
     url.hash = id;
@@ -1492,7 +1430,7 @@
     const config = product.customisation?.length;
     if (!config?.enabled) return "";
 
-    const options = catalog.lengthOptionsForProduct?.(product) || config.options || [];
+    const options = catalog.lengthOptionsForProduct(product);
     if (!options.length) return "";
 
     const descriptionId = `length-help-${escapeHtml(product.id)}`;
@@ -1557,11 +1495,7 @@
     `;
   }
 
-  function renderClaspSelector(product) {
-    const config = product.customisation?.clasp;
-    if (!config?.enabled) return "";
-
-    const options = catalog.claspOptionsForProduct?.(product) || [];
+  function renderClaspSelector(options, hasWalletSwivelHook) {
     if (options.length < 2) return "";
 
     return `
@@ -1586,6 +1520,7 @@
             })
             .join("")}
         </div>
+        ${hasWalletSwivelHook ? '<p class="field-note">The swivel hook replaces one carabiner. The finished length includes both attachments.</p>' : ""}
       </fieldset>
     `;
   }
@@ -1594,7 +1529,7 @@
     const config = product.customisation?.pendant;
     if (!config?.enabled) return "";
 
-    const options = catalog.pendantOptionsForProduct?.(product) || [];
+    const options = catalog.pendantOptionsForProduct(product);
     if (!options.length) return "";
 
     return `
@@ -1622,7 +1557,7 @@
     const config = product.customisation?.extender;
     if (!config?.enabled) return "";
 
-    const options = catalog.extenderOptionsForProduct?.(product) || [];
+    const options = catalog.extenderOptionsForProduct(product);
     if (!options.length) return "";
 
     return `
@@ -1654,26 +1589,7 @@
     `;
   }
 
-  function productCanBePurchased(product) {
-    if (catalog.canPurchaseProduct) return catalog.canPurchaseProduct(product);
-    return Boolean(product?.orderable && productPrice(product) !== null &&
-      ((!product.placeholderPrice && product.publication !== "test") || catalog.previewCheckout === true));
-  }
-
-  function renderCustomisationFields(product) {
-    return `
-      ${renderLengthSelector(product)}
-      ${renderClaspSelector(product)}
-      ${renderPendantSelector(product)}
-      ${renderExtenderSelector(product)}
-    `;
-  }
-
   function renderInquiryPanel(product) {
-    if (product.publication === "test") {
-      return '<p class="field-note">This test product is available to configure. Purchasing is disabled.</p>';
-    }
-
     return `
       <div class="product-purchase-panel product-purchase-panel--inquiry">
         <p>${escapeHtml(product.placeholderPrice ? "Online ordering will open once pricing is confirmed." : product.status || "This piece is not currently available to order.")}</p>
@@ -1683,11 +1599,19 @@
   }
 
   function renderCustomisationForm(product) {
-    const purchasable = productCanBePurchased(product);
-    const showPrice = purchasable || ((product.placeholderPrice || product.publication === "test") && product.orderable && productPrice(product) !== null);
-    const customisationFields = renderCustomisationFields(product);
+    const purchasable = catalog.canPurchaseProduct(product, { allowPlaceholderPrice });
+    const showPrice = purchasable || (product.placeholderPrice && product.orderable && productPrice(product) !== null);
+    const claspOptions = catalog.claspOptionsForProduct(product);
+    const hasWalletSwivelHook = product.type === "wallet-chains" &&
+      claspOptions.some((option) => option.id === "swivel-hook" && !option.isIncluded);
+    const customisationFields = `
+      ${renderLengthSelector(product)}
+      ${renderClaspSelector(claspOptions, hasWalletSwivelHook)}
+      ${renderPendantSelector(product)}
+      ${renderExtenderSelector(product)}
+    `;
     const hasCustomisationFields = customisationFields.trim().length > 0;
-    const note = product.customisation?.hardwareNote
+    const note = !hasWalletSwivelHook && product.customisation?.hardwareNote
       ? `<p class="field-note">${escapeHtml(product.customisation.hardwareNote)}</p>`
       : "";
 
@@ -1705,8 +1629,8 @@
         ` : ""}
         ${purchasable ? `
           <div class="product-page-actions">
+            ${contactPageLink("Send an inquiry")}
             <button class="button button--solid" type="submit" data-product-add-button>Add to cart</button>
-            ${contactPageLink("Ask a question")}
           </div>
         ` : renderInquiryPanel(product)}
       </form>
@@ -1749,7 +1673,7 @@
     if (value === undefined || value === null || value === "") return "";
     const raw = String(value);
     if (raw === "yes" || raw === "true" || raw === "1") {
-      const options = catalog.extenderOptionsForProduct?.(product) || [];
+      const options = catalog.extenderOptionsForProduct(product);
       return String(options.find((option) => Number(option.value) === 3)?.value || options[0]?.value || "");
     }
     return raw;
@@ -1796,7 +1720,7 @@
     const gallery = document.querySelector("[data-product-page-gallery]");
     if (!gallery) return;
 
-    const option = catalog.findPendantOption?.(product, pendantId);
+    const option = catalog.findPendantOption(product, pendantId);
     const variant = Array.isArray(option?.images) ? option.id : "";
     if ((gallery.dataset.pendantGallery || "") === variant) return;
 
@@ -1858,7 +1782,7 @@
 
     if (!summary) return;
 
-    const heading = product.publication === "test" ? "Test price" : product.placeholderPrice ? "Preview price" : "Price";
+    const heading = product.placeholderPrice ? "Preview price" : "Price";
     const complete = formHasRequiredSelections(product, selections);
     if (!complete) {
       if (addButton) addButton.disabled = true;
@@ -1927,9 +1851,9 @@
 
     document.querySelector(".skip-link")?.setAttribute("href", productPageAnchor(root.id));
     const slug = productSlugFromLocation();
-    const product = productBySlug(slug) || catalog.publishedProductForLegacySlug?.(slug);
+    const product = productBySlug(slug) || catalog.publishedProductForLegacySlug(slug);
     if (!product) {
-      const archived = catalog.archivedProductBySlug?.(slug);
+      const archived = catalog.isArchivedProductSlug(slug);
       root.innerHTML = `
         <section class="section product-not-found">
           <p class="eyebrow">Lost in the trees</p>
@@ -1949,7 +1873,7 @@
     root.innerHTML = `
       <section class="section product-page">
         <a class="quiet-button product-back-link" href="${escapeHtml(continueUrl)}" data-continue-shopping>Continue shopping</a>
-        <div class="product-page-layout${productHasLore(product) ? " product-page-layout--has-lore" : ""}">
+        <div class="product-page-layout">
           <div class="product-page__media-stack">
             <div class="product-page__media" data-product-page-gallery>
               ${renderProductPageGallery(product)}
@@ -1966,11 +1890,10 @@
               <p>${escapeHtml(product.description)}</p>
               ${renderRelatedWeights(product)}
               ${renderProductSpecs(product, "detail")}
-              ${productLoreTeaser(product)}
               ${renderCustomisationForm(product)}
+              <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
             </div>
           </div>
-          <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
         </div>
       </section>
     `;
@@ -2166,16 +2089,7 @@
     escapeHtml,
     money,
     moneyValue,
-    productById,
-    productPrice,
     productUrl,
-    selectedProductImages,
-    readCart,
-    removeCartItem,
-    updateCartCount,
-    updateCartItem,
-    writeCart,
-    addConfiguredToCart,
     CONTACT_EMAIL,
   };
 
@@ -2195,13 +2109,6 @@
     const productLink = event.target.closest("[data-product-link]");
     if (productLink) {
       saveCatalogueReturnState();
-      return;
-    }
-
-    const productLoreJump = event.target.closest("[data-product-lore-jump]");
-    if (productLoreJump) {
-      event.preventDefault();
-      scrollToProductLore();
       return;
     }
 
@@ -2326,7 +2233,7 @@
     const addButton = form.querySelector("[data-product-add-button]");
     if (!product) return;
 
-    if (!productCanBePurchased(product)) {
+    if (!catalog.canPurchaseProduct(product, { allowPlaceholderPrice })) {
       updateProductPurchaseForm(form);
       return;
     }
@@ -2338,7 +2245,7 @@
         productId: product.id,
         quantity,
         selections: productPageSelections(form),
-      });
+      }, { allowPlaceholderPrice });
       addConfiguredToCart(line, editCartKey);
       updateProductPurchaseForm(form);
       openAddToCartDialog(line, product, addButton, editCartKey ? "updated" : "added");

@@ -145,9 +145,6 @@
     max-width: 46rem;
   }
 
-  .home-hero .raven-sigil {
-    width: min(64%, 22rem);
-  }
 }
 
 @media (min-width: 1200px) and (min-aspect-ratio: 21 / 9) {

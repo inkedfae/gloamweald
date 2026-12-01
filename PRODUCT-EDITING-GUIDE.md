@@ -20,19 +20,30 @@ and its old product page points shoppers back to the active shop. To bring that
 piece back, set `publication: "published"` and confirm its photographs,
 options, length rules, and pricing.
 
-The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing matches an earlier piece, set `archivedSourceId` to the old ID to reuse relevant data and the legacy URL. Check the inherited options and images before publishing. The catalogue-visible demonstration is in `GLOAMWEALD_TEST_PRODUCTS` and uses the sandbox checkout.
+To permanently remove a catalogue entry, first search for its ID in
+`src/world-content.js` and in other products' `legacySlugs`. If a Weald card
+uses its story or links to it, archive the product so those references keep
+working. For an unreferenced entry, remove its object from
+`LAUNCH_PRODUCT_DEFINITIONS`. If there is a current replacement, add the old
+slug to that product's `legacySlugs` list. For a deleted product with no
+replacement, the old address shows the standard Product not found page
+with a Return to shop button.
+
+`HISTORICAL_PRODUCTS` holds the four original stories referenced by The Weald.
+Those records have no checkout configuration. For an old URL that points to
+a new product, use `legacySlugs` on the new product.
 
 ## Set finished lengths and prices
 
 Edit the product's entry in `LAUNCH_PRODUCT_DEFINITIONS` in `src/product-catalog.js`.
 
 ```js
-lengthPrices: { 16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 6 },
+lengthPrices: { 16: 54, 17: 55, 18: 56, 19: 58, 20: 59, 21: 61, 22: 62 },
 defaultLengthCm: 19,
 ```
 
 - To change a price, edit the AUD amount beside its length. For example,
-  replace `22: 6` with `22: 45`.
+  replace `22: 62` with `22: 64`.
 - To add a length, add a centimetre and price pair. To remove a length,
   delete its pair. If you remove the default, select a remaining length.
 - To change the default, edit `defaultLengthCm`. The value must match a key
@@ -43,7 +54,9 @@ page calculate their range from those prices, and checkout reads the selected
 price from the same record. Extender, clasp and pendant modifiers are
 applied to the selected price only. To maintain older incremental designs,
 use `price.amount` and `customisation.length.options` with `priceDelta`
-instead of `lengthPrices`. The original adjustment helpers remain available.
+instead of `lengthPrices`. For a necklace with an advertised length, use
+`necklaceAdjustmentOptions(51)` as the options list to offer 46–53 cm, with
+51 cm as the advertised length.
 
 Measure finished length including clasps and connecting hardware and excluding
 extenders and dangling pendants. For a specific product, set
@@ -68,7 +81,10 @@ alternativeClasps: {
 
 The carabiner is selected by default. Each listed alternative adds its own
 `priceDelta` and disables extenders. A product with a single compatible clasp
-assigns it automatically. Wallet chains use their fixed carabiner hardware.
+assigns it automatically. Wallet chains include a carabiner at each end by
+default. Add `"swivel-hook"` to a wallet chain's `alternativeClasps` to offer a
+swivel hook at one end. The clasp box explains how the hook affects the
+hardware and finished length.
 
 For other custom clasp configurations, use `customisation.clasp` with
 `enabled: true`, an `includedOptionId` included in `allowedOptionIds`, and
@@ -108,7 +124,7 @@ their lore and associations.
 
 ## Add product images
 
-1. Upload the photo files to `assets/images/` in the repository. Use short,
+1. Upload the photo files to `assets/images/catalogue/` in the repository. Use short,
    lowercase filenames with hyphens.
 2. In `src/product-catalog.js`, find the product by its ID under
    `LAUNCH_PRODUCT_DEFINITIONS`. Add or replace its `images` list in the
@@ -118,11 +134,11 @@ their lore and associations.
 ```js
 images: [
   {
-    src: "assets/images/your-product-front.webp",
+    src: "assets/images/catalogue/your-product-front.webp",
     alt: "Stainless steel bracelet viewed from the front",
   },
   {
-    src: "assets/images/your-product-detail.webp",
+    src: "assets/images/catalogue/your-product-detail.webp",
     alt: "Close-up of the bracelet weave and clasp",
   },
 ],
@@ -133,7 +149,15 @@ in when you hover over the first photo on the desktop shop page. Use the
 arrows to browse the photos in list order. The same list supplies the
 individual product gallery and the mobile swipe gallery. With one photo,
 the card shows it on its own. Set `images: []` to show “Photography coming
-soon”, including for a product that inherits photos from an archived entry.
+soon”. Put weight comparisons last in each relevant gallery. To show an
+alternate clasp photo in its selector, set that clasp's `image` to the
+photo's path. A shared comparison or clasp photo can use the same file in
+multiple places.
+
+To delete a photo, remove its reference from the product's `images` list,
+clasp, pendant or extender options as applicable. Search the repository for
+the filename before deleting the file. Leave any shared photo in place
+while another product or page uses it.
 
 The shop uses the same 4:5 frame and image fitting for each slide and the
 hover preview. Photos can have different aspect ratios. A 4:5 portrait
@@ -150,3 +174,11 @@ Product-type page wording lives in `PRODUCT_TYPE_CONFIG`. To add a new type late
 3. Add concise buying guidance if needed.
 
 The reusable type page will use that data automatically.
+
+## Verify your edits
+
+Run both checks in the [README](README.md). Open the product and shop card
+in the branch preview. Check image order, displayed price, selected defaults,
+and each option you changed. If the product is orderable, add it to the cart
+and confirm the size, hardware and price there. Use the [checkout guide](CHECKOUT-GUIDE.md)
+for changes involving shipping, providers or payment tests.

@@ -1,3 +1,5 @@
+import "./script.js?v=2";
+
 import {
   GLOAMWEALD_COLLECTIONS,
   GLOAMWEALD_PRODUCTS,
@@ -5,7 +7,7 @@ import {
   archivedProductById,
   productSlug,
   publishedProductForLegacySlug,
-} from "./src/product-catalog.js";
+} from "./src/product-catalog.js?v=2";
 import {
   WORLD_BEGIN_HERE,
   WORLD_COLLECTION_CARDS,
