@@ -1692,8 +1692,8 @@ button.product-photo {
 }
 
 .product-page__return {
-  grid-column: -2 / -1;
-  justify-self: stretch;
+  width: 100%;
+  margin-top: 0.8rem;
   border-color: var(--bone);
 }
 
@@ -2067,6 +2067,7 @@ a.weight-option:focus-visible,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.8rem;
 }
 

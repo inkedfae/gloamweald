@@ -1677,8 +1677,8 @@
         ` : ""}
         ${purchasable ? `
           <div class="product-page-actions">
+            ${contactPageLink("Send an inquiry")}
             <button class="button button--solid" type="submit" data-product-add-button>Add to cart</button>
-            ${contactPageLink("Ask a question")}
           </div>
         ` : renderInquiryPanel(product)}
       </form>
@@ -1939,9 +1939,9 @@
               ${renderRelatedWeights(product)}
               ${renderProductSpecs(product, "detail")}
               ${renderCustomisationForm(product)}
+              <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
             </div>
           </div>
-          <a class="button product-page__return" href="${escapeHtml(shopUrl)}">Return to shop</a>
         </div>
       </section>
     `;
