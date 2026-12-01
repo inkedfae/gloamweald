@@ -403,6 +403,11 @@ const denseEuropeanMailleComparisonPhoto = {
   alt: "Heavy and standard Dense European Maille bracelets side by side",
 };
 
+const halfPersianHeavyBayonetPhoto = {
+  src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet.jpg",
+  alt: "Heavy Half Persian bracelet with its bayonet clasp fastened",
+};
+
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
@@ -461,8 +466,22 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Heavy-gauge steel woven into a broad, deeply textured Half Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
     archivedSourceId: "half-persian-bracelet-heavy-build",
-    images: [],
-    alternativeClasps: { bayonet: { priceDelta: 4 } },
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
+        alt: "Heavy Half Persian bracelet laid in a circle with its carabiner fastened",
+      },
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_bracelet_carabiner.jpg",
+        alt: "Heavy Half Persian bracelet with the carabiner in the foreground",
+      },
+      halfPersianHeavyBayonetPhoto,
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet2.jpg",
+        alt: "Heavy Half Persian bracelet with the two parts of its bayonet clasp separated",
+      },
+    ],
+    alternativeClasps: { bayonet: { priceDelta: 4, image: halfPersianHeavyBayonetPhoto.src } },
     specifications: {
       finishedWidthMm: 11,
       finishedThicknessMm: 6,
@@ -564,6 +583,24 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial physical presence.",
+    images: [
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_1.jpg",
+        alt: "Full Flat Persian bracelet laid in a circle with its carabiner fastened",
+      },
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_carabiner.jpg",
+        alt: "Full Flat Persian bracelet with the carabiner in the foreground",
+      },
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg",
+        alt: "Full Flat Persian bracelet shown with a fastened bayonet clasp",
+      },
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet2.jpg",
+        alt: "Full Flat Persian bracelet shown with the two parts of a bayonet clasp separated",
+      },
+    ],
   },
   {
     id: "full-flat-persian-wallet-chain",
@@ -578,6 +615,16 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with oversized hardware and an optional raven skull pendant.",
+    images: [
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_walletchain_1.jpg",
+        alt: "Full Flat Persian wallet chain with a carabiner at each end and a raven skull pendant",
+      },
+      {
+        src: "assets/images/catalogue/ffp5-1_heavy_walletchain_2.jpg",
+        alt: "Close-up of the raven skull pendant and carabiner on the Full Flat Persian wallet chain",
+      },
+    ],
     pendantId: "raven-skull",
     pendantAesthetics: { "raven-skull": ["folkloric"] },
   },
