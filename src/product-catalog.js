@@ -105,8 +105,8 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
       "Measure an existing bracelet end to end, including the clasp.",
       "If you do not have a bracelet to measure, measure your wrist and add ease for comfort.",
       "Wide or heavy bracelets may feel tighter than finer chains.",
-      "Some weaves are built in repeating units, so the finished length may be up to 5 mm longer than requested rather than smaller.",
-      "Permanently attached extenders are available with compatible clasp styles.",
+      "Many weaves are built in repeating sections, so the finished length may be up to 5 mm longer than requested rather than smaller.",
+      "Extenders are available with compatible clasp styles.",
       "Clasp options vary by design.",
     ],
     fallbackUrl: "/types/bracelets",
@@ -121,7 +121,7 @@ export const PRODUCT_TYPE_CONFIG = Object.freeze({
     buyingGuide: [
       "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
       "Measure the string against a ruler before choosing a length.",
-      "A compatible, permanently attached 5 cm or 7 cm extender adds adjustable wearing length.",
+      "A compatible 5 cm or 7 cm extender adds adjustable wearing length.",
       "Contact Gloamweald for a custom length before ordering.",
       "Pendants may alter the visual drop even when the chain length is unchanged.",
     ],
@@ -182,7 +182,7 @@ export const PRODUCT_PROFILES = Object.freeze({
   },
   standard: {
     label: "Standard",
-    description: "Balanced proportions with a noticeable physical presence",
+    description: "Balanced proportions with a meaningful presence",
   },
   heavy: {
     label: "Heavy",
@@ -330,7 +330,7 @@ const STANDARD_LENGTH_LABELS = Object.freeze({
   "wallet-chains": "Finished wallet-chain length",
 });
 const NECKLACE_INCH_LABELS = Object.freeze({ 41: 16, 46: 18, 51: 20, 56: 22 });
-const STANDARD_LENGTH_HELP = "Finished length includes the clasp and connecting hardware. Measure without any extender or dangling pendant.";
+const STANDARD_LENGTH_HELP = "Finished length is measured from end-to-end, inclusive of clasp/s.";
 
 const LAUNCH_EXTENDERS = Object.freeze({
   bracelets: {
@@ -405,22 +405,22 @@ const denseEuropeanMailleComparisonPhoto = {
 
 const halfPersianHeavyBayonetPhoto = {
   src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet.jpg",
-  alt: "Heavy Half Persian bracelet with its bayonet clasp fastened",
+  alt: "Heavy Half-Persian bracelet with its bayonet clasp fastened",
 };
 
 const halfPersianLightNecklaceRingClaspPhoto = {
   src: "assets/images/catalogue/hp4-1_light_necklace_ringclasp.jpg",
-  alt: "Light Half Persian necklace on a display bust with the ring clasp at the front",
+  alt: "Light Half-Persian necklace on a display bust with the ring clasp at the front",
 };
 
 const halfPersianBraceletComparisonPhoto = {
   src: "assets/images/catalogue/hp4-1_weightcomparison_bracelet.jpg",
-  alt: "Light, standard and heavy Half Persian bracelets laid side by side",
+  alt: "Light, standard and heavy Half-Persian bracelets laid side by side",
 };
 
 const halfPersianNecklaceComparisonPhoto = {
   src: "assets/images/catalogue/hp4-1_weightcomparison_necklace.jpg",
-  alt: "Light, standard and heavy Half Persian necklaces layered on the same display bust",
+  alt: "Light, standard and heavy Half-Persian necklaces layered on the same display bust",
 };
 
 const fullFlatPersianBayonetPhoto = {
@@ -446,22 +446,22 @@ const jensPindNecklaceComparisonPhoto = {
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
-    name: "Half Persian Bracelet — Light",
+    name: "Half-Persian Bracelet - Light",
     type: "bracelets",
     lengthPrices: { 16: 67, 17: 69, 18: 71, 19: 74, 20: 76, 21: 78, 22: 80 },
     defaultLengthCm: 19,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-bracelet",
     profile: "light",
     aesthetics: ["minimal", "industrial"],
     description:
-      "A slender Half Persian chainmail bracelet with a tightly interlocking, directional structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered alongside other jewellery.",
+      "A slender Half-Persian weave chainmail bracelet with a tightly interlocking yet flexible structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered with other jewellery.",
     archivedSourceId: "half-persian-bracelet-light-build",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
-        alt: "Light Half Persian bracelet laid in a circle with its carabiner fastened",
+        alt: "Light Half-Persian bracelet laid in a circle with its carabiner fastened",
       },
       halfPersianBraceletComparisonPhoto,
     ],
@@ -475,22 +475,22 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-bracelet-standard",
-    name: "Half Persian Bracelet — Standard",
+    name: "Half-Persian Bracelet - Standard",
     type: "bracelets",
     lengthPrices: { 16: 54, 17: 55, 18: 56, 19: 58, 20: 59, 21: 61, 22: 62 },
     defaultLengthCm: 19,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-bracelet",
     profile: "standard",
     aesthetics: ["industrial"],
     description:
-      "Interlocking steel rings form a continuous, directional pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half Persian chainmail with a clean, wearable silhouette.",
+      "Interlocking steel rings form a continuous flowing pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half-Persian chainmail with a clean, wearable silhouette.",
     archivedSourceId: "half-persian-bracelet",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_standard_bracelet_1.jpg",
-        alt: "Standard Half Persian bracelet laid in a circle with its carabiner fastened",
+        alt: "Standard Half-Persian bracelet laid in a circle with its carabiner fastened",
       },
       halfPersianBraceletComparisonPhoto,
     ],
@@ -502,31 +502,31 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-bracelet-heavy",
-    name: "Half Persian Bracelet — Heavy",
+    name: "Half-Persian Bracelet - Heavy",
     type: "bracelets",
     lengthPrices: { 16: 57, 17: 59, 18: 60, 19: 62, 20: 64, 21: 65, 22: 67 },
     defaultLengthCm: 19,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-bracelet",
     profile: "heavy",
     aesthetics: ["industrial", "armoured"],
     description:
-      "Heavy-gauge steel woven into a broad, deeply textured Half Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
+      "Heavy-gauge steel woven into a broad, deeply textured Half-Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
     archivedSourceId: "half-persian-bracelet-heavy-build",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
-        alt: "Heavy Half Persian bracelet laid in a circle with its carabiner fastened",
+        alt: "Heavy Half-Persian bracelet laid in a circle with its carabiner fastened",
       },
       {
         src: "assets/images/catalogue/hp4-1_heavy_bracelet_carabiner.jpg",
-        alt: "Heavy Half Persian bracelet with the carabiner in the foreground",
+        alt: "Heavy Half-Persian bracelet with the carabiner in the foreground",
       },
       halfPersianHeavyBayonetPhoto,
       {
         src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet2.jpg",
-        alt: "Heavy Half Persian bracelet with the two parts of its bayonet clasp separated",
+        alt: "Heavy Half-Persian bracelet with the two parts of its bayonet clasp separated",
       },
       halfPersianBraceletComparisonPhoto,
     ],
@@ -540,22 +540,22 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-necklace-light",
-    name: "Half Persian Necklace — Light",
+    name: "Half-Persian Necklace - Light",
     type: "necklaces",
     lengthPrices: { 41: 123, 46: 134, 51: 145, 56: 156 },
     defaultLengthCm: 51,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-necklace",
     profile: "light",
     aesthetics: ["minimal", "industrial"],
     description:
-      "A fine Half Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear or layering with heavier chains and pendants.",
+      "A fine Half-Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear and ideal for layering with other chains and pendants.",
     archivedSourceId: "half-persian-necklace-light-build",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
-        alt: "Light Half Persian necklace draped over a black display bust",
+        alt: "Light Half-Persian necklace draped over a black display bust",
       },
       halfPersianLightNecklaceRingClaspPhoto,
       halfPersianNecklaceComparisonPhoto,
@@ -572,22 +572,22 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-necklace-standard",
-    name: "Half Persian Necklace — Standard",
+    name: "Half-Persian Necklace - Standard",
     type: "necklaces",
     lengthPrices: { 41: 88, 46: 94, 51: 101, 56: 108 },
     defaultLengthCm: 51,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-necklace",
     profile: "standard",
     aesthetics: ["industrial"],
     description:
-      "A textured steel necklace built from interlocking Half Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone.",
+      "A textured steel necklace built from interlocking Half-Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone, and enough simplicity to compliment layered necklaces.",
     archivedSourceId: "small-half-persian-necklace",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_standard_necklace_1.jpg",
-        alt: "Standard Half Persian necklace draped over a black display bust",
+        alt: "Standard Half-Persian necklace draped over a black display bust",
       },
       halfPersianNecklaceComparisonPhoto,
     ],
@@ -599,25 +599,25 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-necklace-heavy",
-    name: "Half Persian Necklace — Heavy",
+    name: "Half-Persian Necklace - Heavy",
     type: "necklaces",
     lengthPrices: { 41: 97, 46: 105, 51: 112, 56: 120 },
     defaultLengthCm: 51,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-necklace",
     profile: "heavy",
     aesthetics: ["industrial", "armoured"],
     description:
-      "Heavy-gauge steel rings interlock into a continuous Half Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
+      "Heavy-gauge steel rings interlock into a continuous Half-Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
     images: [
       {
         src: "assets/images/catalogue/hp4-1_heavy_necklace_1.jpg",
-        alt: "Heavy Half Persian necklace draped over a black display bust",
+        alt: "Heavy Half-Persian necklace draped over a black display bust",
       },
       {
         src: "assets/images/catalogue/hp4-1_heavy_necklace_2.jpg",
-        alt: "Heavy Half Persian necklace on a display bust with the carabiner visible",
+        alt: "Heavy Half-Persian necklace on a display bust with the carabiner visible",
       },
       halfPersianNecklaceComparisonPhoto,
     ],
@@ -625,17 +625,17 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "half-persian-wallet-chain",
-    name: "Half Persian Wallet Chain",
+    name: "Half-Persian Wallet Chain",
     type: "wallet-chains",
     lengthPrices: { 45: 88, 55: 101, 65: 114, 75: 127 },
     defaultLengthCm: 55,
-    weave: "Half Persian 4-in-1",
+    weave: "Half-Persian 4-in-1",
     weaveFamily: "Persian",
     productFamily: "half-persian-wallet-chain",
     profile: "heavy",
     aesthetics: ["industrial", "armoured"],
     description:
-      "A substantial Half Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a medieval detail.",
+      "A substantial Half-Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a distinctive medieval detail.",
     archivedSourceId: "half-persian-wallet-chain-pendant",
     pendantId: "sword",
     pendantAesthetics: { sword: ["folkloric"] },
@@ -646,11 +646,11 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     images: [
       {
         src: "assets/images/catalogue/hp4-1_heavy_walletchain_1.jpg",
-        alt: "Half Persian wallet chain with two carabiners and a sword pendant",
+        alt: "Half-Persian wallet chain with two carabiners and a sword pendant",
       },
       {
         src: "assets/images/catalogue/hp4-1_heavy_walletchain_2.jpg",
-        alt: "Close-up of the sword pendant and carabiner on the Half Persian wallet chain",
+        alt: "Close-up of the sword pendant and carabiner on the Half-Persian wallet chain",
       },
     ],
   },
@@ -666,7 +666,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     profile: "heavy",
     aesthetics: ["industrial", "armoured"],
     description:
-      "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial physical presence.",
+      "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial presence.",
     images: [
       {
         src: "assets/images/catalogue/ffp5-1_heavy_bracelet_1.jpg",
@@ -696,7 +696,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     profile: "heavy",
     aesthetics: ["industrial", "armoured"],
     description:
-      "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with oversized hardware and an optional raven skull pendant.",
+      "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with durable, marine-grade hardware and featuring an optional raven skull pendant.",
     images: [
       {
         src: "assets/images/catalogue/ffp5-1_heavy_walletchain_1.jpg",
@@ -712,7 +712,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "jens-pind-bracelet-light",
-    name: "Jens Pind Bracelet — Light",
+    name: "Jens Pind Bracelet - Light",
     type: "bracelets",
     lengthPrices: { 16: 108, 17: 112, 18: 117, 19: 122, 20: 127, 21: 132, 22: 137 },
     defaultLengthCm: 19,
@@ -744,7 +744,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "jens-pind-bracelet-standard",
-    name: "Jens Pind Bracelet — Standard",
+    name: "Jens Pind Bracelet - Standard",
     type: "bracelets",
     lengthPrices: { 16: 73, 17: 76, 18: 78, 19: 81, 20: 84, 21: 86, 22: 89 },
     defaultLengthCm: 19,
@@ -772,7 +772,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "jens-pind-bracelet-heavy",
-    name: "Jens Pind Bracelet — Heavy",
+    name: "Jens Pind Bracelet - Heavy",
     type: "bracelets",
     lengthPrices: { 16: 74, 17: 77, 18: 80, 19: 82, 20: 85, 21: 88, 22: 90 },
     defaultLengthCm: 19,
@@ -799,7 +799,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "jens-pind-necklace-standard",
-    name: "Jens Pind Necklace — Standard",
+    name: "Jens Pind Necklace - Standard",
     type: "necklaces",
     lengthPrices: { 41: 139, 46: 153, 51: 166, 56: 179 },
     defaultLengthCm: 51,
@@ -831,7 +831,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "jens-pind-necklace-heavy",
-    name: "Jens Pind Necklace — Heavy",
+    name: "Jens Pind Necklace - Heavy",
     type: "necklaces",
     lengthPrices: { 41: 140, 46: 153, 51: 167, 56: 180 },
     defaultLengthCm: 51,
@@ -888,13 +888,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     type: "bracelets",
     lengthPrices: { 16: 76, 17: 81, 18: 86, 19: 86, 20: 91, 21: 96, 22: 96 },
     defaultLengthCm: 19,
-    weave: "Modified Celtic Visions — Barbed",
+    weave: "Modified Celtic Visions - Barbed",
     weaveFamily: "Celtic",
     productFamily: "barbed-celtic-visions-bracelet",
     profile: "heavy",
     aesthetics: ["barbed", "industrial", "armoured"],
     description:
-      "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn — hard.",
+      "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn hard.",
     archivedSourceId: "barbed-wire-bracelet-heavy-build",
     images: [
       {
@@ -916,11 +916,11 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "dense-european-maille-bracelet-standard",
-    name: "Dense European Maille Bracelet — Standard",
+    name: "Dense European Maille Bracelet - Standard",
     type: "bracelets",
     lengthPrices: { 16: 100, 17: 104, 18: 108, 19: 113, 20: 117, 21: 121, 22: 126 },
     defaultLengthCm: 19,
-    weave: "European 4-in-1 — Dense",
+    weave: "European 4-in-1 - Dense",
     weaveFamily: "European",
     productFamily: "dense-european-maille-bracelet",
     profile: "standard",
@@ -940,11 +940,11 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "dense-european-maille-bracelet-heavy",
-    name: "Dense European Maille Bracelet — Heavy",
+    name: "Dense European Maille Bracelet - Heavy",
     type: "bracelets",
     lengthPrices: { 16: 83, 17: 86, 18: 89, 19: 92, 20: 96, 21: 99, 22: 102 },
     defaultLengthCm: 19,
-    weave: "European 4-in-1 — Dense",
+    weave: "European 4-in-1 - Dense",
     weaveFamily: "European",
     productFamily: "dense-european-maille-bracelet",
     profile: "heavy",
@@ -961,7 +961,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
   {
     id: "persian-dragonback-bracelet-micromaille",
-    name: "Persian Dragonback Bracelet — Micromaille",
+    name: "Persian Dragonback Bracelet - Micromaille",
     type: "bracelets",
     lengthPrices: { 16: 245, 17: 258, 18: 272, 19: 285, 20: 298, 21: 311, 22: 325 },
     defaultLengthCm: 19,
@@ -1079,7 +1079,7 @@ const HISTORICAL_PRODUCTS = Object.freeze([
   {
     id: "half-persian-bracelet",
     slug: "half-persian-bracelet",
-    name: "Half Persian Bracelet - Mid-build",
+    name: "Half-Persian Bracelet - Mid-build",
     type: "bracelets",
     components: [],
     collection: null,
@@ -1088,7 +1088,7 @@ const HISTORICAL_PRODUCTS = Object.freeze([
       currency: CATALOG_CURRENCY,
     },
     description:
-      "The classic Half Persian weave creates a timeless, flexible bracelet that drapes comfortably around the wrist. Its flowing pattern catches the light with every movement, balancing simplicity with quiet strength. ",
+      "The classic Half-Persian weave creates a timeless, flexible bracelet that drapes comfortably around the wrist. Its flowing pattern catches the light with every movement, balancing simplicity with quiet strength. ",
     material: "Stainless steel",
     clasp: "Lobster clasp",
     dimensions: "Custom length x 8mm x 4mm",
@@ -1116,8 +1116,8 @@ const HISTORICAL_PRODUCTS = Object.freeze([
       },
     },
     images: [
-      { src: "assets/images/half-persian-bracelet-mid-build-1.webp", alt: "Half Persian Bracelet - Mid-build clasp detail on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-mid-build-2.webp", alt: "Half Persian Bracelet - Mid-build in stainless steel on a dark surface" },
+      { src: "assets/images/half-persian-bracelet-mid-build-1.webp", alt: "Half-Persian Bracelet - Mid-build clasp detail on a dark surface" },
+      { src: "assets/images/half-persian-bracelet-mid-build-2.webp", alt: "Half-Persian Bracelet - Mid-build in stainless steel on a dark surface" },
     ],
   },
   {
@@ -1295,7 +1295,7 @@ const HISTORICAL_PRODUCTS = Object.freeze([
   {
     id: "small-half-persian-necklace",
     slug: "small-half-persian-necklace",
-    name: "Half Persian Necklace - Mid-build",
+    name: "Half-Persian Necklace - Mid-build",
     type: "necklaces",
     components: [],
     collection: null,
@@ -1304,7 +1304,7 @@ const HISTORICAL_PRODUCTS = Object.freeze([
       currency: CATALOG_CURRENCY,
     },
     description:
-      "A slim Half Persian chain with an understated, close-wearing profile. Its narrow, flowing pattern drapes elegantly over collarbones or rippled fabric. Perfect for daily wear, this necklace pairs with any outfit, and is ideal for layering with other necklaces.",
+      "A slim Half-Persian chain with an understated, close-wearing profile. Its narrow, flowing pattern drapes elegantly over collarbones or rippled fabric. Perfect for daily wear, this necklace pairs with any outfit, and is ideal for layering with other necklaces.",
     material: "Stainless steel",
     clasp: "Lobster clasp",
     dimensions: "470mm x 6mm x 3.5mm",
@@ -1500,7 +1500,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
   {
     id: "half-persian-wallet-chain-pendant",
     slug: "half-persian-wallet-chain-pendant",
-    name: "Half Persian Wallet Chain",
+    name: "Half-Persian Wallet Chain",
     type: "wallet-chains",
     components: [],
     collection: null,
@@ -1509,7 +1509,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
       currency: CATALOG_CURRENCY,
     },
     description:
-      "A flowing Half Persian wallet chain finished by default with a small sword pendant suspended from Byzantine links. The fine hanging detail moves freely beneath the heavier main chain, or can be removed for a cleaner chain-only configuration.",
+      "A flowing Half-Persian wallet chain finished by default with a small sword pendant suspended from Byzantine links. The fine hanging detail moves freely beneath the heavier main chain, or can be removed for a cleaner chain-only configuration.",
     material: "Stainless steel",
     clasp: "Carabiner",
     dimensions: "620mm x 15mm x 8mm",
@@ -1543,7 +1543,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
       },
     },
     images: [
-      { src: "assets/images/half-persian-wallet-chain-1.webp", alt: "Half Persian Wallet Chain in stainless steel on a dark surface" },
+      { src: "assets/images/half-persian-wallet-chain-1.webp", alt: "Half-Persian Wallet Chain in stainless steel on a dark surface" },
     ],
   },
     {
@@ -1605,7 +1605,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
   {
     id: "half-persian-bracelet-light-build",
     slug: "half-persian-bracelet-light-build",
-    name: "Half Persian Bracelet - Light-build",
+    name: "Half-Persian Bracelet - Light-build",
     type: "bracelets",
     components: [],
     collection: null,
@@ -1615,7 +1615,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
       currency: CATALOG_CURRENCY,
     },
     description:
-      "A lighter-scale Half Persian bracelet with the same flowing, flexible pattern in a finer everyday build.",
+      "A lighter-scale Half-Persian bracelet with the same flowing, flexible pattern in a finer everyday build.",
     material: "Stainless steel",
     clasp: "Lobster clasp",
     dimensions: "Custom length x approximately 6mm x 3mm",
@@ -1648,7 +1648,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
   {
     id: "half-persian-bracelet-heavy-build",
     slug: "half-persian-bracelet-heavy-build",
-    name: "Half Persian Bracelet - Heavy-build",
+    name: "Half-Persian Bracelet - Heavy-build",
     type: "bracelets",
     components: [],
     collection: null,
@@ -1658,7 +1658,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
       currency: CATALOG_CURRENCY,
     },
     description:
-      "A heavier-scale Half Persian bracelet with a broader drape and more substantial hand-feel.",
+      "A heavier-scale Half-Persian bracelet with a broader drape and more substantial hand-feel.",
     material: "Stainless steel",
     clasp: "Medium carabiner",
     dimensions: "Custom length x approximately 11mm x 6mm",
@@ -1686,9 +1686,9 @@ And it is still said, all these centuries later, that those with a stubborn, det
       },
     },
     images: [
-      { src: "assets/images/half-persian-bracelet-heavy-build-1.webp", alt: "Half Persian Bracelet - Heavy-build clasp detail on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-heavy-build-2.webp", alt: "Half Persian Bracelet - Heavy-build in stainless steel on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-heavy-build-3.webp", alt: "Close view of the Half Persian Bracelet - Heavy-build weave" },
+      { src: "assets/images/half-persian-bracelet-heavy-build-1.webp", alt: "Half-Persian Bracelet - Heavy-build clasp detail on a dark surface" },
+      { src: "assets/images/half-persian-bracelet-heavy-build-2.webp", alt: "Half-Persian Bracelet - Heavy-build in stainless steel on a dark surface" },
+      { src: "assets/images/half-persian-bracelet-heavy-build-3.webp", alt: "Close view of the Half-Persian Bracelet - Heavy-build weave" },
     ],
   },
 
@@ -1955,7 +1955,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
   {
     id: "half-persian-necklace-light-build",
     slug: "half-persian-necklace-light-build",
-    name: "Half Persian Necklace - Light-build",
+    name: "Half-Persian Necklace - Light-build",
     type: "necklaces",
     components: [],
     collection: null,
@@ -1965,7 +1965,7 @@ And it is still said, all these centuries later, that those with a stubborn, det
       currency: CATALOG_CURRENCY,
     },
     description:
-      "A lighter Half Persian necklace with a narrow flowing profile suited to everyday wear and layering.",
+      "A lighter Half-Persian necklace with a narrow flowing profile suited to everyday wear and layering.",
     material: "Stainless steel",
     clasp: "Lobster clasp",
     dimensions: "450mm x approximately 5mm x 3mm",
@@ -1996,10 +1996,10 @@ And it is still said, all these centuries later, that those with a stubborn, det
       },
     },
     images: [
-      { src: "assets/images/half-persian-necklace-light-build-1.webp", alt: "Half Persian Necklace - Light-build on a black display bust" },
-      { src: "assets/images/half-persian-necklace-light-build-2.webp", alt: "Side view of Half Persian Necklace - Light-build on a black display bust" },
-      { src: "assets/images/half-persian-necklace-light-build-3.webp", alt: "Close view of the Half Persian Necklace - Light-build weave" },
-      { src: "assets/images/half-persian-necklace-light-build-model-1.webp", alt: "Half Persian Necklace - Light-build worn around a tattooed neck" },
+      { src: "assets/images/half-persian-necklace-light-build-1.webp", alt: "Half-Persian Necklace - Light-build on a black display bust" },
+      { src: "assets/images/half-persian-necklace-light-build-2.webp", alt: "Side view of Half-Persian Necklace - Light-build on a black display bust" },
+      { src: "assets/images/half-persian-necklace-light-build-3.webp", alt: "Close view of the Half-Persian Necklace - Light-build weave" },
+      { src: "assets/images/half-persian-necklace-light-build-model-1.webp", alt: "Half-Persian Necklace - Light-build worn around a tattooed neck" },
     ],
   },
 
@@ -3217,7 +3217,7 @@ export function configuredCartLine(input = {}, options = {}) {
 export function checkoutConfiguredLineItem(input = {}, options = {}) {
   const line = configuredCartLine(input, options);
   const name = line.lineSummary
-    ? `${line.productName} — ${line.lineSummary}`
+    ? `${line.productName} - ${line.lineSummary}`
     : line.productName;
 
   return {
