@@ -2071,6 +2071,10 @@ a.weight-option:focus-visible,
   gap: 0.8rem;
 }
 
+.product-page-actions .button {
+  width: 60%;
+}
+
 .product-page-actions .button[disabled] {
   opacity: 0.45;
   cursor: not-allowed;
