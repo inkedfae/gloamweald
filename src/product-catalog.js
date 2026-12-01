@@ -408,6 +408,21 @@ const halfPersianHeavyBayonetPhoto = {
   alt: "Heavy Half Persian bracelet with its bayonet clasp fastened",
 };
 
+const halfPersianLightNecklaceRingClaspPhoto = {
+  src: "assets/images/catalogue/hp4-1_light_necklace_ringclasp.jpg",
+  alt: "Light Half Persian necklace on a display bust with the ring clasp at the front",
+};
+
+const halfPersianBraceletComparisonPhoto = {
+  src: "assets/images/catalogue/hp4-1_weightcomparison_bracelet.jpg",
+  alt: "Light, standard and heavy Half Persian bracelets laid side by side",
+};
+
+const halfPersianNecklaceComparisonPhoto = {
+  src: "assets/images/catalogue/hp4-1_weightcomparison_necklace.jpg",
+  alt: "Light, standard and heavy Half Persian necklaces layered on the same display bust",
+};
+
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
@@ -423,6 +438,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A slender Half Persian chainmail bracelet with a tightly interlocking, directional structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered alongside other jewellery.",
     archivedSourceId: "half-persian-bracelet-light-build",
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
+        alt: "Light Half Persian bracelet laid in a circle with its carabiner fastened",
+      },
+      halfPersianBraceletComparisonPhoto,
+    ],
     alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
     specifications: {
       finishedWidthMm: 6,
@@ -445,7 +467,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Interlocking steel rings form a continuous, directional pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half Persian chainmail with a clean, wearable silhouette.",
     archivedSourceId: "half-persian-bracelet",
-    images: [],
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_standard_bracelet_1.jpg",
+        alt: "Standard Half Persian bracelet laid in a circle with its carabiner fastened",
+      },
+      halfPersianBraceletComparisonPhoto,
+    ],
     specifications: {
       finishedWidthMm: 8,
       finishedThicknessMm: 4,
@@ -480,6 +508,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
         src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet2.jpg",
         alt: "Heavy Half Persian bracelet with the two parts of its bayonet clasp separated",
       },
+      halfPersianBraceletComparisonPhoto,
     ],
     alternativeClasps: { bayonet: { priceDelta: 4, image: halfPersianHeavyBayonetPhoto.src } },
     specifications: {
@@ -503,8 +532,17 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A fine Half Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear or layering with heavier chains and pendants.",
     archivedSourceId: "half-persian-necklace-light-build",
-    images: [],
-    alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
+        alt: "Light Half Persian necklace draped over a black display bust",
+      },
+      halfPersianLightNecklaceRingClaspPhoto,
+      halfPersianNecklaceComparisonPhoto,
+    ],
+    alternativeClasps: {
+      "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75, image: halfPersianLightNecklaceRingClaspPhoto.src },
+    },
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 3,
@@ -526,7 +564,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A textured steel necklace built from interlocking Half Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone.",
     archivedSourceId: "small-half-persian-necklace",
-    images: [],
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_standard_necklace_1.jpg",
+        alt: "Standard Half Persian necklace draped over a black display bust",
+      },
+      halfPersianNecklaceComparisonPhoto,
+    ],
     specifications: {
       finishedWidthMm: 6,
       finishedThicknessMm: 3.5,
@@ -555,6 +599,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
         src: "assets/images/catalogue/hp4-1_heavy_necklace_2.jpg",
         alt: "Heavy Half Persian necklace on a display bust with the carabiner visible",
       },
+      halfPersianNecklaceComparisonPhoto,
     ],
     alternativeClasps: { bayonet: { priceDelta: 4 } },
   },
@@ -706,6 +751,12 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A substantial steel bracelet formed from thick rings interlocked into a continuous spiral. Its rounded, densely packed structure gives the piece a pronounced mechanical character and considerable visual weight.",
     archivedSourceId: "jpl-bracelet-heavy-build",
+    images: [
+      {
+        src: "assets/images/catalogue/jpl_heavy_bracelet_1.jpg",
+        alt: "Heavy Jens Pind bracelet laid in a circle with its carabiner fastened",
+      },
+    ],
     specifications: {
       finishedWidthMm: 7,
       finishedThicknessMm: 7,
@@ -747,6 +798,12 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial"],
     description:
       "Heavy-gauge steel rings woven into a dense, continuous spiral. The rounded construction and substantial proportions create a bold statement chain with a distinctly mechanical appearance.",
+    images: [
+      {
+        src: "assets/images/catalogue/jpl_heavy_necklace_1.jpg",
+        alt: "Heavy Jens Pind necklace draped over a black display bust",
+      },
+    ],
     archivedSourceId: "jpl-necklace-heavy-build",
     specifications: {
       finishedWidthMm: 7,
