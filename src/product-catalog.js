@@ -256,14 +256,7 @@ export const BRACELET_LENGTH_TOLERANCE_NOTE =
 export const NECKLACE_LENGTH_ADJUSTMENT_NOTE =
   "Necklaces are generally made to the advertised length. You may request up to 5 cm less or up to 2 cm over the listed length. For other alterations or lengths, contact Gloamweald before ordering so I can provide a more appropriate price.";
 
-export const STANDARD_EXTENDER_OPTIONS = Object.freeze(
-  createLengthOptions([
-    { from: 2, to: 5, step: 1, priceDelta: 0 },
-    { from: 6, to: 10, step: 1, priceDelta: 1 },
-  ]),
-);
-
-function necklaceAdjustmentOptions(advertisedLengthCm) {
+export function necklaceAdjustmentOptions(advertisedLengthCm) {
   const base = Number(advertisedLengthCm);
   if (!Number.isFinite(base) || base <= 0) return [];
 
@@ -542,7 +535,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["minimal", "industrial"],
     description:
       "A slender Half-Persian weave chainmail bracelet with a tightly interlocking yet flexible structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered with other jewellery.",
-    archivedSourceId: "half-persian-bracelet-light-build",
+    legacySlugs: ["half-persian-bracelet-light-build"],
     images: [
       {
         src: "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
@@ -571,7 +564,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial"],
     description:
       "Interlocking steel rings form a continuous flowing pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half-Persian chainmail with a clean, wearable silhouette.",
-    archivedSourceId: "half-persian-bracelet",
+    legacySlugs: ["half-persian-bracelet"],
     images: [
       {
         src: "assets/images/catalogue/hp4-1_standard_bracelet_1.jpg",
@@ -598,7 +591,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "Heavy-gauge steel woven into a broad, deeply textured Half-Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
-    archivedSourceId: "half-persian-bracelet-heavy-build",
+    legacySlugs: ["half-persian-bracelet-heavy-build"],
     images: [
       {
         src: "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
@@ -636,7 +629,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["minimal", "industrial"],
     description:
       "A fine Half-Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear and ideal for layering with other chains and pendants.",
-    archivedSourceId: "half-persian-necklace-light-build",
+    legacySlugs: ["half-persian-necklace-light-build"],
     images: [
       {
         src: "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
@@ -668,7 +661,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial"],
     description:
       "A textured steel necklace built from interlocking Half-Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone, and enough simplicity to compliment layered necklaces.",
-    archivedSourceId: "small-half-persian-necklace",
+    legacySlugs: ["small-half-persian-necklace"],
     images: [
       {
         src: "assets/images/catalogue/hp4-1_standard_necklace_1.jpg",
@@ -721,7 +714,8 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "A substantial Half-Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a distinctive medieval detail.",
-    archivedSourceId: "half-persian-wallet-chain-pendant",
+    legacySlugs: ["half-persian-wallet-chain-pendant"],
+    includedClaspId: "medium-carabiner",
     pendantId: "sword",
     pendantAesthetics: { sword: ["folkloric"] },
     specifications: {
@@ -829,7 +823,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["minimal"],
     description:
       "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
-    archivedSourceId: "jpl-bracelet-light-build",
+    legacySlugs: ["jpl-bracelet-light-build"],
     images: [
       {
         src: "assets/images/catalogue/jpl_light_bracelet_1.jpg",
@@ -861,7 +855,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["minimal", "industrial"],
     description:
       "A continuous spiral of closely interlocking steel rings. The compact, three-dimensional structure of Jens Pind Linkage creates a distinctive repeating texture while maintaining a clean, balanced profile.",
-    archivedSourceId: "jpl-bracelet-mid-build",
+    legacySlugs: ["jpl-bracelet-mid-build"],
     images: [
       {
         src: "assets/images/catalogue/jpl_standard_bracelet_1.jpg",
@@ -889,7 +883,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial"],
     description:
       "A substantial steel bracelet formed from thick rings interlocked into a continuous spiral. Its rounded, densely packed structure gives the piece a pronounced mechanical character and considerable visual weight.",
-    archivedSourceId: "jpl-bracelet-heavy-build",
+    legacySlugs: ["jpl-bracelet-heavy-build"],
     images: [
       {
         src: "assets/images/catalogue/jpl_heavy_bracelet_1.jpg",
@@ -916,7 +910,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["minimal", "industrial"],
     description:
       "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
-    archivedSourceId: "jpl-necklace-mid-build",
+    legacySlugs: ["jpl-necklace-mid-build"],
     images: [
       {
         src: "assets/images/catalogue/jpl_standard_necklace_1.jpg",
@@ -959,7 +953,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
       },
       jensPindNecklaceComparisonPhoto,
     ],
-    archivedSourceId: "jpl-necklace-heavy-build",
+    legacySlugs: ["jpl-necklace-heavy-build"],
     specifications: {
       finishedWidthMm: 7,
       finishedThicknessMm: 7,
@@ -1001,7 +995,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["barbed", "industrial", "armoured"],
     description:
       "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn hard.",
-    archivedSourceId: "barbed-wire-bracelet-heavy-build",
+    legacySlugs: ["barbed-wire-bracelet-heavy-build"],
     images: [
       {
         src: "assets/images/catalogue/b-cv_heavy_bracelet_1.jpg",
@@ -1131,1520 +1125,71 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
 ];
 
-// Historical records are retained in their original form for lore, assets and old links.
-const HISTORICAL_PRODUCTS = Object.freeze([
-  {
-    id: "dark-elf-bracelet",
-    slug: "dark-elf-bracelet",
-    name: "Elf Weave Bracelet",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A spinal Elf weave creates a flexible bracelet with a raised central ridge and intricate texture. Dark and distinctive, it resembles something shaped around an ancient spine. It fastens with a substantial ring clasp that can be worn as a centrepiece or turned discreetly beneath the wrist.",
-    material: "Stainless steel",
-    clasp: "Ring clasp",
-    dimensions: "Custom length x 13mm x 9mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "ring-clasp",
-        allowedOptionIds: ["ring-clasp", "lobster", "small-carabiner", "medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/elf-weave-bracelet-1.webp", alt: "Elf Weave Bracelet in stainless steel on a dark surface" },
-      { src: "assets/images/elf-weave-bracelet-2.webp", alt: "Elf Weave Bracelet ring-clasp detail on a dark surface" },
-      { src: "assets/images/elf-weave-bracelet-3.webp", alt: "Close view of the Elf Weave Bracelet pattern" },
-      { src: "assets/images/elf-weave-bracelet-4.webp", alt: "Close view of the Elf Weave Bracelet ring clasp" },
-      { src: "assets/images/elf-weave-bracelet-model-1.webp", alt: "Elf Weave Bracelet worn around a tattooed wrist" },
-      { src: "assets/images/elf-weave-bracelet-model-2.webp", alt: "Elf Weave Bracelet worn on a tattooed wrist" },
-    ],
-  },
+// Preserve the archive response for old URLs that have no replacement.
+const RETIRED_PRODUCT_SLUGS = new Set([
+  "dark-elf-bracelet",
+  "vertebrae-bracelet",
+  "celtic-visions-bracelet",
+  "european-4-in-1-cuff-6mm",
+  "full-persian-necklace",
+  "chainmaille-cuff-light-build",
+  "jpl-cuff-light-build",
+  "jpl-necklace-light-build",
+  "chainmaille-necklace-light-build",
+  "chainmaille-necklace-mid-build",
+  "aine-lariat",
+  "faeblade-chain",
+  "vertebrae-weave-chunky-choker",
+  "mini-snake-vertebrae-garnet-necklace",
+  "raven-pendant-necklace",
+  "moonstone-delicate-earrings",
+  "trailing-earrings",
+  "dagger-earrings",
+  "snake-vertebrae-garnet-earrings",
+  "barbed-wire-wallet-chain",
+]);
 
-  {
-    id: "half-persian-bracelet",
-    slug: "half-persian-bracelet",
-    name: "Half-Persian Bracelet - Mid-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "The classic Half-Persian weave creates a timeless, flexible bracelet that drapes comfortably around the wrist. Its flowing pattern catches the light with every movement, balancing simplicity with quiet strength. ",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x 8mm x 4mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/half-persian-bracelet-mid-build-1.webp", alt: "Half-Persian Bracelet - Mid-build clasp detail on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-mid-build-2.webp", alt: "Half-Persian Bracelet - Mid-build in stainless steel on a dark surface" },
-    ],
-  },
+// The Weald looks up these stories by their original product IDs.
+const HISTORICAL_PRODUCTS = Object.freeze([
   {
     id: "leoma-amulet",
     slug: "leoma-amulet",
     name: "Lēoma Amulet",
     type: "bracelets",
-    components: ["gemstone"],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A tightly woven Jens Pind Linkage (JPL) chain creates a firm, structured band with a dense, cord-like feel. At its centre, a sphere of misty grey labradorite reveals flashes of blue and green at it turns through the light.",
     lore:
       "Lēoma: an old word, once referring to radiance, or light. In a nearby village, folk gave this name to the wandering lights sometimes seen between the thick trees of the Gloamweald, dancing just beyond the path, vanishing whenever pursued. The healers and elders, those of the old ways, possessed a certain skill that enabled them to occasionally gently coax a lēoma into certain stones, where it would remain safe and hidden. Only at the right angle does the captive light reveal itself, and when worn close to the skin, it is said to ward away the unnerving shadows that seem to watch from between the trees.",
     loreAccent: "#6f8fa5",
     loreGlow: "rgba(111, 143, 165, 0.4)",
-    material: "Stainless steel · labradorite",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x 5mm x 5mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
     images: [],
   },
-  {
-    id: "vertebrae-bracelet",
-    slug: "vertebrae-bracelet",
-    name: "Snake Vertebrae Bracelet",
-    type: "bracelets",
-    components: ["gemstone", "bone"],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Delicate chain with snake vertebrae and garnet.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x 12mm x 3.5mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "celtic-visions-bracelet",
-    slug: "celtic-visions-bracelet",
-    name: "Barbed Wire Bracelet - Mid-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "This intricate Celtic-inspired weave has an elegant balance of strength and detail. If you look closely, it may seem to be looking back at you, watching over you with quiet vigilance.",
-    material: "Stainless steel",
-    clasp: "Toggle bar",
-    dimensions: "Custom length x 17mm x 8mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "toggle",
-        allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "european-4-in-1-cuff-6mm",
-    slug: "european-4-in-1-cuff-6mm",
-    name: "Chainmaille Cuff - Mid-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A tightly woven sheet of European 4-in-1 maille with a dense, armour-inspired texture. Small rings create a refined pattern that recalls the close-linked mail once worn beneath cloaks and armour.",
-    material: "Stainless steel",
-    clasp: "Slide lock",
-    dimensions: "Custom length x 24mm x 3.5mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        helperText:
-          "This cuff is wider than a fine chain bracelet. Choose the finished length carefully and size up if you are between sizes.",
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "slide-lock",
-        allowedOptionIds: ["slide-lock"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-  {
-    id: "small-half-persian-necklace",
-    slug: "small-half-persian-necklace",
-    name: "Half-Persian Necklace - Mid-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A slim Half-Persian chain with an understated, close-wearing profile. Its narrow, flowing pattern drapes elegantly over collarbones or rippled fabric. Perfect for daily wear, this necklace pairs with any outfit, and is ideal for layering with other necklaces.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "470mm x 6mm x 3.5mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 47,
-        options: necklaceAdjustmentOptions(47),
-        helperText:
-          "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "full-persian-necklace",
-    slug: "full-persian-necklace",
-    name: "Full Persian Necklace",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "The classic Full Persian weave creates a dense, fluid chain with a substantial feel. Smooth and weighty, it settles naturally against the body.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "600mm x 8mm x 8mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 60,
-        options: necklaceAdjustmentOptions(60),
-        helperText:
-          "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
   {
     id: "bonelink-wallet-chain",
     slug: "bonelink-wallet-chain",
     name: "Bonelink Wallet Chain",
     type: "wallet-chains",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Thick Byzantine sections join weighty double links in a repeating, bone-like pattern. Its thick, articulated structure brings the imagery of a chain of bones to a substantial everyday piece.",
     ...bonelinkLore,
-    material: "Stainless steel",
-    clasp: "Carabiner",
-    dimensions: "638mm x 12mm x 12mm",
-    status: "Available - In stock",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: false,
-      },
-      pendant: {
-        enabled: true,
-        required: true,
-        includedOptionId: "raven",
-        allowedOptionIds: ["raven", "none"],
-      },
-      hardwareNote:
-        "This in-stock piece is sold at the finished length shown. Contact Gloamweald if you need a different wallet-chain length.",
-    },
-    images: [
-      { src: "assets/images/bonelink-wallet-chain-1.webp", alt: "Bonelink Wallet Chain in stainless steel on a dark surface" },
-    ],
+    images: [],
   },
-
   {
-    id: "half-persian-wallet-chain-pendant",
-    slug: "half-persian-wallet-chain-pendant",
-    name: "Half-Persian Wallet Chain",
-    type: "wallet-chains",
-    components: [],
-    collection: null,
-    price: {
-      amount: 1,
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A flowing Half-Persian wallet chain finished by default with a small sword pendant suspended from Byzantine links. The fine hanging detail moves freely beneath the heavier main chain, or can be removed for a cleaner chain-only configuration.",
-    material: "Stainless steel",
-    clasp: "Carabiner",
-    dimensions: "620mm x 15mm x 8mm",
-    status: "Available - Made to order",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished wallet-chain length",
-        mode: "standard",
-        options: STANDARD_WALLET_CHAIN_LENGTHS,
-        helperText:
-          "Choose the complete end-to-end length, including attachment hardware.",
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner"],
-      },
-      pendant: {
-        enabled: true,
-        required: true,
-        includedOptionId: "sword",
-        allowedOptionIds: ["sword", "none"],
-      },
-      extender: {
-        enabled: false,
-      },
-    },
-    images: [
-      { src: "assets/images/half-persian-wallet-chain-1.webp", alt: "Half-Persian Wallet Chain in stainless steel on a dark surface" },
-    ],
-  },
-    {
     id: "waymarker-necklace",
     slug: "waymarker-necklace",
     name: "Wayfinder Necklace",
     type: "necklaces",
-    components: ["gemstone"],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Coming soon",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Byzantine weave interrupted by thick rings, creating a steady rhythm along the chain. Like weathered markers along an old forest path, each link leads to a tapered point - a map for forgotten places, featuring a larvikite gemstone to keep you to the path.",
     lore:
       "The oldest paths through the Gloamweald were never marked with signs. Travellers instead followed rings of iron hung from branches or hammered into trunks, each one pointing towards the next before the forest swallowed it from view.",
     loreAccent: "#8f9a8a",
     loreGlow: "rgba(143, 154, 138, 0.36)",
-    material: "Stainless steel · larvikite",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x mm x mm",
-    status: "Coming soon",
-    orderable: false,
-    visual: "classic",
     images: [],
   },
-  
   {
     id: "briar-imp-earrings",
     slug: "briar-imp-earrings",
     name: "Briar Imp Earrings",
     type: "earrings",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Coming soon",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Compact knots of interlinked stainless steel are finished with polished, outward-facing spikes. The upper spikes form a horned silhouette, with loosely-linked rings allowing each peice to shift with movement and life.",
     lore:
       "Briar imps make their nests where the undergrowth grows too thick for larger creatures to follow. Their horns resemble thorns, their bodies curl into tight, spined knots, and they are easily mistaken for burrs caught among the branches. They are troublesome little things, but not entirely cruel. Leave one a bright scrap of metal and it may guard your path from biting insects and painful flora. Refuse payment, and you may find that every briar finds your sock, and that biting insects are far kinder than a spiteful imp carrying sharp teeth and a grudge.",
     loreAccent: "#a13945",
     loreGlow: "rgba(161, 57, 69, 0.42)",
-    material: "Stainless steel",
-    clasp: "Earring",
-    dimensions: "mm x mm x mm",
-    status: "Coming soon",
-    orderable: false,
-    visual: "classic",
-    images: [
-      { src: "assets/images/briar-imp-earrings-1.webp", alt: "Briar Imp Earrings in stainless steel with polished spikes on a dark surface" },
-    ],
-  },
-
-  {
-    id: "half-persian-bracelet-light-build",
-    slug: "half-persian-bracelet-light-build",
-    name: "Half-Persian Bracelet - Light-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A lighter-scale Half-Persian bracelet with the same flowing, flexible pattern in a finer everyday build.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x approximately 6mm x 3mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "half-persian-bracelet-heavy-build",
-    slug: "half-persian-bracelet-heavy-build",
-    name: "Half-Persian Bracelet - Heavy-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A heavier-scale Half-Persian bracelet with a broader drape and more substantial hand-feel.",
-    material: "Stainless steel",
-    clasp: "Medium carabiner",
-    dimensions: "Custom length x approximately 11mm x 6mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner", "toggle"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/half-persian-bracelet-heavy-build-1.webp", alt: "Half-Persian Bracelet - Heavy-build clasp detail on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-heavy-build-2.webp", alt: "Half-Persian Bracelet - Heavy-build in stainless steel on a dark surface" },
-      { src: "assets/images/half-persian-bracelet-heavy-build-3.webp", alt: "Close view of the Half-Persian Bracelet - Heavy-build weave" },
-    ],
-  },
-
-  {
-    id: "jpl-bracelet-light-build",
-    slug: "jpl-bracelet-light-build",
-    name: "JPL Bracelet - Light-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A fine Jens Pind Linkage bracelet with a smooth, cord-like structure and compact profile.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x approximately 4mm x 4mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "jpl-bracelet-mid-build",
-    slug: "jpl-bracelet-mid-build",
-    name: "JPL Bracelet - Mid-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A mid-scale Jens Pind Linkage bracelet with a dense rounded weave and steady weight.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "Custom length x approximately 5mm x 5mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "jpl-bracelet-heavy-build",
-    slug: "jpl-bracelet-heavy-build",
-    name: "JPL Bracelet - Heavy-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A heavier Jens Pind Linkage bracelet with a firm rounded profile and pronounced chainmaille texture.",
-    material: "Stainless steel",
-    clasp: "Medium carabiner",
-    dimensions: "Custom length x approximately 7mm x 7mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "barbed-wire-bracelet-heavy-build",
-    slug: "barbed-wire-bracelet-heavy-build",
-    name: "Barbed Wire Bracelet - Heavy-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A larger-scale Barbed Wire bracelet with an intricate raised construction and a stronger, more imposing silhouette.",
-    material: "Stainless steel",
-    clasp: "Toggle clasp",
-    dimensions: "Custom length x approximately 20mm x 9mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "toggle",
-        allowedOptionIds: ["toggle", "medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "chainmaille-cuff-light-build",
-    slug: "chainmaille-cuff-light-build",
-    name: "Chainmaille Cuff - Light-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A lighter European 4-in-1 chainmaille cuff with a flexible sheet-like weave and refined armour-inspired texture.",
-    material: "Stainless steel",
-    clasp: "Slide-lock clasp",
-    dimensions: "Custom length x approximately 18mm x 3mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        helperText: "This cuff is wider than a fine chain bracelet. Choose the finished length carefully and size up if you are between sizes.",
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "slide-lock",
-        allowedOptionIds: ["slide-lock"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "jpl-cuff-light-build",
-    slug: "jpl-cuff-light-build",
-    name: "JPL Cuff - Light-build",
-    type: "bracelets",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A light cuff-style piece built from linked Jens Pind sections for a structured, flexible band.",
-    material: "Stainless steel",
-    clasp: "Slide-lock clasp",
-    dimensions: "Custom length x approximately 20mm x 4mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished bracelet length",
-        mode: "standard",
-        options: STANDARD_BRACELET_LENGTHS,
-        helperText: "This cuff is wider than a fine chain bracelet. Choose the finished length carefully and size up if you are between sizes.",
-        toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "slide-lock",
-        allowedOptionIds: ["slide-lock"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "half-persian-necklace-light-build",
-    slug: "half-persian-necklace-light-build",
-    name: "Half-Persian Necklace - Light-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A lighter Half-Persian necklace with a narrow flowing profile suited to everyday wear and layering.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "450mm x approximately 5mm x 3mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 45,
-        options: necklaceAdjustmentOptions(45),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/half-persian-necklace-light-build-1.webp", alt: "Half-Persian Necklace - Light-build on a black display bust" },
-      { src: "assets/images/half-persian-necklace-light-build-2.webp", alt: "Side view of Half-Persian Necklace - Light-build on a black display bust" },
-      { src: "assets/images/half-persian-necklace-light-build-3.webp", alt: "Close view of the Half-Persian Necklace - Light-build weave" },
-      { src: "assets/images/half-persian-necklace-light-build-model-1.webp", alt: "Half-Persian Necklace - Light-build worn around a tattooed neck" },
-    ],
-  },
-
-  {
-    id: "jpl-necklace-light-build",
-    slug: "jpl-necklace-light-build",
-    name: "JPL Necklace - Light-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A fine Jens Pind Linkage necklace with a rounded cord-like chain and subtle shine.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "450mm x approximately 4mm x 4mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 45,
-        options: necklaceAdjustmentOptions(45),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "jpl-necklace-mid-build",
-    slug: "jpl-necklace-mid-build",
-    name: "JPL Necklace - Mid-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A mid-scale Jens Pind Linkage necklace with a dense, even structure and clean rounded drape.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "470mm x approximately 5mm x 5mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 47,
-        options: necklaceAdjustmentOptions(47),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "small-carabiner", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/jpl-necklace-mid-build-1.webp", alt: "JPL Necklace - Mid-build on a black display bust" },
-      { src: "assets/images/jpl-necklace-mid-build-2.webp", alt: "Side view of JPL Necklace - Mid-build on a black display bust" },
-      { src: "assets/images/jpl-necklace-mid-build-3.webp", alt: "JPL Necklace - Mid-build clasp detail on a black display bust" },
-      { src: "assets/images/jpl-necklace-mid-build-4.webp", alt: "Close view of the JPL Necklace - Mid-build weave" },
-    ],
-  },
-
-  {
-    id: "jpl-necklace-heavy-build",
-    slug: "jpl-necklace-heavy-build",
-    name: "JPL Necklace - Heavy-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A heavier Jens Pind Linkage necklace with a pronounced rounded chain and substantial weight.",
-    material: "Stainless steel",
-    clasp: "Medium carabiner",
-    dimensions: "500mm x approximately 7mm x 7mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 50,
-        options: necklaceAdjustmentOptions(50),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "chainmaille-necklace-light-build",
-    slug: "chainmaille-necklace-light-build",
-    name: "Chainmaille Necklace - Light-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A lighter chainmaille necklace with a close-linked texture and flexible, armour-inspired drape.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "450mm x approximately 6mm x 4mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 45,
-        options: necklaceAdjustmentOptions(45),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "chainmaille-necklace-mid-build",
-    slug: "chainmaille-necklace-mid-build",
-    name: "Chainmaille Necklace - Mid-build",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A mid-scale chainmaille necklace with a denser interlinked pattern and more visible structure.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "500mm x approximately 8mm x 5mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 50,
-        options: necklaceAdjustmentOptions(50),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "medium-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "aine-lariat",
-    slug: "aine-lariat",
-    name: "Áine's Lariat",
-    type: "necklaces",
-    components: ["gemstone"],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A delicate stainless-steel lariat-style necklace intended for moonstone or other luminous stone detailing.",
-    material: "Stainless steel · moonstone",
-    clasp: "Lobster clasp",
-    dimensions: "550mm x approximately 4mm x 4mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 55,
-        options: necklaceAdjustmentOptions(55),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/aine-lariat-1.webp", alt: "Áine's Lariat on a black display bust" },
-      { src: "assets/images/aine-lariat-2.webp", alt: "Side view of Áine's Lariat on a black display bust" },
-      { src: "assets/images/aine-lariat-3.webp", alt: "Close view of Áine's Lariat moonstone detail" },
-    ],
-  },
-
-  {
-    id: "faeblade-chain",
-    slug: "faeblade-chain",
-    name: "Faeblade Chain",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A stainless-steel necklace with a blade-like pendant detail and a dark, talismanic profile.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "550mm x pendant dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 55,
-        options: necklaceAdjustmentOptions(55),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/faeblade-chain-1.webp", alt: "Faeblade Chain with dagger pendant on a black display bust" },
-      { src: "assets/images/faeblade-chain-2.webp", alt: "Side view of the Faeblade Chain on a black display bust" },
-      { src: "assets/images/faeblade-chain-3.webp", alt: "Close view of the Faeblade Chain pendant section" },
-      { src: "assets/images/faeblade-chain-4.webp", alt: "Close view of the Faeblade Chain upper chain" },
-    ],
-  },
-
-  {
-    id: "vertebrae-weave-chunky-choker",
-    slug: "vertebrae-weave-chunky-choker",
-    name: "Vertebrae Weave Chunky Choker",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A chunky choker-scale piece using a raised vertebrae-like weave for a compact, spine-inspired silhouette.",
-    material: "Stainless steel",
-    clasp: "Medium carabiner",
-    dimensions: "400mm x approximately 14mm x 6mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 40,
-        options: necklaceAdjustmentOptions(40),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [
-      { src: "assets/images/vertebrae-weave-chunky-choker-1.webp", alt: "Vertebrae Weave Chunky Choker on a black display bust" },
-    ],
-  },
-
-  {
-    id: "mini-snake-vertebrae-garnet-necklace",
-    slug: "mini-snake-vertebrae-garnet-necklace",
-    name: "Mini Snake Vertebrae + Garnet Necklace",
-    type: "necklaces",
-    components: ["gemstone", "bone"],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A smaller snake-vertebrae-inspired necklace accented with garnet for a compact relic-like finish.",
-    material: "Stainless steel · garnet · bone",
-    clasp: "Lobster clasp",
-    dimensions: "450mm x pendant dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 45,
-        options: necklaceAdjustmentOptions(45),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "raven-pendant-necklace",
-    slug: "raven-pendant-necklace",
-    name: "Raven Pendant Necklace",
-    type: "necklaces",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A stainless-steel chain carrying a raven pendant, intended as a simple dark talisman.",
-    material: "Stainless steel",
-    clasp: "Lobster clasp",
-    dimensions: "500mm x pendant dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished necklace length",
-        mode: "adjustment",
-        inputType: "select",
-        advertisedLengthCm: 50,
-        options: necklaceAdjustmentOptions(50),
-        helperText: "Choose the completed end-to-end necklace length, including the clasp.",
-        toleranceNote: NECKLACE_LENGTH_ADJUSTMENT_NOTE,
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "lobster",
-        allowedOptionIds: ["lobster", "toggle", "small-carabiner"],
-      },
-      extender: {
-        enabled: true,
-        options: STANDARD_EXTENDER_OPTIONS,
-      },
-    },
-    images: [],
-  },
-
-  {
-    id: "moonstone-delicate-earrings",
-    slug: "moonstone-delicate-earrings",
-    name: "Moonstone Delicate Earrings",
-    type: "earrings",
-    components: ["gemstone"],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Delicate stainless-steel earrings intended for moonstone detailing and light everyday movement.",
-    material: "Stainless steel · moonstone",
-    clasp: "Earring hardware",
-    dimensions: "Dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {},
-    images: [],
-  },
-
-  {
-    id: "trailing-earrings",
-    slug: "trailing-earrings",
-    name: "Trailing Earrings",
-    type: "earrings",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Trailing stainless-steel earrings with a longer drop and gentle chainmaille movement.",
-    material: "Stainless steel",
-    clasp: "Earring hardware",
-    dimensions: "Dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {},
-    images: [],
-  },
-
-  {
-    id: "dagger-earrings",
-    slug: "dagger-earrings",
-    name: "Dagger Earrings",
-    type: "earrings",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Stainless-steel earrings with a small dagger-like drop and sharp, minimal profile.",
-    material: "Stainless steel",
-    clasp: "Earring hardware",
-    dimensions: "Dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {},
-    images: [],
-  },
-
-  {
-    id: "snake-vertebrae-garnet-earrings",
-    slug: "snake-vertebrae-garnet-earrings",
-    name: "Snake Vertebrae + Garnet Earrings",
-    type: "earrings",
-    components: ["gemstone", "bone"],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "Snake-vertebrae-inspired stainless-steel earrings accented with garnet.",
-    material: "Stainless steel · garnet · bone",
-    clasp: "Earring hardware",
-    dimensions: "Dimensions to be confirmed",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {},
-    images: [],
-  },
-
-  {
-    id: "barbed-wire-wallet-chain",
-    slug: "barbed-wire-wallet-chain",
-    name: "Barbed Wire Wallet Chain",
-    type: "wallet-chains",
-    components: [],
-    collection: null,
-    price: {
-      amount: null,
-      label: "Price to be confirmed",
-      currency: CATALOG_CURRENCY,
-    },
-    description:
-      "A heavy-build Barbed Wire wallet chain with the same raised, intricate construction adapted into a substantial draping chain.",
-    material: "Stainless steel",
-    clasp: "Medium carabiner",
-    dimensions: "Custom wallet-chain length x approximately 20mm x 9mm",
-    status: "Price to be confirmed",
-    orderable: false,
-    visual: "classic",
-    customisation: {
-      length: {
-        enabled: true,
-        required: true,
-        label: "Finished wallet-chain length",
-        mode: "standard",
-        options: STANDARD_WALLET_CHAIN_LENGTHS,
-        helperText: "Choose the complete end-to-end length, including attachment hardware.",
-      },
-      clasp: {
-        enabled: true,
-        required: false,
-        includedOptionId: "medium-carabiner",
-        allowedOptionIds: ["medium-carabiner", "large-carabiner"],
-      },
-      extender: {
-        enabled: false,
-      },
-    },
     images: [],
   },
 ].map((product) => ({ ...product, publication: "archived" })));
@@ -2701,7 +1246,6 @@ function removablePendant(includedOptionId, optionOverrides = {}) {
 
 function launchProduct({
   id,
-  archivedSourceId,
   includedClaspId,
   alternativeClasps,
   pendantId,
@@ -2712,16 +1256,13 @@ function launchProduct({
   orderable = true,
   ...details
 }) {
-  const source = archivedSourceId
-    ? HISTORICAL_PRODUCTS.find((product) => product.id === archivedSourceId)
-    : null;
   const isWalletChain = details.type === "wallet-chains";
   const length = lengthPrices
     ? standardLengthConfig(details.type, lengthPrices, defaultLengthCm, details.customisation?.length)
-    : details.customisation?.length ?? source?.customisation?.length;
+    : details.customisation?.length;
   const provisionalLength = !length?.enabled && Boolean(PROVISIONAL_LENGTHS[details.type]);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
-  let dimensions = source?.dimensions;
+  let dimensions;
   if (lengthPrices || isWalletChain) {
     const lengthLabel = lengthPrices ? "Selected finished length" : "Custom finished length";
     const approximation = details.specifications?.approximateDimensions ? "approximately " : "";
@@ -2737,7 +1278,7 @@ function launchProduct({
   return {
     id,
     slug: id,
-    legacySlugs: source ? [productSlug(source)] : [],
+    legacySlugs: [],
     components: [],
     collection: null,
     price,
@@ -2751,22 +1292,21 @@ function launchProduct({
     orderable,
     visual: "classic",
     provisionalLength,
-    images: source?.images || [],
+    images: [],
     ...details,
     customisation: {
-      ...source?.customisation,
       ...(isWalletChain ? { hardwareNote: WALLET_HARDWARE_NOTE } : {}),
       ...details.customisation,
       length: length ?? PROVISIONAL_LENGTHS[details.type],
       clasp: details.customisation?.clasp ?? launchClasp(
         alternativeClasps,
         isWalletChain,
-        includedClaspId ?? (isWalletChain ? source?.customisation?.clasp?.includedOptionId : undefined),
+        includedClaspId,
       ),
       pendant: details.customisation?.pendant ?? (pendantId
         ? removablePendant(pendantId, { none: { images: [] } })
-        : source?.customisation?.pendant),
-      extender: details.customisation?.extender ?? LAUNCH_EXTENDERS[details.type] ?? source?.customisation?.extender,
+        : undefined),
+      extender: details.customisation?.extender ?? LAUNCH_EXTENDERS[details.type],
     },
   };
 }
@@ -2782,28 +1322,23 @@ export const GLOAMWEALD_ARCHIVED_PRODUCTS = Object.freeze([
   ...LAUNCH_PRODUCTS.filter((product) => product.publication === "archived"),
 ]);
 
-export const GLOAMWEALD_TEST_PRODUCTS = Object.freeze([]);
-
-export function productById(id, { includeTestProducts = false } = {}) {
-  return GLOAMWEALD_PRODUCTS.find((product) => product.id === id) ||
-    (includeTestProducts && GLOAMWEALD_TEST_PRODUCTS.find((product) => product.id === id)) ||
-    null;
+export function productById(id) {
+  return GLOAMWEALD_PRODUCTS.find((product) => product.id === id) || null;
 }
 
-export function productBySlug(slug, { includeTestProducts = false } = {}) {
+export function productBySlug(slug) {
   const value = String(slug || "").trim();
-  return GLOAMWEALD_PRODUCTS.find((product) => productSlug(product) === value) ||
-    (includeTestProducts && GLOAMWEALD_TEST_PRODUCTS.find((product) => productSlug(product) === value)) ||
-    null;
+  return GLOAMWEALD_PRODUCTS.find((product) => productSlug(product) === value) || null;
 }
 
 export function archivedProductById(id) {
   return GLOAMWEALD_ARCHIVED_PRODUCTS.find((product) => product.id === id) || null;
 }
 
-export function archivedProductBySlug(slug) {
+export function isArchivedProductSlug(slug) {
   const value = String(slug || "").trim();
-  return GLOAMWEALD_ARCHIVED_PRODUCTS.find((product) => productSlug(product) === value) || null;
+  return RETIRED_PRODUCT_SLUGS.has(value) ||
+    GLOAMWEALD_ARCHIVED_PRODUCTS.some((product) => productSlug(product) === value);
 }
 
 export function publishedProductForLegacySlug(slug) {
@@ -2848,13 +1383,11 @@ export function configuredBaseAmount(product, configuration = {}) {
   return validRetailPrice(option?.retailPrice) ? option.retailPrice : null;
 }
 
-export function canPurchaseProduct(product, { includeTestProducts = false } = {}) {
+export function canPurchaseProduct(product, { allowPlaceholderPrice = false } = {}) {
   const amount = productPriceAmount(product);
   if (product?.orderable !== true || amount === null || amount < 0) return false;
 
-  const preview = includeTestProducts === true;
-  const available = product.publication === "published" || (preview && product.publication === "test");
-  return available && (preview || product.placeholderPrice === false);
+  return product.publication === "published" && (allowPlaceholderPrice === true || product.placeholderPrice === false);
 }
 
 export function productDisplayPrice(product) {
@@ -3188,7 +1721,7 @@ export function cartLineKey(productId, configuration = {}) {
 
 export function configuredCartLine(input = {}, options = {}) {
   const productId = String(input.productId || input.id || "").trim();
-  const product = productById(productId, options);
+  const product = productById(productId);
   if (!product) throw new Error("Cart contains an unknown product.");
   if (!canPurchaseProduct(product, options)) {
     throw new Error("This product is not currently available for checkout.");
@@ -3237,7 +1770,7 @@ export function checkoutConfiguredLineItem(input = {}, options = {}) {
 }
 
 export function checkoutProductById(id, options = {}) {
-  const product = productById(id, options);
+  const product = productById(id);
   const amount = productPriceAmount(product);
 
   if (!canPurchaseProduct(product, options)) return null;
@@ -3254,7 +1787,7 @@ export function validateProductCatalogue() {
   const ids = new Set();
   const slugs = new Set();
 
-  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_TEST_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS].forEach((product) => {
+  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS].forEach((product) => {
     const label = product?.id || product?.name || "Unnamed product";
 
     if (!product?.id) issues.push("A product is missing an id.");

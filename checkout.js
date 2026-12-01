@@ -1,3 +1,11 @@
+import "./script.js?v=2";
+import {
+  CHECKOUT_SHIPPING_METHODS,
+  checkoutShippingAmount,
+  checkoutShippingDescription,
+  shippingOptionsForCountry,
+} from "./src/shipping.js?v=2";
+
 (() => {
   "use strict";
 
@@ -23,7 +31,6 @@
   const STRIPE_CONFIRM_SESSION_ENDPOINT = "/api/confirm-stripe-session";
   const CHECKOUT_SUCCESS_URL = "success.html";
   const PAYPAL_CONFIRMATION_KEY = "gloamweald-paypal-confirmation";
-  const FREE_STANDARD_SHIPPING_THRESHOLD = 150;
 
   let checkoutConfig = {
     configured: false,
@@ -39,45 +46,12 @@
   };
   let checkoutConfigPromise = null;
 
-  const shippingRates = {
-    "au-standard": {
-      label: "Australia Post standard tracked shipping",
-      countries: ["AU"],
-      amount(subtotal) {
-        return subtotal >= FREE_STANDARD_SHIPPING_THRESHOLD ? 0 : 10.95;
-      },
-      detail: "Standard tracked shipping is free on Australian orders of $150 or more.",
-    },
-    "au-express": {
-      label: "Australia Post express tracked shipping",
-      countries: ["AU"],
-      amount(subtotal) {
-        return subtotal >= FREE_STANDARD_SHIPPING_THRESHOLD ? 3 : 13.95;
-      },
-      detail: "Express tracked shipping is $13.95, or a $3 upgrade on Australian orders of $150 or more.",
-    },
-    "international-quote": {
-      label: "International shipping quote",
-      countries: ["INTL"],
-      amount() {
-        return null;
-      },
-      detail: "International shipping needs a custom quote before payment. Contact Gloamweald before ordering.",
-    },
-  };
-
   function paypalReady() {
     return Boolean(checkoutConfig.loaded && checkoutConfig.paypalConfigured && checkoutConfig.paypalClientId);
   }
 
   function stripeReady() {
     return Boolean(checkoutConfig.loaded && checkoutConfig.stripeConfigured);
-  }
-
-  function shippingOptionsForCountry(country) {
-    return country === "AU"
-      ? ["au-standard", "au-express"]
-      : ["international-quote"];
   }
 
   function currentShippingId() {
@@ -87,13 +61,8 @@
     return options.includes(select?.value) ? select.value : options[0];
   }
 
-  function currentShippingRate() {
-    return shippingRates[currentShippingId()] || shippingRates["au-standard"];
-  }
-
   function currentShippingAmount(subtotal = cartSubtotal()) {
-    const shipping = currentShippingRate();
-    return typeof shipping.amount === "function" ? shipping.amount(subtotal) : shipping.amount;
+    return checkoutShippingAmount(currentShippingId(), subtotal);
   }
 
   function updateAddressRequirements() {
@@ -123,8 +92,8 @@
     const options = shippingOptionsForCountry(country.value);
     shipping.innerHTML = options
       .map((key) => {
-        const rate = shippingRates[key];
-        const amount = typeof rate.amount === "function" ? rate.amount(subtotal) : rate.amount;
+        const rate = CHECKOUT_SHIPPING_METHODS[key];
+        const amount = checkoutShippingAmount(key, subtotal);
         const price = amount === null ? "quote required" : money.format(amount);
         return `<option value="${key}">${rate.label} - ${price}</option>`;
       })
@@ -235,7 +204,6 @@
     const items = cartLineItems();
     const subtotal = cartSubtotal();
     renderShippingOptions({ refreshCart: false });
-    const shipping = currentShippingRate();
     const shippingAmount = currentShippingAmount(subtotal);
     const needsQuote = shippingAmount === null;
 
@@ -272,9 +240,10 @@
     totalNode.textContent = needsQuote ? "Quote required" : money.format(subtotal + shippingAmount);
 
     if (shippingNote) {
+      const detail = checkoutShippingDescription(currentShippingId());
       shippingNote.textContent = needsQuote
-        ? shipping.detail
-        : `${shipping.detail} Your shipping charge is confirmed again at secure checkout.`;
+        ? detail
+        : `${detail} Your shipping charge is confirmed again at secure checkout.`;
     }
 
     updatePayPalStatus();
@@ -339,7 +308,6 @@
     const displayItems = cartLineItems();
     const subtotal = cartSubtotal();
     const shippingId = currentShippingId();
-    const shipping = currentShippingRate();
     const shippingAmount = currentShippingAmount(subtotal);
     const total = shippingAmount === null ? subtotal : subtotal + shippingAmount;
 
@@ -365,7 +333,7 @@
       displayItems,
       customer,
       shippingId,
-      shippingLabel: shipping.label,
+      shippingLabel: CHECKOUT_SHIPPING_METHODS[shippingId].label,
       shippingAmount,
       subtotal,
       total,

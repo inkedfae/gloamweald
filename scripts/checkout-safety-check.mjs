@@ -29,26 +29,10 @@ function expectThrows(name, fn, pattern, detail) {
 
 function frontendText() {
   return [
-    "about.html",
-    "care.html",
-    "cart.html",
-    "collection-morrigan.html",
-    "collection-tenebris.html",
-    "collection-wyrms-hoard.html",
-    "contact.html",
-    "index.html",
-    "products.js",
-    "script.js",
-    "checkout.js",
-    "checkout.css",
-    "shop.html",
+    ...fs.readdirSync(root).filter((file) => /\.(?:html|css|js)$/.test(file)),
     "src/product-catalog.js",
+    "src/shipping.js",
     "src/world-content.js",
-    "style.css",
-    "success.html",
-    "weald.css",
-    "weald.html",
-    "weald.js",
   ]
     .map((file) => `--- ${file} ---\n${read(file)}`)
     .join("\n");
@@ -68,7 +52,6 @@ const worldContent = read("src/world-content.js");
 const checkoutShared = read("src/checkout-shared.js");
 const checkoutOrder = read("src/checkout-order.js");
 const customerEmails = read("src/customer-order-emails.js");
-const productsStub = read("products.js");
 const createPayPalOrder = read("functions/api/create-paypal-order.js");
 const paypalCapture = read("functions/api/capture-paypal-order.js");
 const createStripeSession = read("functions/api/create-stripe-session.js");
@@ -89,15 +72,15 @@ const {
 } = await import("../src/checkout-shared.js");
 const {
   checkoutShippingForOrder,
-  checkoutShippingAmount,
   moneyValue,
   normaliseOrder,
 } = await import("../src/checkout-order.js");
+const { checkoutShippingAmount } = await import("../src/shipping.js");
 const {
   GLOAMWEALD_COLLECTIONS,
   GLOAMWEALD_ARCHIVED_PRODUCTS,
   GLOAMWEALD_PRODUCTS,
-  NECKLACE_LENGTH_ADJUSTMENT_NOTE,
+  necklaceAdjustmentOptions,
   claspOptionsForProduct,
   checkoutProductById,
   extenderOptionsForProduct,
@@ -105,7 +88,23 @@ const {
   normaliseProductConfiguration,
   productDisplayPrice,
   productPriceAmount,
+  validateProductCatalogue,
 } = await import("../src/product-catalog.js");
+
+const catalogueIssues = validateProductCatalogue();
+check(
+  "product catalogue validates",
+  catalogueIssues.length === 0,
+  catalogueIssues.join(" ") || "Product identifiers, options, and prices are valid.",
+);
+
+const imagePaths = new Set(frontend.match(/\bassets\/images\/[\w./-]+\.(?:png|jpe?g|webp|svg)\b/gi) || []);
+const missingImages = [...imagePaths].filter((file) => !fs.existsSync(path.join(root, file)));
+check(
+  "storefront and catalogue image paths exist",
+  missingImages.length === 0,
+  missingImages.join(", ") || `${imagePaths.size} referenced image files exist.`,
+);
 const { validateWorldContent } = await import("../src/world-content.js");
 await import("../functions/api/create-paypal-order.js");
 await import("../functions/api/capture-paypal-order.js");
@@ -349,7 +348,7 @@ const pricedProducts = GLOAMWEALD_PRODUCTS.filter((product) => productPriceAmoun
 const checkoutProducts = pricedProducts
   .map((product) => ({
     product,
-    checkoutProduct: checkoutProductById(product.id, { includeTestProducts: true }),
+    checkoutProduct: checkoutProductById(product.id),
   }))
   .filter(({ product }) => product.orderable);
 const checkoutPricesMatchCatalog = checkoutProducts.every(
@@ -371,27 +370,22 @@ check(
 const duplicatePriceMapFound = /unitAmount:\s*(45|75|85|90)|"dark-elf-bracelet"\s*:\s*\{|"bonelink-wallet-chain"\s*:\s*\{|"half-persian-wallet-chain-pendant"\s*:\s*\{/.test(
   `${checkoutShared}\n${checkoutOrder}`,
 );
-const productsLoaderDuplicatesCatalogueData = /dark-elf-bracelet|bonelink-wallet-chain|half-persian-wallet-chain-pendant|amount:\s*(45|75|85|90)|\$(45|75|85|90)/.test(productsStub);
+const browserDuplicatesCatalogueData = /dark-elf-bracelet|bonelink-wallet-chain|half-persian-wallet-chain-pendant|amount:\s*(45|75|85|90)|\$(45|75|85|90)/.test(script);
 check(
   "only one editable source for product prices",
   fs.existsSync(path.join(root, "src/product-catalog.js")) &&
     !duplicatePriceMapFound &&
-    productsStub.includes("src/product-catalog.js") &&
-    !productsLoaderDuplicatesCatalogueData,
+    script.includes('import * as catalog from "./src/product-catalog.js') &&
+    !browserDuplicatesCatalogueData,
   "Product display metadata and checkout prices live in src/product-catalog.js; checkout code reads catalogue prices.",
 );
 
 check(
-  "browser catalogue loader exposes customisation helpers",
-  [
-    "configuredCartLine",
-    "lengthOptionsForProduct",
-    "claspOptionsForProduct",
-    "extenderOptionsForProduct",
-    "findExtenderOption",
-  ].every((helper) => productsStub.includes(helper)) &&
+  "browser uses the catalogue as a native module",
+  script.includes('import * as catalog from "./src/product-catalog.js') &&
+    !read("preview-config.js").includes("new Function") &&
     script.includes("catalog.extenderOptionsForProduct"),
-  "products.js exposes the catalogue helpers needed by non-module product pages, including extender options.",
+  "Product pages import the shared catalogue directly, including its customisation helpers.",
 );
 
 const displayedPricesMatchCheckout = checkoutProducts.every(({ product, checkoutProduct }) =>
@@ -427,9 +421,6 @@ const orderableBracelets = GLOAMWEALD_PRODUCTS.filter(
 const orderableNecklaces = GLOAMWEALD_PRODUCTS.filter(
   (product) => product.orderable && product.type === "necklaces",
 );
-const archivedAdjustableNecklaces = GLOAMWEALD_ARCHIVED_PRODUCTS.filter(
-  (product) => product.type === "necklaces" && product.customisation?.length?.mode === "adjustment",
-);
 function orderableProductsWithCustomClasp() {
   return GLOAMWEALD_PRODUCTS.filter(
     (product) => product.orderable && product.customisation?.clasp?.enabled === true,
@@ -464,16 +455,12 @@ check(
   "Each standard finished necklace length validates with its own absolute price.",
 );
 
+const customNecklaceOptions = necklaceAdjustmentOptions(51);
 check(
-  "archived necklace adjustment controls retain their length configurations",
-  archivedAdjustableNecklaces.length > 0 && archivedAdjustableNecklaces.every((product) => {
-    const config = product.customisation.length;
-    const lengths = lengthOptionsForProduct(product).map((option) => Number(option.value));
-    return config.toleranceNote === NECKLACE_LENGTH_ADJUSTMENT_NOTE &&
-      Math.min(...lengths) === config.advertisedLengthCm - 5 &&
-      Math.max(...lengths) === config.advertisedLengthCm + 2;
-  }),
-  "Archived custom-length configuration remains available for future designs and order enquiries.",
+  "custom necklaces can still use adjustments around an advertised length",
+  customNecklaceOptions.map((option) => option.value).join(",") === "46,47,48,49,50,51,52,53" &&
+    customNecklaceOptions.some((option) => option.value === 51 && option.label.includes("advertised length")),
+  "Future custom necklaces can generate length adjustments without retaining old product records.",
 );
 
 check(

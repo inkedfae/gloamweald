@@ -1,33 +1,7 @@
 import { checkoutConfiguredLineItem } from "./product-catalog.js";
+import { CHECKOUT_SHIPPING_METHODS, checkoutShippingAmount } from "./shipping.js";
 
 const CURRENCY = "AUD";
-const FREE_STANDARD_THRESHOLD = 150;
-
-export const CHECKOUT_SHIPPING_METHODS = Object.freeze({
-  "au-standard": {
-    label: "Australia Post standard tracked shipping",
-    baseAmount: 10.95,
-    freeAtSubtotal: FREE_STANDARD_THRESHOLD,
-    requiresAddress: true,
-    countries: ["AU"],
-  },
-  "au-express": {
-    label: "Australia Post express tracked shipping",
-    baseAmount: 13.95,
-    upgradeAmountAtFreeStandard: 3,
-    freeStandardThreshold: FREE_STANDARD_THRESHOLD,
-    requiresAddress: true,
-    countries: ["AU"],
-  },
-  "international-quote": {
-    label: "International shipping quote",
-    baseAmount: null,
-    requiresAddress: true,
-    countries: ["INTL"],
-    quoteRequired: true,
-  },
-});
-
 export function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
 }
@@ -36,21 +10,11 @@ function safeText(value, maxLength = 400) {
   return String(value || "").trim().slice(0, maxLength);
 }
 
-export function checkoutShippingAmount(shippingId, subtotal) {
-  const method = CHECKOUT_SHIPPING_METHODS[shippingId];
-  if (!method || method.quoteRequired || method.baseAmount === null) return null;
-
-  if (shippingId === "au-standard" && subtotal >= FREE_STANDARD_THRESHOLD) return 0;
-  if (shippingId === "au-express" && subtotal >= FREE_STANDARD_THRESHOLD) {
-    return method.upgradeAmountAtFreeStandard;
-  }
-
-  return method.baseAmount;
-}
-
 export function checkoutShippingForOrder(shippingId, subtotal) {
+  if (!Object.hasOwn(CHECKOUT_SHIPPING_METHODS, shippingId)) {
+    throw new Error("Choose a valid shipping method.");
+  }
   const method = CHECKOUT_SHIPPING_METHODS[shippingId];
-  if (!method) throw new Error("Choose a valid shipping method.");
 
   const amount = checkoutShippingAmount(shippingId, subtotal);
   if (amount === null || method.quoteRequired) {
@@ -64,33 +28,10 @@ export function checkoutShippingForOrder(shippingId, subtotal) {
   };
 }
 
-export function checkoutShippingOptions(country, subtotal) {
-  if (country !== "AU") {
-    return [
-      {
-        id: "international-quote",
-        label: CHECKOUT_SHIPPING_METHODS["international-quote"].label,
-        amount: null,
-        detail: "International shipping needs a custom quote before payment. Contact Gloamweald before ordering.",
-      },
-    ];
-  }
-
-  return ["au-standard", "au-express"].map((id) => ({
-    id,
-    label: CHECKOUT_SHIPPING_METHODS[id].label,
-    amount: checkoutShippingAmount(id, subtotal),
-    detail:
-      id === "au-standard"
-        ? "Australia Post standard tracked shipping. Free on Australian orders of $150 or more."
-        : "Australia Post express tracked shipping. $3 upgrade on Australian orders of $150 or more.",
-  }));
-}
-
 function normaliseItems(input, preview) {
   const rawItems = Array.isArray(input.items) ? input.items : [];
   const lines = new Map();
-  const options = { includeTestProducts: preview };
+  const options = { allowPlaceholderPrice: preview };
 
   rawItems.forEach((item) => {
     const line = checkoutConfiguredLineItem({

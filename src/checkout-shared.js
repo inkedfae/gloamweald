@@ -193,8 +193,9 @@ export async function signOrder(env, order) {
 }
 
 export async function verifyOrderToken(env, token) {
-  const [payload, signature] = String(token || "").split(".");
+  const [payload, signature, ...extra] = String(token || "").split(".");
   if (!payload || !signature) throw new Error("Order token is missing.");
+  if (extra.length) throw new Error("Order token could not be verified.");
 
   const expected = await hmacBase64Url(requireEnv(env, "PAYPAL_CLIENT_SECRET"), payload);
   if (!constantTimeEqual(signature, expected)) {

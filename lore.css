@@ -80,7 +80,7 @@
   transform: translateY(-1px);
 }
 
-.product-actions:not(.product-actions--center) {
+.product-card .product-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
@@ -88,32 +88,18 @@
   width: 100%;
 }
 
-.product-actions:not(.product-actions--center) .button {
+.product-card .product-actions .button {
   min-width: 0;
   padding-right: clamp(0.7rem, 1.2vw, 1rem);
   padding-left: clamp(0.7rem, 1.2vw, 1rem);
   white-space: nowrap;
 }
 
-.product-actions:not(.product-actions--center) .quiet-button {
+.product-card .product-actions .quiet-button {
   justify-self: end;
   line-height: 1.25;
   text-align: right;
   white-space: nowrap;
-}
-
-.product-actions--center {
-  justify-content: center;
-  width: 100%;
-}
-
-.product-inquiry-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.55rem 0.85rem;
-  text-align: center;
 }
 
 .filter-group--sort {
@@ -433,16 +419,16 @@
     max-width: 2.9rem;
   }
 
-  .product-actions:not(.product-actions--center) {
+  .product-card .product-actions {
     gap: 0.48rem;
   }
 
-  .product-actions:not(.product-actions--center) .button {
+  .product-card .product-actions .button {
     font-size: 0.66rem;
     letter-spacing: 0.08em;
   }
 
-  .product-actions:not(.product-actions--center) .quiet-button {
+  .product-card .product-actions .quiet-button {
     font-size: 0.6rem;
     letter-spacing: 0.06em;
   }

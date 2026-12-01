@@ -10,6 +10,7 @@ import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.
 import { normaliseOrder } from "../src/checkout-order.js";
 import { paypalOrderPayload, signOrder, stripeCheckoutSessionForm, verifyOrderToken } from "../src/checkout-shared.js";
 import {
+  CLASP_OPTIONS,
   claspOptionsForProduct,
   configuredBaseAmount,
   configuredCartLine,
@@ -103,9 +104,23 @@ test("production rejects unknown and archived products before contacting provide
   assert.equal(request.mock.callCount(), 0);
 });
 
-test("all 21 published products are orderable at their catalogue prices", () => {
-  assert.equal(GLOAMWEALD_PRODUCTS.length, 21);
-  for (const product of GLOAMWEALD_PRODUCTS) {
+test("invalid shipping identifiers are rejected before contacting providers", async (t) => {
+  const request = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected provider request"));
+  for (const shippingId of ["unknown-shipping", "__proto__", "constructor"]) {
+    const body = { ...input, shippingId };
+    for (const endpoint of [createPayPal, createStripe]) {
+      const result = await endpoint(context("/api/create-order", { host: liveHost, body }));
+      assert.equal(result.status, 400);
+      assert.match((await result.json()).error, /valid shipping method/);
+    }
+  }
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("all published, orderable products use their catalogue prices", () => {
+  const products = GLOAMWEALD_PRODUCTS.filter((product) => product.orderable && !product.placeholderPrice);
+  assert.ok(products.length > 0);
+  for (const product of products) {
     const [item] = normaliseOrder({ ...input, items: [{ productId: product.id }] }).items;
     assert.equal(item.selections.length.value, product.customisation.length.defaultValue);
     assert.equal(item.unitAmount, configuredBaseAmount(product, item.selections));
@@ -251,8 +266,8 @@ test("necklace size and optional extender stay exact from cart to payment record
   const necklace = productById(productId);
   const priceForLength = findLengthOption(necklace, 56).retailPrice;
   const selections = { length: { value: 56, priceDelta: 0 }, extender: { value: 7, priceDelta: 0 } };
-  const cartLine = configuredCartLine({ productId, quantity: 2, selections }, { includeTestProducts: true });
-  const restoredLine = configuredCartLine(cartLine, { includeTestProducts: true });
+  const cartLine = configuredCartLine({ productId, quantity: 2, selections });
+  const restoredLine = configuredCartLine(cartLine);
   assert.equal(restoredLine.key, cartLine.key);
   assert.equal(restoredLine.selections.length.value, 56);
   assert.equal(restoredLine.selections.extender.lengthCm, 7);
@@ -283,12 +298,12 @@ test("necklace size and optional extender stay exact from cart to payment record
   assert.match(stripe.get("line_items[0][price_data][product_data][name]"), /56 cm.*7 cm.*extender/i);
   assert.match(stripe.get("metadata[items_1]"), /56 cm.*7 cm.*extender/i);
 
-  const withoutExtender = configuredCartLine({ productId, selections: { length: 56 } }, { includeTestProducts: true });
+  const withoutExtender = configuredCartLine({ productId, selections: { length: 56 } });
   assert.equal(withoutExtender.price, priceForLength);
   assert.equal(withoutExtender.selections.extender.selected, false);
   assert.notEqual(withoutExtender.key, cartLine.key);
 
-  const freeExtender = configuredCartLine({ productId, selections: { length: 56, extender: 5 } }, { includeTestProducts: true });
+  const freeExtender = configuredCartLine({ productId, selections: { length: 56, extender: 5 } });
   assert.equal(freeExtender.price, priceForLength);
   assert.equal(freeExtender.selections.extender.lengthCm, 5);
   assert.notEqual(freeExtender.key, withoutExtender.key);
@@ -304,25 +319,14 @@ test("necklace size and optional extender stay exact from cart to payment record
   }
 });
 
-test("only the listed launch clasps are offered at the correct prices and exclude extenders", () => {
-  const expected = {
-    "half-persian-bracelet-heavy": [["bayonet", 4]],
-    "half-persian-necklace-heavy": [["bayonet", 4]],
-    "full-flat-persian-bracelet": [["bayonet", 4]],
-    "functional-wallet-chain-product": [["swivel-hook", 1]],
-    "half-persian-bracelet-light": [["ring-clasp", 2.75]],
-    "half-persian-necklace-light": [["ring-clasp", 2.75]],
-    "jens-pind-bracelet-light": [["toggle", 1], ["ring-clasp", 3]],
-    "celtic-visions-bracelet-standard": [["toggle", 1]],
-    "barbed-celtic-visions-bracelet": [["toggle", 1]],
-    "persian-dragonback-bracelet-micromaille": [["toggle", 1]],
-  };
-
+test("checkout respects configured clasp choices, prices and extender compatibility", () => {
   for (const product of GLOAMWEALD_PRODUCTS) {
+    const clasp = product.customisation?.clasp;
+    if (!clasp?.enabled || !product.orderable || product.placeholderPrice) continue;
     const options = claspOptionsForProduct(product);
-    assert.match(options[0].name, /^Carabiner/);
+    assert.equal(options[0].id, clasp.includedOptionId);
     assert.equal(options[0].priceDelta, 0);
-    assert.deepEqual(options.slice(1).map(({ id, priceDelta }) => [id, priceDelta]), expected[product.id] ?? []);
+    assert.deepEqual(options.map(({ id }) => id).sort(), [...clasp.allowedOptionIds].sort());
     const orderWith = (selections) => normaliseOrder({
       ...input,
       items: [{ productId: product.id, selections }],
@@ -331,9 +335,13 @@ test("only the listed launch clasps are offered at the correct prices and exclud
 
     for (const alternative of options.slice(1)) {
       const selections = { clasp: alternative.id };
-      assert.equal(orderWith(selections).unitAmount, base + alternative.priceDelta);
-      for (const { value } of product.customisation.extender.options || []) {
-        assert.throws(() => orderWith({ ...selections, extender: value }), /not available with this clasp/);
+      const configured = clasp.optionOverrides?.[alternative.id];
+      const globalOption = CLASP_OPTIONS[alternative.id];
+      assert.equal(orderWith(selections).unitAmount, base + (configured?.priceDelta ?? globalOption.priceDelta));
+      if ((configured?.supportsExtender ?? globalOption.supportsExtender) === false) {
+        for (const { value } of product.customisation.extender?.options || []) {
+          assert.throws(() => orderWith({ ...selections, extender: value }), /not available with this clasp/);
+        }
       }
     }
   }
@@ -402,6 +410,16 @@ test("PayPal sandbox creates and captures a configured order with test-only emai
   assert.equal(created.status, 200, await created.clone().text());
   const order = await created.json();
   const body = { orderID: order.id, orderToken: order.orderToken };
+  const forged = [
+    { ...body, orderID: "OTHERPAYPALORDER" },
+    { ...body, orderToken: `${order.orderToken}.extra` },
+    { ...body, orderToken: order.orderToken.replace(/\.[^.]+$/, ".invalid-signature") },
+  ];
+  for (const attempt of forged) {
+    const result = await capturePayPal(context("/api/capture-paypal-order", { body: attempt }));
+    assert.equal(result.status, 400);
+  }
+  assert.equal(emails.length, 0);
   const wrongEnvironment = await capturePayPal(context("/api/capture-paypal-order", { host: liveHost, body }));
   assert.equal(wrongEnvironment.status, 400);
 
@@ -487,6 +505,13 @@ test("Stripe test checkout, paid confirmation and signed webhook preserve config
   const signature = createHmac("sha256", env.STRIPE_WEBHOOK_SECRET)
     .update(`${timestamp}.${JSON.stringify(body)}`).digest("hex");
   const headers = { "Stripe-Signature": `t=${timestamp},v1=${signature}` };
+
+  const altered = await stripeWebhook(context("/api/stripe-webhook", {
+    body: { ...body, type: "checkout.session.async_payment_succeeded" },
+    headers,
+  }));
+  assert.equal(altered.status, 400);
+  assert.equal(emails.length, 0);
 
   const withoutEmail = await stripeWebhook(context("/api/stripe-webhook", {
     body,

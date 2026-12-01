@@ -1,0 +1,36 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: base-uri 'self'; object-src 'none'
+
+/cart
+  X-Frame-Options: SAMEORIGIN
+/cart.html
+  X-Frame-Options: SAMEORIGIN
+/success
+  X-Frame-Options: SAMEORIGIN
+/success.html
+  X-Frame-Options: SAMEORIGIN
+
+/script.js
+  Cache-Control: no-cache
+/preview-config.js
+  Cache-Control: no-cache
+/checkout.js
+  Cache-Control: no-cache
+/weald.js
+  Cache-Control: no-cache
+/src/product-catalog.js
+  Cache-Control: no-cache
+/src/world-content.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+/lore.css
+  Cache-Control: no-cache
+/src/shipping.js
+  Cache-Control: no-cache
+/home.css
+  Cache-Control: no-cache
+/checkout.css
+  Cache-Control: no-cache
