@@ -1529,11 +1529,7 @@
     `;
   }
 
-  function renderClaspSelector(product) {
-    const config = product.customisation?.clasp;
-    if (!config?.enabled) return "";
-
-    const options = catalog.claspOptionsForProduct?.(product) || [];
+  function renderClaspSelector(options, hasWalletSwivelHook) {
     if (options.length < 2) return "";
 
     return `
@@ -1558,6 +1554,7 @@
             })
             .join("")}
         </div>
+        ${hasWalletSwivelHook ? '<p class="field-note">The swivel hook replaces one carabiner. The finished length includes both attachments.</p>' : ""}
       </fieldset>
     `;
   }
@@ -1632,15 +1629,6 @@
       ((!product.placeholderPrice && product.publication !== "test") || catalog.previewCheckout === true));
   }
 
-  function renderCustomisationFields(product) {
-    return `
-      ${renderLengthSelector(product)}
-      ${renderClaspSelector(product)}
-      ${renderPendantSelector(product)}
-      ${renderExtenderSelector(product)}
-    `;
-  }
-
   function renderInquiryPanel(product) {
     if (product.publication === "test") {
       return '<p class="field-note">This test product is available to configure. Purchasing is disabled.</p>';
@@ -1657,9 +1645,17 @@
   function renderCustomisationForm(product) {
     const purchasable = productCanBePurchased(product);
     const showPrice = purchasable || ((product.placeholderPrice || product.publication === "test") && product.orderable && productPrice(product) !== null);
-    const customisationFields = renderCustomisationFields(product);
+    const claspOptions = catalog.claspOptionsForProduct?.(product) || [];
+    const hasWalletSwivelHook = product.type === "wallet-chains" &&
+      claspOptions.some((option) => option.id === "swivel-hook" && !option.isIncluded);
+    const customisationFields = `
+      ${renderLengthSelector(product)}
+      ${renderClaspSelector(claspOptions, hasWalletSwivelHook)}
+      ${renderPendantSelector(product)}
+      ${renderExtenderSelector(product)}
+    `;
     const hasCustomisationFields = customisationFields.trim().length > 0;
-    const note = product.customisation?.hardwareNote
+    const note = !hasWalletSwivelHook && product.customisation?.hardwareNote
       ? `<p class="field-note">${escapeHtml(product.customisation.hardwareNote)}</p>`
       : "";
 

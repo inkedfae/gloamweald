@@ -68,7 +68,10 @@ alternativeClasps: {
 
 The carabiner is selected by default. Each listed alternative adds its own
 `priceDelta` and disables extenders. A product with a single compatible clasp
-assigns it automatically. Wallet chains use their fixed carabiner hardware.
+assigns it automatically. Wallet chains include a carabiner at each end by
+default. Add `"swivel-hook"` to a wallet chain's `alternativeClasps` to offer a
+swivel hook at one end. The clasp box explains how the hook affects the
+hardware and finished length.
 
 For other custom clasp configurations, use `customisation.clasp` with
 `enabled: true`, an `includedOptionId` included in `allowedOptionIds`, and

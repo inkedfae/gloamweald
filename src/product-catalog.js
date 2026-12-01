@@ -815,9 +815,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     alternativeClasps: {
       "swivel-hook": { name: "Swivel hook clasp and carabiner", priceDelta: 1 },
     },
-    customisation: {
-      hardwareNote: "The swivel hook replaces one carabiner. The finished length includes both attachments.",
-    },
   },
   {
     id: "jens-pind-bracelet-light",
