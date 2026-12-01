@@ -1693,7 +1693,7 @@ button.product-photo {
 
 .product-page__return {
   width: 100%;
-  margin-top: 0.8rem;
+  margin-top: var(--product-purchase-gap);
   border-color: var(--bone);
 }
 
@@ -1719,6 +1719,7 @@ button.product-photo {
 }
 
 .product-page__info {
+  --product-purchase-gap: 1.1rem;
   min-width: 0;
 }
 
@@ -1813,8 +1814,12 @@ a.weight-option:focus-visible,
 .product-purchase-form,
 .product-purchase-panel {
   display: grid;
-  gap: 1.1rem;
-  margin-top: 1.45rem;
+  gap: var(--product-purchase-gap);
+  margin-top: var(--product-purchase-gap);
+}
+
+.product-purchase-form > .field-note {
+  margin-top: 0;
 }
 
 .customisation-field {
@@ -2063,6 +2068,10 @@ a.weight-option:focus-visible,
   font-size: 0.78rem;
 }
 
+.form-error:empty {
+  position: absolute;
+}
+
 .product-page-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2072,7 +2081,8 @@ a.weight-option:focus-visible,
 }
 
 .product-page-actions .button {
-  width: 60%;
+  flex: 1;
+  max-width: 72%;
 }
 
 .product-page-actions .button[disabled] {
@@ -3070,6 +3080,11 @@ footer p {
 
   .clasp-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-page-actions .button {
+    flex: none;
+    max-width: none;
   }
 
   .product-page-actions .button,
