@@ -546,6 +546,16 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "Heavy-gauge steel rings interlock into a continuous Half Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_necklace_1.jpg",
+        alt: "Heavy Half Persian necklace draped over a black display bust",
+      },
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_necklace_2.jpg",
+        alt: "Heavy Half Persian necklace on a display bust with the carabiner visible",
+      },
+    ],
     alternativeClasps: { bayonet: { priceDelta: 4 } },
   },
   {
@@ -568,7 +578,16 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
       finishedWidthMm: 15,
       finishedThicknessMm: 8,
     },
-    images: [],
+    images: [
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_walletchain_1.jpg",
+        alt: "Half Persian wallet chain with two carabiners and a sword pendant",
+      },
+      {
+        src: "assets/images/catalogue/hp4-1_heavy_walletchain_2.jpg",
+        alt: "Close-up of the sword pendant and carabiner on the Half Persian wallet chain",
+      },
+    ],
   },
   {
     id: "full-flat-persian-bracelet",
