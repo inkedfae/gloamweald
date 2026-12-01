@@ -284,6 +284,7 @@ test("only the listed launch clasps are offered at the correct prices and exclud
   const expected = {
     "half-persian-bracelet-heavy": [["bayonet", 4]],
     "half-persian-necklace-heavy": [["bayonet", 4]],
+    "full-flat-persian-bracelet": [["bayonet", 4]],
     "half-persian-bracelet-light": [["ring-clasp", 2.75]],
     "half-persian-necklace-light": [["ring-clasp", 2.75]],
     "jens-pind-bracelet-light": [["toggle", 1], ["ring-clasp", 3]],

@@ -495,10 +495,10 @@ check(
       first.id === product.customisation.clasp.includedOptionId &&
       first.isIncluded === true &&
       Number(first.priceDelta || 0) === 0 &&
-      options.every((option) => !option.image || !product.images?.some((photo) => photo.src === option.image))
+      (!first.image || !product.images?.some((photo) => photo.src === first.image))
     );
   }),
-  "Each orderable custom clasp product has an explicit included clasp at $0. Any clasp imagery is distinct from the product gallery.",
+  "Each orderable custom clasp product has an explicit included clasp at $0 with any included-clasp imagery distinct from the product gallery.",
 );
 
 check(
