@@ -423,6 +423,26 @@ const halfPersianNecklaceComparisonPhoto = {
   alt: "Light, standard and heavy Half Persian necklaces layered on the same display bust",
 };
 
+const fullFlatPersianBayonetPhoto = {
+  src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg",
+  alt: "Full Flat Persian bracelet with its bayonet clasp fastened",
+};
+
+const jensPindLightBraceletTogglePhoto = {
+  src: "assets/images/catalogue/jpl_light_bracelet_toggle.jpg",
+  alt: "Light Jens Pind bracelet with its straight-bar toggle fastened",
+};
+
+const jensPindBraceletComparisonPhoto = {
+  src: "assets/images/catalogue/jpl_weightcomparison_bracelet.jpg",
+  alt: "Light, standard and heavy Jens Pind bracelets laid side by side",
+};
+
+const jensPindNecklaceComparisonPhoto = {
+  src: "assets/images/catalogue/jpl_weightcomparison_necklace.jpg",
+  alt: "Standard and heavy Jens Pind necklaces layered on the same display bust",
+};
+
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
@@ -656,15 +676,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
         src: "assets/images/catalogue/ffp5-1_heavy_bracelet_carabiner.jpg",
         alt: "Full Flat Persian bracelet with the carabiner in the foreground",
       },
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg",
-        alt: "Full Flat Persian bracelet shown with a fastened bayonet clasp",
-      },
+      fullFlatPersianBayonetPhoto,
       {
         src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet2.jpg",
         alt: "Full Flat Persian bracelet shown with the two parts of a bayonet clasp separated",
       },
     ],
+    alternativeClasps: { bayonet: { priceDelta: 4, image: fullFlatPersianBayonetPhoto.src } },
   },
   {
     id: "full-flat-persian-wallet-chain",
@@ -706,8 +724,16 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
     archivedSourceId: "jpl-bracelet-light-build",
+    images: [
+      {
+        src: "assets/images/catalogue/jpl_light_bracelet_1.jpg",
+        alt: "Light Jens Pind bracelet laid in a circle with its carabiner fastened",
+      },
+      jensPindLightBraceletTogglePhoto,
+      jensPindBraceletComparisonPhoto,
+    ],
     alternativeClasps: {
-      toggle: { name: "Toggle (Straight bar)", priceDelta: 1 },
+      toggle: { name: "Toggle (Straight bar)", priceDelta: 1, image: jensPindLightBraceletTogglePhoto.src },
       "ring-clasp": { dimensions: "12 mm", priceDelta: 3 },
     },
     specifications: {
@@ -730,6 +756,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A continuous spiral of closely interlocking steel rings. The compact, three-dimensional structure of Jens Pind Linkage creates a distinctive repeating texture while maintaining a clean, balanced profile.",
     archivedSourceId: "jpl-bracelet-mid-build",
+    images: [
+      {
+        src: "assets/images/catalogue/jpl_standard_bracelet_1.jpg",
+        alt: "Standard Jens Pind bracelet laid in a circle with its carabiner fastened",
+      },
+      jensPindBraceletComparisonPhoto,
+    ],
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 5,
@@ -756,6 +789,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
         src: "assets/images/catalogue/jpl_heavy_bracelet_1.jpg",
         alt: "Heavy Jens Pind bracelet laid in a circle with its carabiner fastened",
       },
+      jensPindBraceletComparisonPhoto,
     ],
     specifications: {
       finishedWidthMm: 7,
@@ -777,7 +811,17 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
     archivedSourceId: "jpl-necklace-mid-build",
-    images: [],
+    images: [
+      {
+        src: "assets/images/catalogue/jpl_standard_necklace_1.jpg",
+        alt: "Standard Jens Pind necklace draped over a black display bust",
+      },
+      {
+        src: "assets/images/catalogue/jpl_standard_necklace_2.jpg",
+        alt: "Standard Jens Pind necklace on a display bust with the carabiner visible",
+      },
+      jensPindNecklaceComparisonPhoto,
+    ],
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 5,
@@ -803,6 +847,11 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
         src: "assets/images/catalogue/jpl_heavy_necklace_1.jpg",
         alt: "Heavy Jens Pind necklace draped over a black display bust",
       },
+      {
+        src: "assets/images/catalogue/jpl_heavy_necklace_2.jpg",
+        alt: "Closer view of the Heavy Jens Pind necklace on a black display bust",
+      },
+      jensPindNecklaceComparisonPhoto,
     ],
     archivedSourceId: "jpl-necklace-heavy-build",
     specifications: {
