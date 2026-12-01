@@ -297,11 +297,14 @@ function appendStripeLineItem(form, index, item) {
   appendStripeField(form, `line_items[${index}][price_data][product_data][name]`, item.name);
 }
 
-function splitMetadataValue(value, prefix, metadata, maxParts = 4) {
-  const text = safeText(value, 500 * maxParts);
-  for (let index = 0; index < maxParts; index += 1) {
-    const chunk = text.slice(index * 500, (index + 1) * 500);
-    if (chunk) metadata[`${prefix}_${index + 1}`] = chunk;
+const STRIPE_METADATA_PART_SIZE = 500;
+const STRIPE_METADATA_PART_COUNT = 4;
+
+function splitMetadataValue(text, prefix, metadata) {
+  for (let index = 0; index < STRIPE_METADATA_PART_COUNT; index += 1) {
+    const start = index * STRIPE_METADATA_PART_SIZE;
+    const part = text.slice(start, start + STRIPE_METADATA_PART_SIZE);
+    if (part) metadata[`${prefix}_${index + 1}`] = part;
   }
 }
 
@@ -325,18 +328,21 @@ function stripeMetadataForOrder(order) {
     country: order.customer.country,
   };
 
-  splitMetadataValue(
-    order.items.map((item) => `${item.quantity} x ${item.name} - $${moneyValue(item.lineTotal)} ${CURRENCY}`).join("\n"),
-    "items",
-    metadata,
-  );
-  splitMetadataValue(order.notes || "None", "notes", metadata);
-
-  return Object.fromEntries(
+  const safeMetadata = Object.fromEntries(
     Object.entries(metadata)
-      .map(([key, value]) => [key, safeText(value, 500)])
+      .map(([key, value]) => [key, safeText(value, STRIPE_METADATA_PART_SIZE)])
       .filter(([, value]) => value),
   );
+  const items = order.items
+    .map((item) => `${item.quantity} x ${item.name} - $${moneyValue(item.lineTotal)} ${CURRENCY}`)
+    .join("\n");
+  if (items.length > STRIPE_METADATA_PART_SIZE * STRIPE_METADATA_PART_COUNT) {
+    safeMetadata.order_item_count = String(order.items.length);
+  } else {
+    splitMetadataValue(items, "items", safeMetadata);
+  }
+  splitMetadataValue(order.notes || "None", "notes", safeMetadata);
+  return safeMetadata;
 }
 
 export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
@@ -405,6 +411,16 @@ export async function retrieveStripeCheckoutSession(env, sessionId) {
   const id = safeText(sessionId, 200);
   if (!id.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is missing.");
   return stripeApiRequest(env, `checkout/sessions/${encodeURIComponent(id)}`);
+}
+
+export async function retrieveStripeCheckoutLineItems(env, sessionId) {
+  const id = safeText(sessionId, 200);
+  if (!id.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is missing.");
+  const items = await stripeApiRequest(env, `checkout/sessions/${encodeURIComponent(id)}/line_items?limit=100`);
+  if (!Array.isArray(items.data) || items.has_more) {
+    throw new Error("Stripe did not return the complete order.");
+  }
+  return items.data;
 }
 
 export async function updateStripeCheckoutSessionMetadata(env, sessionId, metadata) {

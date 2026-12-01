@@ -37,6 +37,6 @@ For Stripe, register `/api/stripe-webhook` on the corresponding Cloudflare hostn
 ## Payment and order records
 
 - PayPal capture checks the signed order, its PayPal ID and environment, and the provider’s completed capture amount and currency before sending order emails.
-- Stripe’s success page checks the Checkout Session with Stripe. The signed webhook sends order emails for paid sessions. Email idempotency keys and Stripe delivery markers help protect against duplicate sends on retries.
+- Stripe’s success page checks the Checkout Session with Stripe. The signed webhook sends order emails for paid sessions. For a large order, it retrieves the paid items from Stripe to preserve the full order in both emails. Email idempotency keys and Stripe delivery markers help protect against duplicate sends on retries.
 - If payment succeeded but an email is missing, confirm the payment and order reference in the provider dashboard before retrying fulfilment or asking the customer to pay. Check the Cloudflare function logs, Stripe webhook deliveries, and Resend activity for that order. Keep customer addresses, payment references and order tokens out of public support threads.
 - If you replace a credential, update the matching Cloudflare environment and verify it before revoking the previous one. Rotating the PayPal client secret invalidates outstanding signed PayPal checkout tokens. Schedule that change when there are no PayPal checkouts in progress.

@@ -543,3 +543,90 @@ test("Stripe test checkout, paid confirmation and signed webhook preserve config
   assert.equal(replay.status, 200);
   assert.equal(emails.length, 2);
 });
+
+test("Stripe confirmations include every item when the cart exceeds the metadata summary", async (t) => {
+  const items = [];
+  for (const length of [45, 55, 65, 75]) {
+    for (const clasp of ["medium-carabiner", "swivel-hook"]) {
+      for (const pendant of ["raven", "none"]) {
+        items.push({ productId: "functional-wallet-chain-product", selections: { length, clasp, pendant } });
+      }
+    }
+  }
+  for (const length of [16, 17, 18, 19, 20, 21, 22]) {
+    for (const clasp of ["carabiner", "bayonet"]) {
+      items.push({ productId: "half-persian-bracelet-heavy", selections: { length, clasp } });
+    }
+  }
+
+  const body = { ...input, items };
+  const expected = normaliseOrder(body, { preview: true });
+  const finalItem = expected.items.at(-1);
+  const session = {
+    id: "cs_test_large_cart",
+    url: "https://checkout.stripe.com/mock",
+    livemode: false,
+    status: "complete",
+    payment_status: "paid",
+    amount_total: Math.round(expected.total * 100),
+    metadata: {},
+  };
+  const paidLines = [
+    { description: expected.shipping.label, quantity: 1, amount_total: Math.round(expected.shipping.amount * 100), currency: "aud" },
+    ...expected.items.map((item) => ({
+      description: item.name,
+      quantity: item.quantity,
+      amount_total: Math.round(item.lineTotal * 100),
+      currency: "aud",
+    })),
+  ];
+  let linesAvailable = false;
+  const emails = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api.stripe.com/v1/checkout/sessions") {
+      for (const [key, value] of options.body) {
+        if (key.startsWith("metadata[")) session.metadata[key.slice(9, -1)] = value;
+      }
+      assert.equal(session.metadata.order_item_count, String(expected.items.length));
+      assert.equal(session.metadata.items_1, undefined);
+      return Response.json(session);
+    }
+    if (url === "https://api.stripe.com/v1/checkout/sessions/cs_test_large_cart/line_items?limit=100") {
+      return Response.json({ data: linesAvailable ? paidLines : paidLines.slice(0, -1), has_more: false });
+    }
+    if (url === "https://api.stripe.com/v1/checkout/sessions/cs_test_large_cart") {
+      if (options.method === "POST") {
+        for (const [key, value] of options.body) session.metadata[key.slice(9, -1)] = value;
+      }
+      return Response.json(session);
+    }
+    if (url === "https://api.resend.com/emails") {
+      emails.push(JSON.parse(options.body));
+      return Response.json({ id: "fake-email" });
+    }
+    throw new Error("Unexpected provider call");
+  });
+
+  const created = await createStripe(context("/api/create-stripe-session", { body }));
+  assert.equal(created.status, 200, await created.clone().text());
+  const event = { type: "checkout.session.completed", livemode: false, data: { object: structuredClone(session) } };
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac("sha256", env.STRIPE_WEBHOOK_SECRET)
+    .update(`${timestamp}.${JSON.stringify(event)}`).digest("hex");
+  const headers = { "Stripe-Signature": `t=${timestamp},v1=${signature}` };
+  const sendEvent = () => stripeWebhook(context("/api/stripe-webhook", { body: event, headers }));
+
+  assert.equal((await sendEvent()).status, 500);
+  assert.equal(emails.length, 0);
+  linesAvailable = true;
+  assert.equal((await sendEvent()).status, 200);
+  assert.equal(emails.length, 2);
+
+  for (const email of emails) {
+    assert.ok(email.text.includes(finalItem.name));
+    assert.ok(email.text.includes(expected.items[0].name));
+    assert.ok(!email.text.includes(`1 x ${expected.shipping.label}`));
+  }
+  assert.equal((await sendEvent()).status, 200);
+  assert.equal(emails.length, 2);
+});

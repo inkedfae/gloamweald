@@ -1,5 +1,6 @@
 import {
   requireEnv,
+  retrieveStripeCheckoutLineItems,
   retrieveStripeCheckoutSession,
   updateStripeCheckoutSessionMetadata,
 } from "./checkout-shared.js";
@@ -75,6 +76,7 @@ function orderItemRows(order) {
 }
 
 function stripeItemRows(session) {
+  if (session.orderItemRows) return session.orderItemRows;
   const metadata = session.metadata || {};
   const currency = metadata.currency || CURRENCY;
   const items = joinMetadataValue(metadata, "items");
@@ -110,6 +112,28 @@ function stripeItemRows(session) {
         currency: match[4] || currency,
       };
     });
+}
+
+async function stripePaidItemRows(env, session) {
+  const { order_item_count: itemCount, shipping_amount, shipping_label } = session.metadata;
+  const items = await retrieveStripeCheckoutLineItems(env, session.id);
+  const shippingAmount = Math.round(Number(shipping_amount) * 100);
+  if (shippingAmount > 0) {
+    const shippingIndex = items.findLastIndex((item) =>
+      item.description === shipping_label && item.quantity === 1 && item.amount_total === shippingAmount,
+    );
+    if (shippingIndex < 0) throw new Error("Stripe order is missing its shipping line.");
+    items.splice(shippingIndex, 1);
+  }
+  if (items.length !== Number(itemCount)) throw new Error("Stripe did not return every paid item.");
+
+  return items.map((item) => ({
+    name: item.description,
+    quantity: item.quantity,
+    unitAmount: item.amount_total / (100 * item.quantity),
+    lineTotal: item.amount_total / 100,
+    currency: item.currency.toUpperCase(),
+  }));
 }
 
 function textOrderTable(rows) {
@@ -576,6 +600,10 @@ export async function sendStripeOrderEmailsOnce(env, session, testRecipient) {
   };
 
   const latestSession = await retrieveStripeCheckoutSession(env, session.id);
+  if (latestSession.metadata?.order_item_count &&
+      (!stripeMerchantEmailAlreadySent(latestSession) || !stripeCustomerEmailAlreadySent(latestSession))) {
+    latestSession.orderItemRows = await stripePaidItemRows(env, latestSession);
+  }
 
   result.merchantEmailSkipped = stripeMerchantEmailAlreadySent(latestSession);
   if (!result.merchantEmailSkipped) {
@@ -589,6 +617,7 @@ export async function sendStripeOrderEmailsOnce(env, session, testRecipient) {
   }
 
   const sessionAfterMerchant = await retrieveStripeCheckoutSession(env, session.id);
+  sessionAfterMerchant.orderItemRows = latestSession.orderItemRows;
   result.customerEmailSkipped = stripeCustomerEmailAlreadySent(sessionAfterMerchant);
   if (!result.customerEmailSkipped) {
     try {
