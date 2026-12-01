@@ -20,7 +20,7 @@ and its old product page points shoppers back to the active shop. To bring that
 piece back, set `publication: "published"` and confirm its photographs,
 options, length rules, and pricing.
 
-The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing matches an earlier piece, set `archivedSourceId` to the old ID to reuse relevant data and the legacy URL. Check the inherited options and images before publishing. The catalogue-visible demonstration is in `GLOAMWEALD_TEST_PRODUCTS` and uses the sandbox checkout.
+The 36 pre-launch records are kept in `HISTORICAL_PRODUCTS`. When a new listing matches an earlier piece, set `archivedSourceId` to the old ID to reuse relevant data and the legacy URL. Check the inherited options and images before publishing.
 
 ## Set finished lengths and prices
 

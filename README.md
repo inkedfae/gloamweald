@@ -106,9 +106,8 @@ related-product thumbnails in the lore dialog.
 
 Launch products are orderable at the prices in their own `lengthPrices`
 entries. Each length price is an absolute AUD retail price, and the display
-range is generated automatically. The Functional Wallet Chain Product is
-visible in the shop for configuration checks and can be purchased through the
-enabled sandbox checkout.
+range is generated automatically. The Functional Wallet Chain Product is a
+published wallet chain with its own length prices and optional swivel hook.
 
 Historical pieces and their lore remain in the catalogue source as archived
 records. Published pieces appear in shopping results. Existing Weald stories
@@ -147,8 +146,9 @@ URLs and configure items in a test cart:
 npx wrangler pages dev . --binding CATALOG_PREVIEW_CHECKOUT=true
 ```
 
-Open the local URL Wrangler prints. The test product is listed in the shop and
-can also be opened at `/products/functional-wallet-chain-product`. Cart and payment testing for that product requires an enabled Preview environment and sandbox providers. Hosted previews only accept sandbox payments.
+Open the local URL Wrangler prints. The Functional Wallet Chain Product is
+listed in the shop and can also be opened at
+`/products/functional-wallet-chain-product`. Hosted previews use sandbox providers.
 
 Set `CATALOG_PREVIEW_CHECKOUT=true` in Cloudflare's **Preview** environment
 for deployed branch previews. Use a Cloudflare Pages deployment or branch
