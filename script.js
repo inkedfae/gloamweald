@@ -666,12 +666,6 @@
       behavior: prefersReducedMotion ? "auto" : "smooth",
     });
     triggerProductLoreGlow(target);
-
-    try {
-      history.replaceState(null, "", `${location.pathname}${location.search}#lore`);
-    } catch {
-      /* Keep the visual behavior even if history cannot be updated. */
-    }
   }
 
   function clamp(number, min, max) {
@@ -1433,28 +1427,6 @@
     `;
   }
 
-  function productLoreTeaser(product) {
-    if (!productHasLore(product)) return "";
-
-    return `
-      <aside class="product-lore-teaser" aria-labelledby="product-lore-teaser-title">
-        <p class="eyebrow">From the Gloamweald</p>
-        <h2 id="product-lore-teaser-title">A story lives with this piece.</h2>
-        <div class="product-lore-teaser__actions">
-          <a
-            class="lore-button lore-button--inline"
-            href="${escapeHtml(productPageAnchor("lore"))}"
-            data-product-lore-jump
-            aria-label="Jump to lore for ${escapeHtml(product.name)}"
-          >
-            <span class="lore-button__label" aria-hidden="true">~ LORE ~</span>
-          </a>
-          <a class="quiet-button" href="weald.html">More about the Gloamweald</a>
-        </div>
-      </aside>
-    `;
-  }
-
   function productPageAnchor(id) {
     const url = new URL(location.href);
     url.hash = id;
@@ -1949,7 +1921,7 @@
     root.innerHTML = `
       <section class="section product-page">
         <a class="quiet-button product-back-link" href="${escapeHtml(continueUrl)}" data-continue-shopping>Continue shopping</a>
-        <div class="product-page-layout${productHasLore(product) ? " product-page-layout--has-lore" : ""}">
+        <div class="product-page-layout">
           <div class="product-page__media-stack">
             <div class="product-page__media" data-product-page-gallery>
               ${renderProductPageGallery(product)}
@@ -1966,7 +1938,6 @@
               <p>${escapeHtml(product.description)}</p>
               ${renderRelatedWeights(product)}
               ${renderProductSpecs(product, "detail")}
-              ${productLoreTeaser(product)}
               ${renderCustomisationForm(product)}
             </div>
           </div>
@@ -2195,13 +2166,6 @@
     const productLink = event.target.closest("[data-product-link]");
     if (productLink) {
       saveCatalogueReturnState();
-      return;
-    }
-
-    const productLoreJump = event.target.closest("[data-product-lore-jump]");
-    if (productLoreJump) {
-      event.preventDefault();
-      scrollToProductLore();
       return;
     }
 

@@ -80,10 +80,6 @@
   transform: translateY(-1px);
 }
 
-.lore-button--inline {
-  flex: 0 0 auto;
-}
-
 .product-actions:not(.product-actions--center) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
