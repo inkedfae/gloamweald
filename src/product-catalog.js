@@ -383,6 +383,26 @@ function standardLengthConfig(type, lengthPrices, defaultLengthCm, overrides) {
   };
 }
 
+const celticVisionsTogglePhoto = {
+  src: "assets/images/catalogue/cv_standard_bracelet_toggle.jpg",
+  alt: "Celtic Visions bracelet with its flared-bar toggle fastened",
+};
+
+const barbedCelticVisionsTogglePhoto = {
+  src: "assets/images/catalogue/b-cv_heavy_bracelet_toggle.jpg",
+  alt: "Barbed Celtic Visions bracelet with its flared-bar toggle fastened",
+};
+
+const dragonbackTogglePhoto = {
+  src: "assets/images/catalogue/dragonback_micro_bracelet_toggle.jpg",
+  alt: "Persian Dragonback micromaille bracelet with the straight toggle bar and ring unfastened",
+};
+
+const denseEuropeanMailleComparisonPhoto = {
+  src: "assets/images/catalogue/eu4-1_weightcomparison_bracelet.jpg",
+  alt: "Heavy and standard Dense European Maille bracelets side by side",
+};
+
 const LAUNCH_PRODUCT_DEFINITIONS = [
   {
     id: "half-persian-bracelet-light",
@@ -441,6 +461,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Heavy-gauge steel woven into a broad, deeply textured Half Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
     archivedSourceId: "half-persian-bracelet-heavy-build",
+    images: [],
     alternativeClasps: { bayonet: { priceDelta: 4 } },
     specifications: {
       finishedWidthMm: 11,
@@ -463,6 +484,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "A fine Half Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear or layering with heavier chains and pendants.",
     archivedSourceId: "half-persian-necklace-light-build",
+    images: [],
     alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
     specifications: {
       finishedWidthMm: 5,
@@ -638,6 +660,7 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
     archivedSourceId: "jpl-necklace-mid-build",
+    images: [],
     specifications: {
       finishedWidthMm: 5,
       finishedThicknessMm: 5,
@@ -678,7 +701,14 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "folkloric"],
     description:
       "Repeating units of interlocking steel rings form an intricate, geometric chain. The open spaces and layered circular forms of Celtic Visions give this bracelet an ornamental character reminiscent of old metalwork.",
-    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1 } },
+    images: [
+      {
+        src: "assets/images/catalogue/cv_standard_bracelet_1.jpg",
+        alt: "Celtic Visions bracelet laid in a circle with its carabiner fastened",
+      },
+      celticVisionsTogglePhoto,
+    ],
+    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1, image: celticVisionsTogglePhoto.src } },
   },
   {
     id: "barbed-celtic-visions-bracelet",
@@ -694,7 +724,18 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     description:
       "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn — hard.",
     archivedSourceId: "barbed-wire-bracelet-heavy-build",
-    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1 } },
+    images: [
+      {
+        src: "assets/images/catalogue/b-cv_heavy_bracelet_1.jpg",
+        alt: "Barbed Celtic Visions bracelet laid in a circle with its carabiner fastened",
+      },
+      {
+        src: "assets/images/catalogue/b-cv_heavy_bracelet_2.jpg",
+        alt: "Close-up of the repeating angular links of the Barbed Celtic Visions bracelet",
+      },
+      barbedCelticVisionsTogglePhoto,
+    ],
+    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1, image: barbedCelticVisionsTogglePhoto.src } },
     specifications: {
       finishedWidthMm: 20,
       finishedThicknessMm: 9,
@@ -714,6 +755,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "industrial"],
     description:
       "A narrow band of densely interlocking European chainmail. Its compact construction draws on traditional maille armour, creating a layered steel surface with a close, repeating texture.",
+    images: [
+      {
+        src: "assets/images/catalogue/eu4-1_standard_bracelet_1.jpg",
+        alt: "Standard Dense European Maille bracelet with its carabiner fastened",
+      },
+      denseEuropeanMailleComparisonPhoto,
+    ],
     specifications: {
       referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
     },
@@ -731,6 +779,13 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "industrial"],
     description:
       "Substantial steel rings woven into a dense band of European maille. Overlapping links create a heavily textured, armour-inspired surface with a bold and imposing silhouette.",
+    images: [
+      {
+        src: "assets/images/catalogue/eu4-1_heavy_bracelet_1.jpg",
+        alt: "Heavy Dense European Maille bracelet with its carabiner fastened",
+      },
+      denseEuropeanMailleComparisonPhoto,
+    ],
   },
   {
     id: "persian-dragonback-bracelet-micromaille",
@@ -745,7 +800,30 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["armoured", "dark-romantic"],
     description:
       "Intricate Persian chainmail woven on a miniature scale. Tiny interlocking steel rings form a finely articulated, ridged structure reminiscent of overlapping scales, bringing the complexity of heavier maille into a delicate silhouette.",
-    alternativeClasps: { toggle: { name: "Toggle (Straight bar)", priceDelta: 1 } },
+    images: [
+      {
+        src: "assets/images/catalogue/dragonback_micro_bracelet_1.jpg",
+        alt: "Persian Dragonback micromaille bracelet laid in a circle",
+      },
+      {
+        src: "assets/images/catalogue/dragonback_micro_bracelet_2.jpg",
+        alt: "Persian Dragonback micromaille bracelet held in a hand for scale",
+      },
+      {
+        src: "assets/images/catalogue/dragonback_micro_bracelet_3.jpg",
+        alt: "Persian Dragonback micromaille bracelet angled to show its fine weave",
+      },
+      {
+        src: "assets/images/catalogue/dragonback_micro_bracelet_carabiner.jpg",
+        alt: "Persian Dragonback micromaille bracelet with the carabiner in the foreground",
+      },
+      dragonbackTogglePhoto,
+      {
+        src: "assets/images/catalogue/dragonback_micro_bracelet_toggle2.jpg",
+        alt: "Persian Dragonback micromaille bracelet with its straight-bar toggle fastened",
+      },
+    ],
+    alternativeClasps: { toggle: { name: "Toggle (Straight bar)", priceDelta: 1, image: dragonbackTogglePhoto.src } },
     specifications: {
       referenceRing: { internalDiameterMm: 3.6, wireDiameterMm: 0.7 },
     },
@@ -763,6 +841,12 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
     aesthetics: ["industrial", "armoured"],
     description:
       "Interlocking steel rings alternate in direction to form a symmetrical, intricately layered chain. The repeating structure creates a distinctly sculptural surface, balancing the mechanical character of Persian chainmail with an ornamental, armour-inspired appearance.",
+    images: [
+      {
+        src: "assets/images/catalogue/agsg_standard_bracelet_1.jpg",
+        alt: "Alternating Great Southern Gathering bracelet with its carabiner fastened",
+      },
+    ],
     specifications: {
       construction: "Ring internal diameter 6.1 mm · Wire diameter 1.2 mm · Ring outer diameter 8.5 mm",
     },
@@ -2519,7 +2603,7 @@ export const GLOAMWEALD_TEST_PRODUCTS = Object.freeze([
       length: standardLengthConfig("wallet-chains", { 45: 1, 55: 1, 65: 1, 75: 11 }, 55),
       clasp: launchClasp(undefined, true, "medium-carabiner"),
       extender: { enabled: false },
-      pendant: removablePendant("raven", { none: { images: bonelink.images } }),
+      pendant: removablePendant("raven", { none: { images: [] } }),
       hardwareNote: WALLET_HARDWARE_NOTE,
     },
   },
