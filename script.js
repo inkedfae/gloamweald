@@ -372,7 +372,7 @@ import { previewConfig } from "./preview-config.js?v=2";
 
     return `
       <div
-        class="product-visual product-visual--${escapeHtml(product.visual || "classic")}"
+        class="product-visual"
         role="img"
         aria-label="Photography placeholder for ${escapeHtml(product.name)}"
       >
@@ -1228,7 +1228,7 @@ import { previewConfig } from "./preview-config.js?v=2";
     if (!images.length) {
       return `
         <div class="product-page-gallery product-page-gallery--placeholder">
-          <div class="product-visual product-visual--${escapeHtml(product.visual || "classic")}">
+          <div class="product-visual">
             <span>Photography coming soon</span>
             <i aria-hidden="true"></i>
           </div>

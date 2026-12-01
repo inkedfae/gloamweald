@@ -1125,30 +1125,6 @@ const LAUNCH_PRODUCT_DEFINITIONS = [
   },
 ];
 
-// Preserve the archive response for old URLs that have no replacement.
-const RETIRED_PRODUCT_SLUGS = new Set([
-  "dark-elf-bracelet",
-  "vertebrae-bracelet",
-  "celtic-visions-bracelet",
-  "european-4-in-1-cuff-6mm",
-  "full-persian-necklace",
-  "chainmaille-cuff-light-build",
-  "jpl-cuff-light-build",
-  "jpl-necklace-light-build",
-  "chainmaille-necklace-light-build",
-  "chainmaille-necklace-mid-build",
-  "aine-lariat",
-  "faeblade-chain",
-  "vertebrae-weave-chunky-choker",
-  "mini-snake-vertebrae-garnet-necklace",
-  "raven-pendant-necklace",
-  "moonstone-delicate-earrings",
-  "trailing-earrings",
-  "dagger-earrings",
-  "snake-vertebrae-garnet-earrings",
-  "barbed-wire-wallet-chain",
-]);
-
 // The Weald looks up these stories by their original product IDs.
 const HISTORICAL_PRODUCTS = Object.freeze([
   {
@@ -1290,7 +1266,6 @@ function launchProduct({
     status,
     publication: "published",
     orderable,
-    visual: "classic",
     provisionalLength,
     images: [],
     ...details,
@@ -1337,8 +1312,7 @@ export function archivedProductById(id) {
 
 export function isArchivedProductSlug(slug) {
   const value = String(slug || "").trim();
-  return RETIRED_PRODUCT_SLUGS.has(value) ||
-    GLOAMWEALD_ARCHIVED_PRODUCTS.some((product) => productSlug(product) === value);
+  return GLOAMWEALD_ARCHIVED_PRODUCTS.some((product) => productSlug(product) === value);
 }
 
 export function publishedProductForLegacySlug(slug) {

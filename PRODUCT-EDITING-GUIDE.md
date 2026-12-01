@@ -24,9 +24,10 @@ To permanently remove a catalogue entry, first search for its ID in
 `src/world-content.js` and in other products' `legacySlugs`. If a Weald card
 uses its story or links to it, archive the product so those references keep
 working. For an unreferenced entry, remove its object from
-`LAUNCH_PRODUCT_DEFINITIONS`. Keep the old URL working by adding its slug to
-the replacement product's `legacySlugs` list, or to `RETIRED_PRODUCT_SLUGS`
-when there is no replacement. A retired URL shows the archive message.
+`LAUNCH_PRODUCT_DEFINITIONS`. If there is a current replacement, add the old
+slug to that product's `legacySlugs` list. For a deleted product with no
+replacement, the old address shows the standard Product not found page
+with a Return to shop button.
 
 `HISTORICAL_PRODUCTS` holds the four original stories referenced by The Weald.
 Those records have no checkout configuration. For an old URL that points to

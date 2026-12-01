@@ -98,12 +98,18 @@ check(
   catalogueIssues.join(" ") || "Product identifiers, options, and prices are valid.",
 );
 
-const imagePaths = new Set(frontend.match(/\bassets\/images\/[\w./-]+\.(?:png|jpe?g|webp|svg)\b/gi) || []);
+const imagePaths = new Set(frontend.match(/\bassets\/images\/[\w./-]+\.(?:avif|gif|png|jpe?g|webp|svg)\b/gi) || []);
 const missingImages = [...imagePaths].filter((file) => !fs.existsSync(path.join(root, file)));
+const unusedImages = fs.readdirSync(path.join(root, "assets/images"), { recursive: true })
+  .filter((entry) => /\.(?:avif|gif|png|jpe?g|webp|svg)$/i.test(entry))
+  .map((entry) => `assets/images/${entry.split(path.sep).join("/")}`)
+  .filter((file) => !imagePaths.has(file));
 check(
-  "storefront and catalogue image paths exist",
-  missingImages.length === 0,
-  missingImages.join(", ") || `${imagePaths.size} referenced image files exist.`,
+  "storefront and catalogue images are present and referenced",
+  missingImages.length === 0 && unusedImages.length === 0,
+  [missingImages.length ? `Missing images: ${missingImages.join(", ")}.` : "",
+    unusedImages.length ? `Unreferenced images: ${unusedImages.join(", ")}.` : ""]
+    .filter(Boolean).join(" ") || `All ${imagePaths.size} image files are referenced and present.`,
 );
 const { validateWorldContent } = await import("../src/world-content.js");
 await import("../functions/api/create-paypal-order.js");
