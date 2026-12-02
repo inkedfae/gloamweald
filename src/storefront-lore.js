@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-paths.js";
 import { productById, storiesById } from "./product-catalog.js";
 import { productHasLore } from "./storefront-filters.js";
 import { escapeHtml, productUrl } from "./storefront-links.js";
@@ -5,15 +6,6 @@ import { escapeHtml, productUrl } from "./storefront-links.js";
 const LORE_MIN_SCALE = 0.85;
 const LORE_MAX_SCALE = 1.45;
 const LORE_SCALE_STEP = 0.08;
-
-function loreTextHtml(lore) {
-  return String(lore)
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>")}</p>`)
-    .join("");
-}
 
 function loreCssValue(value) {
   const color = String(value || "").trim();
@@ -24,7 +16,7 @@ function loreCssValue(value) {
 function productThumbnailMarkup(product) {
   const image = product?.images?.[0];
   return image
-    ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" loading="lazy" />`
+    ? `<img src="${escapeHtml(assetUrl(image.src))}" alt="${escapeHtml(image.alt)}" loading="lazy" />`
     : `<span class="lore-dialog__product-thumbnail-placeholder" aria-hidden="true">No image yet</span>`;
 }
 
@@ -240,7 +232,7 @@ function openLore(productId, opener) {
   applyLoreTheme(product);
   renderLoreRelatedProducts(opener);
   title.innerHTML = escapeHtml(product.name);
-  copy.innerHTML = product.loreHtml || loreTextHtml(product.lore);
+  copy.innerHTML = product.loreHtml || "";
   if (scroll) scroll.scrollTop = 0;
 
   document.documentElement.classList.add("lightbox-open");
@@ -367,7 +359,7 @@ export function productLoreSection(product) {
     >
       <p class="eyebrow">From the Gloamweald</p>
       <h2 id="product-page-lore-title">Lore</h2>
-      <div class="product-page-lore__copy">${product.loreHtml || loreTextHtml(product.lore)}</div>
+      <div class="product-page-lore__copy">${product.loreHtml || ""}</div>
       ${product.stories?.slice(1).map((story) => `<button type="button" class="quiet-button"
         data-lore-open="${escapeHtml(story.id)}" data-story-id="${escapeHtml(story.id)}">${escapeHtml(story.title)}</button>`).join("") || ""}
     </section>

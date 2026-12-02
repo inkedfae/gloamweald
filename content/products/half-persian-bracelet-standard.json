@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 54,
     "17": 55,
@@ -14,17 +15,13 @@
     "22": 62
   },
   "defaultLengthCm": 19,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-bracelet",
+  "weave": "Half-Persian 4-in-1",
   "profile": "standard",
   "aesthetics": [
     "industrial"
   ],
   "description": "Interlocking steel rings form a continuous flowing pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half-Persian chainmail with a clean, wearable silhouette.",
-  "legacySlugs": [
-    "half-persian-bracelet"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/hp4-1_standard_bracelet_1.jpg",
@@ -44,5 +41,8 @@
     }
   },
   "displayOrder": 2,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "half-persian-bracelet"
+  ],
+  "weaveFamily": "Persian"
 }

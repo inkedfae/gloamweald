@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { once } from "node:events";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const types = {
   ".css": "text/css", ".gif": "image/gif", ".html": "text/html", ".jpg": "image/jpeg", ".js": "text/javascript",
@@ -51,7 +51,10 @@ export async function openPreview(directory = "dist", endpoints = {}) {
   await once(server, "listening");
   const systemChromium = existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
   try {
-    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || systemChromium });
+    const name = process.env.GLOAMWEALD_BROWSER || "chromium";
+    const engine = { chromium, firefox, webkit }[name];
+    if (!engine) throw new Error("Choose chromium, firefox or webkit.");
+    const browser = await engine.launch({ executablePath: name === "chromium" ? process.env.CHROMIUM_PATH || systemChromium : undefined });
     return {
       browser,
       origin: "http://127.0.0.1:" + server.address().port,

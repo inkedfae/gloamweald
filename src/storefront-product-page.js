@@ -1,6 +1,7 @@
+import { assetUrl } from "./asset-paths.js";
 import * as catalog from "./product-catalog.js";
 import { addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, productUrl, SITE_NAME } from "./storefront-links.js";
-import { addConfiguredToCart, readCart } from "./storefront-cart.js";
+import { addConfiguredToCart, CART_STORAGE_WARNING, readCart } from "./storefront-cart.js";
 import { continueShoppingUrl } from "./storefront-return.js";
 import { renderCustomisationForm } from "./storefront-product-options.js";
 import { initialiseProductGalleries, renderProductPageGallery, selectedProductImages } from "./storefront-gallery.js";
@@ -380,7 +381,7 @@ const cartConfirmState = {
   product: null,
 };
 
-function openAddToCartDialog(line, product, opener, action = "added") {
+function openAddToCartDialog(line, product, opener, action, canKeepCart) {
   const dialog = document.querySelector("#add-to-cart-dialog");
   const body = dialog?.querySelector("[data-cart-confirm-body]");
   const title = dialog?.querySelector("#cart-confirmation-title");
@@ -389,13 +390,14 @@ function openAddToCartDialog(line, product, opener, action = "added") {
   const image = selectedProductImages(product, line.selections.pendant?.id)[0];
   cartConfirmState.opener = opener || null;
   cartConfirmState.product = product;
-  if (title) title.textContent = action === "updated" ? "Updated your cart" : "Added to your cart";
+  if (title) title.textContent = !canKeepCart ? "Cart storage unavailable" : action === "updated" ? "Updated your cart" : "Added to your cart";
 
   body.innerHTML = `
+    ${canKeepCart ? "" : `<p role="status">${CART_STORAGE_WARNING}</p>`}
     <div class="cart-confirmation-item">
       ${
         image
-          ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" />`
+          ? `<img src="${escapeHtml(assetUrl(image.src))}" alt="${escapeHtml(image.alt)}" />`
           : `<div class="cart-confirmation-placeholder" aria-hidden="true"></div>`
       }
       <div>
@@ -443,7 +445,7 @@ export function initialiseProductPage() {
     if (form) updateProductPurchaseForm(form);
   });
 
-  document.addEventListener("submit", (event) => {
+  document.addEventListener("submit", async (event) => {
     const form = event.target.closest("[data-product-form]");
     if (!form) return;
 
@@ -466,9 +468,9 @@ export function initialiseProductPage() {
         quantity,
         selections: productPageSelections(form),
       }, { allowPlaceholderPrice });
-      addConfiguredToCart(line, editCartKey);
+      const persisted = await addConfiguredToCart(line, editCartKey);
       updateProductPurchaseForm(form);
-      openAddToCartDialog(line, product, addButton, editCartKey ? "updated" : "added");
+      openAddToCartDialog(line, product, addButton, editCartKey ? "updated" : "added", persisted);
     } catch (validationError) {
       if (error) error.textContent = validationError.message;
       updateProductPurchaseForm(form);

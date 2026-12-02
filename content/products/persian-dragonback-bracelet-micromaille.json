@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 245,
     "17": 258,
@@ -14,9 +15,8 @@
     "22": 325
   },
   "defaultLengthCm": 19,
-  "weave": "Persian Dragonback",
-  "weaveFamily": "Persian",
   "productFamily": "persian-dragonback-bracelet",
+  "weave": "Persian Dragonback",
   "profile": "micromaille",
   "aesthetics": [
     "armoured",
@@ -63,5 +63,5 @@
     }
   },
   "displayOrder": 20,
-  "preset": "standard-bracelet"
+  "weaveFamily": "Persian"
 }

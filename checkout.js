@@ -8,7 +8,7 @@ import {
 } from "./src/shipping.js";
 
 import { cartLineItems, cartSubtotal, clearPurchasedCart, rememberPurchasedCart, cartNotices, cartPriceChanges,
-  dismissCartNotices, dismissCartPriceChanges, readCart, updateCartItem, removeCartItem } from "./src/storefront-cart.js";
+  dismissCartNotices, dismissCartPriceChanges, CART_STORAGE_WARNING, usableCartStorage, updateCartItem, removeCartItem } from "./src/storefront-cart.js";
 import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel, productUrl } from "./src/storefront-links.js";
 
 (() => {
@@ -181,6 +181,11 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     if (!cartItems || !cartEmpty || !subtotalNode || !shippingNode || !totalNode) return;
 
     const items = cartLineItems();
+    const storageNotice = document.querySelector("[data-cart-storage]");
+    if (storageNotice) {
+      storageNotice.hidden = Boolean(usableCartStorage());
+      storageNotice.textContent = CART_STORAGE_WARNING;
+    }
     const notice = document.querySelector("[data-cart-unavailable]");
     if (notice) {
       const names = cartNotices();
@@ -365,16 +370,23 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     try { return sessionStorage.getItem(checkoutKeyStorage()) || temporaryCheckoutKey; } catch { return temporaryCheckoutKey; }
   }
 
-  function forgetCheckoutKey() {
-    temporaryCheckoutKey = undefined;
-    try { localStorage.removeItem(checkoutKeyStorage()); } catch {}
-    try { sessionStorage.removeItem(checkoutKeyStorage()); } catch {}
+  function withCheckoutLock(change) {
+    return navigator.locks ? navigator.locks.request(checkoutKeyStorage(), change) : Promise.resolve(change());
   }
 
-  async function forgetPaidCheckout(reference, matched) {
+  function forgetCheckoutKey(expected) {
+    return withCheckoutLock(() => {
+      if (savedCheckoutKey() !== expected) return;
+      temporaryCheckoutKey = undefined;
+      try { localStorage.removeItem(checkoutKeyStorage()); } catch {}
+      try { sessionStorage.removeItem(checkoutKeyStorage()); } catch {}
+    });
+  }
+
+  async function forgetPaidCheckout(reference, checkoutKey) {
     const key = savedCheckoutKey();
     if (!key) return;
-    if (!matched) {
+    if (key !== checkoutKey) {
       try {
         const status = await postCheckoutJson("/api/checkout-status", { checkoutKey: key });
         if (status.state !== "paid" || status.orderID !== reference) return;
@@ -382,33 +394,37 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
         return;
       }
     }
-    if (savedCheckoutKey() === key) forgetCheckoutKey();
+    await forgetCheckoutKey(key);
   }
 
   function checkoutKey() {
     const saved = savedCheckoutKey();
     if (saved) return saved;
-    temporaryCheckoutKey = crypto.randomUUID();
-    try { localStorage.setItem(checkoutKeyStorage(), temporaryCheckoutKey); }
-    catch { try { sessionStorage.setItem(checkoutKeyStorage(), temporaryCheckoutKey); } catch {} }
-    return temporaryCheckoutKey;
+    const key = crypto.randomUUID();
+    try { localStorage.setItem(checkoutKeyStorage(), key); }
+    catch { try { sessionStorage.setItem(checkoutKeyStorage(), key); } catch { temporaryCheckoutKey = key; } }
+    return key;
   }
 
   async function cancelCheckout() {
     const key = savedCheckoutKey();
     if (!key) return;
     await postCheckoutJson("/api/cancel-checkout", { checkoutKey: key });
-    forgetCheckoutKey();
-    document.querySelector("[data-active-checkout]")?.setAttribute("hidden", "");
+    await forgetCheckoutKey(key);
+    await showActiveCheckout();
   }
 
   async function showActiveCheckout() {
     const panel = document.querySelector("[data-active-checkout]");
     const key = savedCheckoutKey();
-    if (!panel || !key) return;
+    if (!panel) return;
+    if (!key) { panel.hidden = true; return; }
     const info = await postCheckoutJson("/api/checkout-status", { checkoutKey: key });
+    if (savedCheckoutKey() !== key) return;
     if (["missing", "expired"].includes(info.state)) {
-      forgetCheckoutKey();
+      // Another tab may have generated a key while the create request is still in flight.
+      if (info.state === "expired") await forgetCheckoutKey(key);
+      panel.hidden = true;
       return;
     }
     const message = panel.querySelector("[data-active-checkout-message]");
@@ -416,6 +432,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     panel.querySelector("[data-cancel-checkout]").hidden = !info.canCancel;
     resume.hidden = !info.resumeUrl && info.state !== "paid";
     resume.textContent = info.state === "paid" ? "View confirmation" : "Resume card payment";
+    resume.onclick = null;
     if (info.resumeUrl) resume.href = info.resumeUrl;
     if (info.state === "paid" && info.provider === "stripe") {
       resume.href = `success.html?${new URLSearchParams({ provider: "stripe", session_id: info.orderID })}`;
@@ -430,22 +447,25 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   }
 
   async function startCheckout(url, details) {
+    if (!usableCartStorage()) throw new Error(CART_STORAGE_WARNING);
     const payload = {
       items: details.items,
       customer: details.customer,
       shippingId: details.shippingId,
       notes: details.notes,
     };
-    const getKey = () => navigator.locks ? navigator.locks.request(checkoutKeyStorage(), checkoutKey) : checkoutKey();
+    const getKey = () => withCheckoutLock(checkoutKey);
+    let key = await getKey();
     let started;
     try {
-      started = await postCheckoutJson(url, { ...payload, checkoutKey: await getKey() });
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: key });
     } catch (error) {
       if (!error.restart) throw error;
-      forgetCheckoutKey();
-      started = await postCheckoutJson(url, { ...payload, checkoutKey: await getKey() });
+      await forgetCheckoutKey(key);
+      key = await getKey();
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: key });
     }
-    rememberPurchasedCart(started.id, details.displayItems);
+    await rememberPurchasedCart(started.id, details.displayItems, key);
     return started;
   }
 
@@ -465,9 +485,9 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       orderID: result.orderID || "",
       captureID: result.captureID || "",
     });
-    const cleared = clearPurchasedCart(result.orderID);
+    const cleared = await clearPurchasedCart(result.orderID);
     result.cartCleared = cleared.empty;
-    await forgetPaidCheckout(result.orderID, cleared.matched);
+    await forgetPaidCheckout(result.orderID, cleared.checkoutKey);
     try {
       sessionStorage.setItem(PAYPAL_CONFIRMATION_KEY, JSON.stringify(result));
     } catch {
@@ -598,8 +618,8 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
         }
 
         const reference = stripe.sessionID || stripeSessionId;
-        const cleared = clearPurchasedCart(reference);
-        await forgetPaidCheckout(reference, cleared.matched);
+        const cleared = await clearPurchasedCart(reference);
+        await forgetPaidCheckout(reference, cleared.checkoutKey);
         setSuccessState({
           eyebrow: stripe.test ? "Test checkout" : "Payment confirmed",
           title: stripe.test ? "Stripe test payment confirmed." : "Stripe payment confirmed.",
@@ -919,8 +939,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     if (changeButton) {
       const cartKey = changeButton.dataset.cartChange;
       const delta = Number(changeButton.dataset.cartDelta);
-      const item = readCart().find((cartItem) => (cartItem.key || cartItem.id) === cartKey);
-      if (item) updateCartItem(cartKey, item.quantity + delta);
+      updateCartItem(cartKey, delta);
       return;
     }
 
@@ -949,6 +968,9 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       const message = document.querySelector("[data-active-checkout-message]");
       if (message) message.textContent = error.message;
     });
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === checkoutKeyStorage()) showActiveCheckout().catch(() => {});
   });
   initialiseCheckout().then(showActiveCheckout).catch(() => {});
 })();

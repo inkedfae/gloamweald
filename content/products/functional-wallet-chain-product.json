@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "wallet-chains",
+  "preset": "standard-wallet-chain",
   "lengthPrices": {
     "45": 1,
     "55": 2,
@@ -11,13 +12,24 @@
     "75": 4
   },
   "defaultLengthCm": 55,
-  "weave": "Byzantine and double links",
   "productFamily": "functional-wallet-chain",
+  "weave": "Byzantine and double links",
   "profile": "heavy",
   "aesthetics": [
     "industrial"
   ],
+  "storyIds": [
+    "the-bone-chain"
+  ],
   "description": "Thick Byzantine sections join weighty double links in a repeating, bone-like pattern. Its thick, articulated structure brings the imagery of a chain of bones to a substantial everyday piece.",
+  "includedClaspId": "medium-carabiner",
+  "alternativeClasps": {
+    "swivel-hook": {
+      "name": "Swivel hook clasp and carabiner",
+      "priceDelta": 1
+    }
+  },
+  "claspNote": "The swivel hook replaces one carabiner. The finished length includes both attachments.",
   "pendantId": "raven",
   "pendantAesthetics": {
     "raven": [
@@ -28,17 +40,5 @@
     "finishedWidthMm": 12,
     "finishedThicknessMm": 12
   },
-  "includedClaspId": "medium-carabiner",
-  "alternativeClasps": {
-    "swivel-hook": {
-      "name": "Swivel hook clasp and carabiner",
-      "priceDelta": 1
-    }
-  },
-  "storyIds": [
-    "the-bone-chain"
-  ],
-  "displayOrder": 10,
-  "claspNote": "The swivel hook replaces one carabiner. The finished length includes both attachments.",
-  "preset": "standard-wallet-chain"
+  "displayOrder": 10
 }

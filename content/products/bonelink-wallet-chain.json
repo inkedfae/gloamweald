@@ -3,10 +3,10 @@
   "name": "Bonelink Wallet Chain",
   "publication": "archived",
   "orderable": false,
-  "slug": "bonelink-wallet-chain",
   "type": "wallet-chains",
-  "images": [],
   "storyIds": [
     "the-bone-chain"
-  ]
+  ],
+  "images": [],
+  "slug": "bonelink-wallet-chain"
 }

@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "wallet-chains",
+  "preset": "standard-wallet-chain",
   "lengthPrices": {
     "45": 137,
     "55": 164,
@@ -11,9 +12,8 @@
     "75": 218
   },
   "defaultLengthCm": 55,
-  "weave": "Full Flat Persian 5-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "full-flat-persian-wallet-chain",
+  "weave": "Full Flat Persian 5-in-1",
   "profile": "heavy",
   "aesthetics": [
     "industrial",
@@ -37,5 +37,5 @@
     ]
   },
   "displayOrder": 9,
-  "preset": "standard-wallet-chain"
+  "weaveFamily": "Persian"
 }

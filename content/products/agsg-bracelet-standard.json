@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 86,
     "17": 89,
@@ -14,9 +15,8 @@
     "22": 107
   },
   "defaultLengthCm": 19,
-  "weave": "Alternating Great Southern Gathering (AGSG)",
-  "weaveFamily": "Persian",
   "productFamily": "agsg-bracelet",
+  "weave": "Alternating Great Southern Gathering (AGSG)",
   "profile": "standard",
   "aesthetics": [
     "industrial",
@@ -33,5 +33,5 @@
     "construction": "Ring internal diameter 6.1 mm · Wire diameter 1.2 mm · Ring outer diameter 8.5 mm"
   },
   "displayOrder": 21,
-  "preset": "standard-bracelet"
+  "weaveFamily": "Persian"
 }

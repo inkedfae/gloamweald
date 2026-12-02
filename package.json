@@ -11,17 +11,18 @@
     "test": "node scripts/build.mjs --original-images && node --test scripts/*.test.mjs",
     "dev": "node scripts/dev.mjs",
     "test:browser": "node --test scripts/browser/*.test.mjs",
-    "visual": "node scripts/browser/visual.mjs"
+    "visual": "node scripts/browser/visual.mjs",
+    "test:routes": "node scripts/browser/routes.mjs"
   },
   "dependencies": {
+    "ajv": "8.20.0",
+    "markdown-it": "15.0.3",
     "sharp": "0.35.6",
     "yaml": "2.9.0"
   },
   "devDependencies": {
-    "ajv": "8.20.0",
     "axe-core": "4.14.1",
     "chokidar": "4.0.3",
-    "markdown-it": "15.0.3",
     "pixelmatch": "8.0.0",
     "playwright": "1.65.2",
     "pngjs": "7.0.0",

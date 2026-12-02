@@ -3,7 +3,7 @@ import { once } from "node:events";
 import chokidar from "chokidar";
 
 const argumentsForWrangler = process.argv.slice(2);
-const wrangler = process.platform === "win32" ? "node_modules/.bin/wrangler.cmd" : "node_modules/.bin/wrangler";
+const wrangler = "node_modules/wrangler/bin/wrangler.js";
 let server;
 let compile;
 let timer;
@@ -11,29 +11,46 @@ let stopped = false;
 let rebuilding = false;
 let requested = false;
 
-function run(command, args) {
-  return spawn(command, args, { stdio: "inherit", shell: process.platform === "win32" && command === wrangler });
+function run(args) {
+  const child = spawn(process.execPath, args, { stdio: "inherit" });
+  child.on("error", (error) => console.error(`Could not start ${args[0]}: ${error.message}`));
+  return child;
+}
+
+async function stopChild(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const ended = once(child, "close").catch(() => {});
+  child.kill("SIGTERM");
+  await ended;
 }
 
 async function rebuild() {
   if (rebuilding || stopped) return;
   rebuilding = true;
   requested = false;
-  compile = run(process.execPath, ["scripts/build.mjs"]);
-  const [exit] = await once(compile, "exit");
-  compile = undefined;
-  if (!exit && !stopped) {
-    if (server && server.exitCode === null) {
-      const ended = once(server, "exit");
-      server.kill("SIGTERM");
-      await ended;
+  try {
+    compile = run(["scripts/build.mjs"]);
+    const [exit, signal] = await once(compile, "close");
+    if (exit === 0 && !signal && !stopped) {
+      await stopChild(server);
+      if (!stopped) {
+        const child = run([wrangler, "pages", "dev", "dist", "--ip", "127.0.0.1", ...argumentsForWrangler]);
+        server = child;
+        child.once("close", (code) => {
+          if (server === child) server = undefined;
+          if (code && !stopped) console.error("The local preview exited. Correct the error and save a file to retry.");
+        });
+      }
+    } else if (!stopped) {
+      console.error("The latest edits were not applied. Correct the errors to rebuild the preview.");
     }
-    if (!stopped) server = run(wrangler, ["pages", "dev", "dist", "--ip", "127.0.0.1", ...argumentsForWrangler]);
-  } else if (!stopped) {
-    console.error("The latest edits were not applied. Correct the errors to rebuild the preview.");
+  } catch (error) {
+    if (!stopped) console.error(`Unable to rebuild the preview: ${error.message}`);
+  } finally {
+    compile = undefined;
+    rebuilding = false;
+    if (requested && !stopped) schedule();
   }
-  rebuilding = false;
-  if (requested && !stopped) schedule();
 }
 
 function schedule() {
@@ -52,8 +69,7 @@ async function stop() {
   stopped = true;
   clearTimeout(timer);
   await watcher.close();
-  compile?.kill("SIGTERM");
-  server?.kill("SIGTERM");
+  await Promise.all([stopChild(compile), stopChild(server)]);
 }
 process.once("SIGINT", stop);
 process.once("SIGTERM", stop);

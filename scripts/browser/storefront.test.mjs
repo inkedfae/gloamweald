@@ -42,7 +42,7 @@ test("shop filters, keyboard gallery, product options, and cart edit work at nor
   await page.getByRole("link", { name: "View cart" }).click();
   await page.locator(".cart-line").waitFor();
   await page.getByRole("button", { name: /Add one Fixture Chain/ }).click();
-  assert.equal(await page.locator(".cart-line .quantity-control span").innerText(), "2");
+  await page.locator(".cart-line .quantity-control span").filter({ hasText: /^2$/ }).waitFor();
   await page.getByRole("link", { name: "Adjust" }).click();
   await page.getByRole("button", { name: "Update cart" }).waitFor();
   assert.equal(await page.locator('[name="clasp"]:checked').getAttribute("value"), "fixture-upgrade");
@@ -85,9 +85,9 @@ test("payment confirmation removes matching purchased quantities only", async (t
     const cart = await import("/src/storefront-cart.js");
     const { configuredCartLine } = await import("/src/product-catalog.js");
     const line = configuredCartLine({ productId: "fixture-chain", selections: { length: 75, clasp: "fixture-upgrade" } });
-    cart.addConfiguredToCart(line);
-    cart.rememberPurchasedCart("cs_test_fixture", [line]);
-    cart.addConfiguredToCart(line);
+    await cart.addConfiguredToCart(line);
+    await cart.rememberPurchasedCart("cs_test_fixture", cart.cartLineItems());
+    await cart.addConfiguredToCart(line);
   });
   const success = "/success.html?provider=stripe&session_id=cs_test_fixture";
   await visit(success);
@@ -133,17 +133,113 @@ test("local and session storage failures keep the current page usable", async (t
   await page.locator("[data-product-add-button]").click();
   await page.getByRole("link", { name: "View cart" }).waitFor();
   assert.equal(await page.locator("[data-cart-count]").textContent(), "1");
+  await page.getByRole("status").filter({ hasText: "Items cannot be kept" }).waitFor();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.locator("[data-cart-storage]").waitFor();
+  await page.locator("[data-cart-empty]").waitFor();
 });
 
-test("core pages and the revealed Weald pass automated WCAG 2.0 and 2.1 A and AA checks", async (t) => {
+test("core pages and the revealed Weald pass automated WCAG 2.0 through 2.2 A and AA checks", async (t) => {
   const { page, visit } = await setup(t);
   for (const url of ["/shop.html", product, "/cart.html", "/stories/fixture-story", "/weald.html"]) {
     await visit(url);
     if (url === "/weald.html") await page.locator(".weald-cover__reveal button").click();
     await page.addScriptTag({ path: require.resolve("axe-core") });
     const violations = await page.evaluate(async () => (await window.axe.run({
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     })).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) })));
     assert.deepEqual(violations, [], url);
   }
+});
+
+test("delayed and simultaneous confirmations consume only their own saved units and checkout reference", async (t) => {
+  const { page, context, visit } = await setup(t);
+  await visit("/cart.html");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await page.evaluate(async () => {
+    const cart = await import("/src/storefront-cart.js");
+    const { configuredCartLine } = await import("/src/product-catalog.js");
+    await cart.addConfiguredToCart(configuredCartLine({ productId: "fixture-chain", selections: { length: 75 } }));
+    await cart.rememberPurchasedCart("cs_test_fixture", cart.cartLineItems(), "earlier-checkout");
+  });
+  await other.evaluate(async () => {
+    const cart = await import("/src/storefront-cart.js");
+    const { configuredCartLine } = await import("/src/product-catalog.js");
+    await cart.addConfiguredToCart(configuredCartLine({ productId: "fixture-chain", selections: { length: 75 } }));
+    await cart.rememberPurchasedCart("cs_test_other", cart.cartLineItems(), "newer-checkout");
+    localStorage.setItem("gloamweald-checkout-key", "newer-checkout");
+  });
+  const success = new URL("/success.html?provider=stripe&session_id=cs_test_fixture", page.url()).href;
+  await Promise.all([page.goto(success), other.goto(success)]);
+  await Promise.all([page, other].map((tab) => tab.getByText(/Review any remaining items/).waitFor()));
+  await visit("/cart.html");
+  assert.equal(await page.locator(".quantity-control span").innerText(), "1");
+  assert.equal(await page.evaluate(() => localStorage.getItem("gloamweald-checkout-key")), "newer-checkout");
+});
+
+test("unusual image filenames decode in cards, galleries, product options, collections and story Markdown", async (t) => {
+  const { page, visit } = await setup(t);
+  const images = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/assets/images/")) images.push(response);
+  });
+  async function decoded(locator, url) {
+    await locator.first().waitFor({ state: "attached" });
+    const source = await locator.first().evaluate(async (image) => {
+      image.loading = "eager";
+      await image.decode();
+      if (!image.naturalWidth) throw new Error("Image failed to decode.");
+      return image.currentSrc;
+    });
+    assert.match(decodeURIComponent(new URL(source).pathname), url);
+  }
+  await visit("/shop.html");
+  const photo = page.locator(".product-photo").first();
+  await decoded(photo.locator("img").first(), /Éarring #1 \(proof\)\.jpg\.card-\d+\.webp$/);
+  await photo.hover();
+  const hover = photo.locator(".shop-photo-hover img");
+  if (await hover.count()) await decoded(hover, /Weâld & detail\.jpg\.card-\d+\.webp$/);
+  await photo.click();
+  await decoded(page.locator("#image-lightbox img").first(), /Éarring #1 \(proof\)\.jpg$/);
+  await visit(product);
+  await decoded(page.getByAltText("Fixture image"), /Éarring #1 \(proof\)\.jpg$/);
+  await page.locator('label:has([name="pendant"][value="fixture-special"])').click();
+  await decoded(page.getByAltText("Fixture pendant image"), /Weâld & detail\.jpg$/);
+  await visit("/collection-previous-fixture.html");
+  await decoded(page.getByAltText("Collection proof"), /Éarring #1 \(proof\)\.jpg$/);
+  await decoded(page.getByAltText("Collection Markdown"), /Weâld & detail\.jpg$/);
+  await visit("/stories/earlier-fixture-story");
+  assert.match(await page.locator('link[rel="canonical"]').getAttribute("href"), /\/stories\/fixture-story$/);
+  await decoded(page.getByAltText("Lore proof"), /Éarring #1 \(proof\)\.jpg$/);
+  await visit("/weald.html");
+  await page.locator(".weald-cover__reveal button").click();
+  await page.getByRole("button", { name: "Read lore for Fixture story" }).click();
+  await decoded(page.locator("#product-lore-dialog").getByAltText("Lore proof"), /Éarring #1 \(proof\)\.jpg$/);
+  assert.ok(images.some((response) => response.ok() && response.url().includes("%23")));
+});
+
+test("session storage survives navigation and confirmations preserve the cart when Web Locks are unavailable", async (t) => {
+  const { context, page, visit } = await setup(t);
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "locks", { configurable: true, get: () => undefined });
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage) throw new Error("Local storage denied");
+      return set.call(this, key, value);
+    };
+  });
+  await visit(product);
+  await page.locator("label:has([name=length][value='75'])").click();
+  await page.locator("[data-product-add-button]").click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.locator(".cart-line").waitFor();
+  await page.evaluate(async () => {
+    const cart = await import("/src/storefront-cart.js");
+    await cart.rememberPurchasedCart("cs_test_fixture", cart.cartLineItems());
+  });
+  await visit("/success.html?provider=stripe&session_id=cs_test_fixture");
+  await page.getByText(/Review any remaining items/).waitFor();
+  await visit("/cart.html");
+  assert.equal(await page.locator(".quantity-control span").innerText(), "1");
 });

@@ -3,10 +3,10 @@
   "name": "Lēoma Amulet",
   "publication": "archived",
   "orderable": false,
-  "slug": "leoma-amulet",
   "type": "bracelets",
-  "images": [],
   "storyIds": [
     "leoma"
-  ]
+  ],
+  "images": [],
+  "slug": "leoma-amulet"
 }

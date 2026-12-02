@@ -1,3 +1,4 @@
+import { assetUrl } from "./src/asset-paths.js";
 import "./site-shell.js";
 import { initialiseLoreDialog } from "./src/storefront-lore.js";
 
@@ -349,7 +350,7 @@ function renderLoreFromEdge() {
       (entry) => {
         const loreAttributes = ` data-lore-open="${escapeHtml(entry.id)}" data-story-id="${escapeHtml(entry.id)}"${relatedProductIdsAttribute(entry)}`;
         const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId]);
-        const cardLabel = `${entry.category} ${entry.title} ${entry.excerpt || ""}`.trim();
+        const cardLabel = `${entry.category || ""} ${entry.title} ${entry.excerpt || ""}`.trim();
         const cardAttributes = `${hasLinks ? ' tabindex="-1"' : ` role="button" tabindex="0" aria-label="${escapeHtml(cardLabel)}"`}${loreAttributes}`;
         const heading = hasLinks
           ? `<button type="button" class="tale-card__story-button"${loreAttributes} aria-label="Read lore for ${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
@@ -357,9 +358,9 @@ function renderLoreFromEdge() {
 
         return `
         <article class="tale-card tale-card--interactive"${cardAttributes}>
-          <p class="tale-card__category">${escapeHtml(entry.category)}</p>
+          ${entry.category ? `<p class="tale-card__category">${escapeHtml(entry.category)}</p>` : ""}
           <h3>${heading}</h3>
-          <p>${escapeHtml(entry.excerpt)}</p>
+          ${entry.excerpt ? `<p>${escapeHtml(entry.excerpt)}</p>` : ""}
           <div class="tale-card__actions">
             ${relationshipHtml(entry)}
           </div>

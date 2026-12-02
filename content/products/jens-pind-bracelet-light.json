@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 108,
     "17": 112,
@@ -14,17 +15,13 @@
     "22": 137
   },
   "defaultLengthCm": 19,
-  "weave": "Jens Pind Linkage (JPL)",
-  "weaveFamily": "Spiral",
   "productFamily": "jens-pind-bracelet",
+  "weave": "Jens Pind Linkage (JPL)",
   "profile": "light",
   "aesthetics": [
     "minimal"
   ],
   "description": "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
-  "legacySlugs": [
-    "jpl-bracelet-light-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/jpl_light_bracelet_1.jpg",
@@ -56,5 +53,8 @@
     "approximateDimensions": true
   },
   "displayOrder": 11,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "jpl-bracelet-light-build"
+  ],
+  "weaveFamily": "Spiral"
 }

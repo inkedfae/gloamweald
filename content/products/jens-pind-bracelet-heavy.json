@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 74,
     "17": 77,
@@ -14,17 +15,13 @@
     "22": 90
   },
   "defaultLengthCm": 19,
-  "weave": "Jens Pind Linkage (JPL)",
-  "weaveFamily": "Spiral",
   "productFamily": "jens-pind-bracelet",
+  "weave": "Jens Pind Linkage (JPL)",
   "profile": "heavy",
   "aesthetics": [
     "industrial"
   ],
   "description": "A substantial steel bracelet formed from thick rings interlocked into a continuous spiral. Its rounded, densely packed structure gives the piece a pronounced mechanical character and considerable visual weight.",
-  "legacySlugs": [
-    "jpl-bracelet-heavy-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/jpl_heavy_bracelet_1.jpg",
@@ -41,5 +38,8 @@
     "approximateDimensions": true
   },
   "displayOrder": 13,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "jpl-bracelet-heavy-build"
+  ],
+  "weaveFamily": "Spiral"
 }

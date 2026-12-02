@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "necklaces",
+  "preset": "standard-necklace",
   "lengthPrices": {
     "41": 88,
     "46": 94,
@@ -11,17 +12,13 @@
     "56": 108
   },
   "defaultLengthCm": 51,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-necklace",
+  "weave": "Half-Persian 4-in-1",
   "profile": "standard",
   "aesthetics": [
     "industrial"
   ],
   "description": "A textured steel necklace built from interlocking Half-Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone, and enough simplicity to compliment layered necklaces.",
-  "legacySlugs": [
-    "small-half-persian-necklace"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/hp4-1_standard_necklace_1.jpg",
@@ -41,5 +38,8 @@
     }
   },
   "displayOrder": 5,
-  "preset": "standard-necklace"
+  "legacySlugs": [
+    "small-half-persian-necklace"
+  ],
+  "weaveFamily": "Persian"
 }

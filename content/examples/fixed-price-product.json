@@ -4,9 +4,9 @@
   "publication": "draft",
   "orderable": true,
   "type": "earrings",
-  "material": "Stainless steel",
-  "description": "Replace this with a description of your piece.",
   "price": { "amount": 39 },
+  "storyIds": [],
+  "description": "Replace this with a description of your piece.",
   "images": [],
-  "storyIds": []
+  "material": "Stainless steel"
 }

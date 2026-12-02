@@ -7,10 +7,33 @@ const CART_NOTICE_KEY = CART_STORAGE_KEY + "-unavailable";
 const PRICE_NOTICE_KEY = CART_STORAGE_KEY + "-price-changes";
 const CHECKOUT_CART_KEY = CART_STORAGE_KEY + "-checkout";
 const temporaryStorage = new Map();
+const cartLockName = CART_STORAGE_KEY + "-update";
+
+export const CART_STORAGE_WARNING = "Your browser is blocking cart storage. Items cannot be kept when you leave this page.";
+export function usableCartStorage() {
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      const storage = window[name];
+      const key = CART_STORAGE_KEY + "-storage-check";
+      storage.setItem(key, "1");
+      storage.removeItem(key);
+      return storage;
+    } catch {}
+  }
+  return null;
+}
+
+function withCartLock(change) {
+  return navigator.locks ? navigator.locks.request(cartLockName, change) : Promise.resolve(change());
+}
+
+function fromStorage(name, key) {
+  try { return window[name].getItem(key); } catch { return null; }
+}
 
 function readStoredList(key) {
   try {
-    const value = temporaryStorage.has(key) ? temporaryStorage.get(key) : localStorage.getItem(key);
+    const value = temporaryStorage.get(key) ?? fromStorage("sessionStorage", key) ?? fromStorage("localStorage", key);
     const list = JSON.parse(value || "[]");
     return Array.isArray(list) ? list : [];
   } catch {
@@ -22,9 +45,18 @@ function storeList(key, list) {
   const value = JSON.stringify(list);
   try {
     localStorage.setItem(key, value);
+    try { sessionStorage.removeItem(key); } catch {}
     temporaryStorage.delete(key);
+    return true;
   } catch {
-    temporaryStorage.set(key, value);
+    try {
+      sessionStorage.setItem(key, value);
+      temporaryStorage.delete(key);
+      return true;
+    } catch {
+      temporaryStorage.set(key, value);
+      return false;
+    }
   }
 }
 
@@ -44,7 +76,9 @@ export function dismissCartPriceChanges() {
   storeList(PRICE_NOTICE_KEY, []);
 }
 
-export function readCart() {
+let pendingCartRepair;
+
+export function readCart(repair = false) {
   const saved = readStoredList(CART_STORAGE_KEY);
   const lines = [];
   const unavailable = new Set(cartNotices());
@@ -65,16 +99,28 @@ export function readCart() {
         else priceChanges.set(line.key, { key: line.key, name: line.productName, previous: original, current: line.finalUnitPrice });
         changed = true;
       }
+      line.units = Array.from({ length: line.quantity }, (_, index) =>
+        item.units?.[index] || `saved:${line.key}:${index}`);
       lines.push(line);
     } catch {
       unavailable.add(item?.productName || catalog.productById(id)?.name || catalog.archivedProductById(id)?.name || id || "An item");
       changed = true;
     }
   }
-  if (changed) {
-    storeList(CART_NOTICE_KEY, [...unavailable]);
-    storeList(PRICE_NOTICE_KEY, [...priceChanges.values()]);
-    saveCart(lines);
+  const previousNotices = priceChanges.size;
+  const keys = new Set(lines.map((line) => line.key));
+  for (const key of priceChanges.keys()) if (!keys.has(key)) priceChanges.delete(key);
+  if (changed || priceChanges.size !== previousNotices) {
+    if (repair || !navigator.locks) {
+      storeList(CART_NOTICE_KEY, [...unavailable]);
+      storeList(PRICE_NOTICE_KEY, [...priceChanges.values()]);
+      saveCart(lines);
+    } else if (!pendingCartRepair) {
+      pendingCartRepair = withCartLock(() => {
+        readCart(true);
+        refreshCartUi();
+      }).finally(() => { pendingCartRepair = undefined; });
+    }
   }
   return lines;
 }
@@ -104,35 +150,49 @@ function saveCart(cart) {
     finalUnitPrice: item.finalUnitPrice ?? item.price,
     selections: item.selections || {},
     lineSummary: item.lineSummary || "",
+    units: item.units,
   }));
-  storeList(CART_STORAGE_KEY, stored);
+  return storeList(CART_STORAGE_KEY, stored);
 }
 
 function writeCart(cart) {
-  saveCart(cart);
+  const persisted = saveCart(cart);
   const keys = new Set(cart.map((item) => item.key));
   const changes = cartPriceChanges();
   const remaining = changes.filter((change) => keys.has(change?.key));
   if (remaining.length !== changes.length) storeList(PRICE_NOTICE_KEY, remaining);
   refreshCartUi();
+  return persisted;
 }
 
-export function rememberPurchasedCart(reference, items) {
+export function rememberPurchasedCart(reference, items, checkoutKey) {
   if (!reference) return;
-  storeList(CHECKOUT_CART_KEY, [{ reference, lines: items.map(({ key, quantity }) => ({ key, quantity })) }]);
+  return withCartLock(() => {
+    const attempts = readStoredList(CHECKOUT_CART_KEY);
+    if (attempts.some((snapshot) => snapshot.reference === reference)) return;
+    const lines = items.map(({ key, quantity, units }) => ({ key, quantity, units }));
+    storeList(CHECKOUT_CART_KEY, [...attempts.slice(-29), { reference, checkoutKey, lines }]);
+  });
 }
 
 export function clearPurchasedCart(reference) {
-  const [attempt] = readStoredList(CHECKOUT_CART_KEY);
-  const current = readCart();
-  if (attempt?.reference !== reference || !Array.isArray(attempt?.lines)) return { empty: current.length === 0, matched: false };
-  storeList(CHECKOUT_CART_KEY, []);
-  const paid = new Map(attempt.lines.map(({ key, quantity }) => [key, quantity]));
-  const remaining = current.map((line) => ({ ...line, quantity: line.quantity - (paid.get(line.key) || 0) }))
-    .filter((line) => line.quantity > 0);
-  if (!remaining.length) dismissCartPriceChanges();
-  writeCart(remaining);
-  return { empty: remaining.length === 0, matched: true };
+  return withCartLock(() => {
+    const attempts = readStoredList(CHECKOUT_CART_KEY);
+    const current = readCart(true);
+    const attempt = attempts.find((snapshot) => snapshot.reference === reference);
+    if (!attempt || !Array.isArray(attempt.lines)) return { empty: current.length === 0 };
+    // Quantity-only receipts cannot identify a re-added item. Preserve those carts for review.
+    if (!navigator.locks || !usableCartStorage() || attempt.lines.some((line) => !Array.isArray(line.units))) {
+      return { empty: current.length === 0, checkoutKey: attempt.checkoutKey };
+    }
+    const paid = new Set(attempt.lines.flatMap((line) => line.units));
+    const remaining = current.flatMap((line) => {
+      const units = line.units.filter((unit) => !paid.has(unit));
+      return units.length ? [{ ...line, units, quantity: units.length }] : [];
+    });
+    if (writeCart(remaining)) storeList(CHECKOUT_CART_KEY, attempts.filter((snapshot) => snapshot !== attempt));
+    return { empty: remaining.length === 0, checkoutKey: attempt.checkoutKey };
+  });
 }
 
 export function cartLineItems() {
@@ -150,33 +210,47 @@ export function cartSubtotal() {
   return cartLineItems().reduce((total, item) => total + item.lineTotal, 0);
 }
 
-export function addConfiguredToCart(line, replaceKey = "") {
-  const cart = readCart().filter((item) => !replaceKey || (item.key || item.id) !== replaceKey);
-  const existing = cart.find((item) => (item.key || item.id) === (line.key || line.id));
-  if (existing) {
-    existing.quantity = Math.min(10, existing.quantity + line.quantity);
-  } else {
-    cart.push(line);
-  }
-
-  writeCart(cart);
-  announceCart(`${line.productName} ${replaceKey ? "updated in" : "added to"} cart.`);
+function addUnits(line, count) {
+  const units = [...(line.units || [])];
+  while (units.length < count) units.push(crypto.randomUUID());
+  return { ...line, units: units.slice(0, count), quantity: count };
 }
 
-export function updateCartItem(cartKey, quantity) {
-  const cart = readCart()
-    .map((item) =>
-      (item.key || item.id) === cartKey
-        ? { ...item, quantity: Math.max(0, quantity) }
-        : item,
-    )
-    .filter((item) => item.quantity > 0);
-  writeCart(cart);
+export function addConfiguredToCart(line, replaceKey = "") {
+  return withCartLock(() => {
+    const cart = readCart(true);
+    const replaced = cart.find((item) => item.key === replaceKey);
+    const other = cart.filter((item) => item !== replaced);
+    const existing = other.find((item) => item.key === line.key);
+    if (existing) {
+      Object.assign(existing, addUnits(existing, Math.min(10, existing.quantity + line.quantity)));
+    } else {
+      const sameOptions = replaced?.key === line.key;
+      other.push(addUnits(sameOptions ? replaced : line, line.quantity));
+    }
+    const persisted = writeCart(other);
+    announceCart(persisted
+      ? `${line.productName} ${replaceKey ? "updated in" : "added to"} cart.`
+      : CART_STORAGE_WARNING);
+    return persisted;
+  });
+}
+
+export function updateCartItem(cartKey, delta) {
+  return withCartLock(() => {
+    const cart = readCart(true).map((item) => item.key === cartKey
+      ? addUnits(item, Math.max(0, Math.min(10, item.quantity + delta))) : item).filter((item) => item.quantity > 0);
+    writeCart(cart);
+  });
 }
 
 export function removeCartItem(cartKey) {
-  writeCart(readCart().filter((item) => (item.key || item.id) !== cartKey));
+  return withCartLock(() => writeCart(readCart(true).filter((item) => item.key !== cartKey)));
 }
+
+window.addEventListener("storage", (event) => {
+  if (event.key === null || [CART_STORAGE_KEY, CART_NOTICE_KEY, PRICE_NOTICE_KEY].includes(event.key)) refreshCartUi();
+});
 
 function announceCart(message) {
   let announcer = document.querySelector("[data-cart-announcer]");

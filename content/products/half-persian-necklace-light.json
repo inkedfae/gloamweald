@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "necklaces",
+  "preset": "standard-necklace",
   "lengthPrices": {
     "41": 123,
     "46": 134,
@@ -11,18 +12,14 @@
     "56": 156
   },
   "defaultLengthCm": 51,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-necklace",
+  "weave": "Half-Persian 4-in-1",
   "profile": "light",
   "aesthetics": [
     "minimal",
     "industrial"
   ],
   "description": "A fine Half-Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear and ideal for layering with other chains and pendants.",
-  "legacySlugs": [
-    "half-persian-necklace-light-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
@@ -54,5 +51,8 @@
     }
   },
   "displayOrder": 4,
-  "preset": "standard-necklace"
+  "legacySlugs": [
+    "half-persian-necklace-light-build"
+  ],
+  "weaveFamily": "Persian"
 }

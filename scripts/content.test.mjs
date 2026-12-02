@@ -88,3 +88,62 @@ test("ordinary edits publish from content files and invalid changes retain the l
   assert.equal(run("--original-images").status, 0);
   assert.match(await output("src/catalogue-data.js"), /Celestial earrings/);
 });
+
+test("resolved option combinations, shipping roles and interrupted publication are validated", async (t) => {
+  const { root, edit, write, run, output, dispose } = await buildFixture();
+  t.after(dispose);
+  const product = "content/products/fixture-pricing.json";
+  const ordinary = { id: "fixture-pricing", name: "Fixture pricing", publication: "published", orderable: true,
+    type: "bracelets", price: { amount: 20 }, includedClaspId: "fixture-standard",
+    claspOptions: { "fixture-standard": { name: "Fixture clasp" }, "fixture-alt": { name: "Unusual clasp" } },
+    alternativeClasps: { "fixture-alt": { priceDelta: -5, supportsExtender: true } },
+    customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", priceDelta: 0 }] } },
+  };
+  await write(product, ordinary);
+  let result = run("--original-images");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /fixture-pricing.json · images/);
+  const previousOutput = await output("index.html");
+  await fs.rename(path.join(root, "dist"), path.join(root, ".gloamweald-build-previous"));
+  await write(".gloamweald-build-lock", "2147483646");
+  await write(product, { ...ordinary, alternativeClasps: { "fixture-alt": { priceDelta: -30 } } });
+  result = run("--original-images");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /fixture-alt.*invalid price/);
+  assert.equal(await output("index.html"), previousOutput);
+
+  for (const [overrides, message] of [
+    [{ preset: "standard-bracelet", useStandardLengths: true, lengthPrices: { "19": 20 }, defaultLengthCm: 19 }, /useStandardLengths/],
+    [{ alternativeClasps: undefined, includedClaspId: undefined, customisation: { clasp: { enabled: true,
+      includedOptionId: "fixture-standard", allowedOptionIds: ["fixture-standard"], optionOverrides: { "fixture-alt": { priceDelta: 2 } } } } },
+      /Offer this option before overriding/],
+    [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", compatibleClaspIds: ["unknown"] }] } } }, /Clasp "unknown"/],
+    [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm" }, { value: 6, label: "Same" }] } } }, /Duplicate effective extender/],
+    [{ price: undefined, lengthPrices: { "19": 20 }, defaultLengthCm: 20 }, /Choose one of the listed lengths/],
+  ]) {
+    await write(product, { ...ordinary, ...overrides });
+    result = run("--validate");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+  }
+
+  await write(product, { ...ordinary, publication: "archived", images: [{ src: "assets/images/retired.jpg", alt: "Retired" }] });
+  result = run("--original-images");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /retired.jpg.*missing/);
+  await write(product, { ...ordinary, publication: "published", images: [{ src: "assets/images/retired.jpg", alt: "Retired" }] });
+  assert.notEqual(run("--validate").status, 0);
+  await write(product, ordinary);
+  await edit("content/settings/product-presets.json", (data) => {
+    data.products["standard-bracelet"].provisionalLength.ranges.push({ from: 19, to: 19.5, step: 0.5 });
+    return data;
+  });
+  result = run("--validate");
+  assert.match(result.stderr, /Duplicate effective length 19/);
+  await edit("content/settings/shipping.json", (data) => {
+    data.methods["au-express"].thresholdRate = 0;
+    return data;
+  });
+  result = run("--validate");
+  assert.match(result.stderr, /positive express upgrade/);
+});

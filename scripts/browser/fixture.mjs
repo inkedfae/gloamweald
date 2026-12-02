@@ -17,8 +17,20 @@ export async function createBrowserFixture() {
       return data;
     });
     await fixture.edit("content/settings/world.json", (data) => ({ ...data, categories: [...new Set([...data.categories, "Fixture"])] }));
+    const oddImage = "assets/images/Éarring #1 (proof).jpg";
+    const alternativeImage = "assets/images/Weâld & detail.jpg";
+    for (const file of [oddImage, alternativeImage]) {
+      await fs.copyFile(path.join(fixture.root, site.logo), path.join(fixture.root, file));
+    }
+    await fixture.write("content/collections/fixture-collection.json", {
+      id: "fixture-collection", publication: "published", name: "Fixture collection", description: "Example collection",
+      legacyUrls: ["collection-previous-fixture.html"], images: [{ src: oddImage, alt: "Collection proof" }],
+      lore: { markdown: "fixture-collection.md" },
+    });
+    await fixture.write("content/collections/fixture-collection.md",
+      "![Collection Markdown](</assets/images/Weâld%20%26%20detail.jpg?edition=2#photo>)\n");
     await fixture.write("content/stories/fixture-story.md",
-      "---\nid: fixture-story\npublication: published\ntitle: Fixture story\ncategory: Fixture\n---\nA **synthetic** story.\n");
+      "---\nid: fixture-story\npublication: published\ntitle: Fixture story\nlegacySlugs: [earlier-fixture-story]\n---\nA **synthetic** story.\n\n![Lore proof](<./assets/images/Éarring%20%231%20(proof).jpg?edition=2#photo>)\n");
     await fixture.write("content/products/fixture-archived.json", {
       id: "fixture-archived", name: "Archived fixture", publication: "archived", legacySlugs: ["fixture-old-url"],
     });
@@ -28,9 +40,15 @@ export async function createBrowserFixture() {
       lengthPrices: { 60: 20, 75: 24 }, defaultLengthCm: 60,
       includedClaspId: "fixture-standard", alternativeClasps: { "fixture-upgrade": { priceDelta: 2, name: "Fixture upgrade" } },
       claspOptions: { "fixture-standard": { name: "Fixture standard" }, "fixture-upgrade": { name: "Fixture upgrade" } },
-      images: [{ src: site.logo, alt: "Fixture image" }], storyIds: ["fixture-story"],
+      images: [{ src: oddImage, alt: "Fixture image" }, { src: alternativeImage, alt: "Fixture hover image" }],
+      storyIds: ["fixture-story"], collection: "fixture-collection",
+      customisation: { pendant: { enabled: true, includedOptionId: "fixture-plain", allowedOptionIds: ["fixture-plain", "fixture-special"] } },
+      pendantOptions: {
+        "fixture-plain": { label: "Fixture plain" },
+        "fixture-special": { label: "Fixture special", images: [{ src: alternativeImage, alt: "Fixture pendant image" }] },
+      },
     });
-    const result = fixture.run("--original-images");
+    const result = fixture.run();
     assert.equal(result.status, 0, result.stderr);
     return { directory: path.join(fixture.root, "dist"), dispose: fixture.dispose };
   } catch (error) {

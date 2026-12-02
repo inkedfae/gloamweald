@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
-import { ContentError } from "./content.mjs";
+import { assetPathFromUrl, ContentError } from "./content.mjs";
 
 const assetRoot = path.resolve("assets/images");
 const mediaExtension = /\.(?:avif|gif|ico|png|jpe?g|webp|svg)$/i;
@@ -10,15 +10,6 @@ const mediaExtension = /\.(?:avif|gif|ico|png|jpe?g|webp|svg)$/i;
 export function imageReferences(value, property = "", result = []) {
   if (typeof value === "string") {
     if (/(?:^|\.)(?:image|logo|src)$/.test(property) && value) result.push({ path: value, field: property });
-    if (/(?:^|\.)loreHtml$/.test(property)) {
-      for (const match of value.matchAll(/<img src="\/?(assets\/images\/[^"?#]+)"/g)) {
-        try {
-          result.push({ path: decodeURIComponent(match[1].replaceAll("&amp;", "&")), field: property });
-        } catch {
-          result.push({ path: match[1], field: property });
-        }
-      }
-    }
   } else if (value && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) imageReferences(item, property ? `${property}.${key}` : key, result);
   }
@@ -41,7 +32,11 @@ export async function validateAssetReferences(records, { settings, site }) {
     { ...settings, file: "content/settings/catalogue.json" }, { ...site, file: "content/settings/site.json" }]) {
     for (const { path: filename, field } of imageReferences(entry)) {
       if (!valid.has(filename)) valid.set(filename, await verifyImage(filename));
-      if (!valid.get(filename)) findings.push(`${entry.file} · ${field} · Image "${filename}" is missing or outside assets/images/.`);
+      if (!valid.get(filename)) {
+        const message = `${entry.file} · ${field} · Image "${filename}" is missing or outside assets/images/.`;
+        if (entry.publication === "archived" || entry.publication === "draft") console.warn(message);
+        else findings.push(message);
+      }
     }
   }
   if (findings.length) throw new ContentError(findings.join("\n"));
@@ -57,8 +52,8 @@ export async function publishAssets(directory, content, sourceFiles, optimise) {
       ? /url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/g
       : /(?:src|href)\s*=\s*(?:"([^"]+)"|'([^']+)')/g;
     for (const match of text.matchAll(pattern)) {
-      const raw = (match[1] || match[2] || match[3] || "").replace(/^\//, "");
-      if (raw.startsWith("assets/images/")) paths.add(raw);
+      const raw = (match[1] || match[2] || match[3] || "").replaceAll("&amp;", "&");
+      if (/^\.?\/?assets\/images\//.test(raw)) paths.add(assetPathFromUrl(raw));
     }
   }
   for (const filename of paths) {

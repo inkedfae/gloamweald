@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 67,
     "17": 69,
@@ -14,18 +15,14 @@
     "22": 80
   },
   "defaultLengthCm": 19,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-bracelet",
+  "weave": "Half-Persian 4-in-1",
   "profile": "light",
   "aesthetics": [
     "minimal",
     "industrial"
   ],
   "description": "A slender Half-Persian weave chainmail bracelet with a tightly interlocking yet flexible structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered with other jewellery.",
-  "legacySlugs": [
-    "half-persian-bracelet-light-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
@@ -52,5 +49,8 @@
     }
   },
   "displayOrder": 1,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "half-persian-bracelet-light-build"
+  ],
+  "weaveFamily": "Persian"
 }

@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "necklaces",
+  "preset": "standard-necklace",
   "lengthPrices": {
     "41": 140,
     "46": 153,
@@ -11,9 +12,8 @@
     "56": 180
   },
   "defaultLengthCm": 51,
-  "weave": "Jens Pind Linkage (JPL)",
-  "weaveFamily": "Spiral",
   "productFamily": "jens-pind-necklace",
+  "weave": "Jens Pind Linkage (JPL)",
   "profile": "heavy",
   "aesthetics": [
     "industrial"
@@ -33,14 +33,14 @@
       "alt": "Standard and heavy Jens Pind necklaces layered on the same display bust"
     }
   ],
-  "legacySlugs": [
-    "jpl-necklace-heavy-build"
-  ],
   "specifications": {
     "finishedWidthMm": 7,
     "finishedThicknessMm": 7,
     "approximateDimensions": true
   },
   "displayOrder": 15,
-  "preset": "standard-necklace"
+  "legacySlugs": [
+    "jpl-necklace-heavy-build"
+  ],
+  "weaveFamily": "Spiral"
 }

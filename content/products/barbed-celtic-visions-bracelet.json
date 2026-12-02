@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 76,
     "17": 81,
@@ -14,9 +15,8 @@
     "22": 96
   },
   "defaultLengthCm": 19,
-  "weave": "Modified Celtic Visions - Barbed",
-  "weaveFamily": "Celtic",
   "productFamily": "barbed-celtic-visions-bracelet",
+  "weave": "Modified Celtic Visions - Barbed",
   "profile": "heavy",
   "aesthetics": [
     "barbed",
@@ -24,9 +24,6 @@
     "armoured"
   ],
   "description": "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn hard.",
-  "legacySlugs": [
-    "barbed-wire-bracelet-heavy-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/b-cv_heavy_bracelet_1.jpg",
@@ -54,5 +51,8 @@
     "approximateDimensions": true
   },
   "displayOrder": 17,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "barbed-wire-bracelet-heavy-build"
+  ],
+  "weaveFamily": "Celtic"
 }

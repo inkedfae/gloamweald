@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 57,
     "17": 59,
@@ -14,18 +15,14 @@
     "22": 67
   },
   "defaultLengthCm": 19,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-bracelet",
+  "weave": "Half-Persian 4-in-1",
   "profile": "heavy",
   "aesthetics": [
     "industrial",
     "armoured"
   ],
   "description": "Heavy-gauge steel woven into a broad, deeply textured Half-Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
-  "legacySlugs": [
-    "half-persian-bracelet-heavy-build"
-  ],
   "images": [
     {
       "src": "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
@@ -64,5 +61,8 @@
     }
   },
   "displayOrder": 3,
-  "preset": "standard-bracelet"
+  "legacySlugs": [
+    "half-persian-bracelet-heavy-build"
+  ],
+  "weaveFamily": "Persian"
 }

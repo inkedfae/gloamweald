@@ -1,3 +1,4 @@
+import { assetUrl } from "../../src/asset-paths.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -67,7 +68,7 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
   };
   const common = (filename) => ({
     header: fill(header.trim(), {
-      name: escape(site.name), logo: escape(site.logo), tagline: escape(site.tagline),
+      name: escape(site.name), logo: escape(assetUrl(site.logo)), tagline: escape(site.tagline),
       inert: filename === "weald.html" ? " inert" : "",
       cartCurrent: filename === "cart.html" ? ' aria-current="page"' : "",
       links: site.navigation.map(({ url, label }) => `<a href="${escape(url)}"${filename === url ? ' aria-current="page"' : ""}>${escape(label)}</a>`).join("\n    "),
@@ -76,7 +77,7 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
       name: escape(site.name), description: escape(site.footerDescription), year: escape(site.copyrightYear),
       inert: filename === "weald.html" ? " inert" : "",
     }),
-    logo: escape(site.logo),
+    logo: escape(assetUrl(site.logo)),
     contactEmail: escape(site.contactEmail),
     shippingPrices: shippingInformationHtml(escape),
   });
@@ -104,12 +105,12 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
       lore: lore.title || collection.loreHtml ? `<section class="section lore-section"><p class="lore-mark" aria-hidden="true">${escape(lore.mark)}</p>
         <div class="lore-copy"><p class="eyebrow">${inline(lore.eyebrow)}</p>${lore.title ? `<h2>${inline(lore.title)}</h2>` : ""}
         ${collection.loreHtml || (lore.paragraphs || []).map((paragraph) => `<p>${inline(paragraph)}</p>`).join("")}</div></section>` : "",
-      images: (collection.images || []).map((image) => `<img src="${escape(image.src)}" alt="${escape(image.alt)}" loading="lazy">`).join(""),
+      images: (collection.images || []).map((image) => `<img src="${escape(assetUrl(image.src))}" alt="${escape(image.alt)}" loading="lazy">`).join(""),
       name: escape(collection.name), id: escape(collection.id),
     });
     const populated = withFallbackLinks(html, /<div[^>]+data-product-grid[^>]*><\/div>/,
       productLinks(liveProducts.filter((product) => product.collection === collection.id)));
-    const metadata = { title, description: collection.description, image: collection.image && absolute(collection.image) };
+    const metadata = { title, description: collection.description, image: collection.image && absolute(assetUrl(collection.image)) };
     await write(collection.url, publish(collectionPath(collection), populated, metadata));
     for (const alias of collection.legacyUrls || []) {
       await write(alias, publish(collectionPath(collection), populated, { ...metadata, noIndex: true }));
@@ -123,7 +124,7 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
     const relatedStories = (product.stories || []).map((story) => ({ url: storyPath(story), name: story.title }));
     const html = fallback(pages.get("product.html"), `<section class="section product-page">
       <div class="product-page-layout">
-        ${image ? `<img src="${escape(image.src)}" alt="${escape(image.alt)}" />` : ""}
+        ${image ? `<img src="${escape(assetUrl(image.src))}" alt="${escape(image.alt)}" />` : ""}
         <div class="product-page__details">
           <h1>${escape(product.name)}</h1><p class="price">${escape(productDisplayPrice(product))}</p>
           <p>${escape(product.description)}</p>
@@ -134,9 +135,9 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
       </div>
     </section>`);
     const description = product.description || `${product.name} by ${site.name}.`;
-    const metadata = { title, description, image: image && absolute(image.src), structuredData: {
+    const metadata = { title, description, image: image && absolute(assetUrl(image.src)), structuredData: {
       "@context": "https://schema.org", "@type": "Product", name: product.name, description, url: absolute(url),
-      ...(image ? { image: product.images.map(({ src }) => absolute(src)) } : {}),
+      ...(image ? { image: product.images.map(({ src }) => absolute(assetUrl(src))) } : {}),
     } };
     await write(`${url.slice(1)}.html`, publish(url, html, metadata));
     for (const alias of product.legacySlugs || []) {
@@ -172,7 +173,7 @@ export async function renderSite(directory, content, shippingInformationHtml, ca
     if (collection) links.unshift({ url: collectionPath(collection), name: collection.name });
     const html = fill(storyTemplate, {
       ...common(), title: escape(title), description: escape(story.excerpt), anchor: `${url}#main-content`,
-      category: escape(story.category), name: escape(story.title), story: story.loreHtml,
+      category: story.category ? `<p class="eyebrow">${escape(story.category)}</p>` : "", name: escape(story.title), story: story.loreHtml,
       relationships: links.length ? `<h2>Related pages</h2>${linkList(links)}` : "",
     });
     const metadata = { title, description: story.excerpt };

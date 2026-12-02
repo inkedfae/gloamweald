@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-paths.js";
 import { findPendantOption, productById } from "./product-catalog.js";
 import { escapeHtml } from "./storefront-links.js";
 import { cardImageAttributes } from "./storefront-media.js";
@@ -204,7 +205,7 @@ function openLightbox(productId, imageIndex, pendantId) {
     .map(
       (image) => `
         <div class="lightbox-slide">
-          <img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" />
+          <img src="${escapeHtml(assetUrl(image.src))}" alt="${escapeHtml(image.alt)}" />
         </div>
       `,
     )
@@ -297,7 +298,7 @@ export function renderProductPageGallery(product, images = product.images || [])
           aria-label="Open image ${index + 1} of ${images.length} for ${escapeHtml(product.name)} full-screen"
         >
           <img
-            src="${escapeHtml(image.src)}"
+            src="${escapeHtml(assetUrl(image.src))}"
             alt="${escapeHtml(image.alt)}"
             ${index === 0 ? "" : 'loading="lazy"'}
           />

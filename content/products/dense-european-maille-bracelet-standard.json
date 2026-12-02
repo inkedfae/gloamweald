@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "bracelets",
+  "preset": "standard-bracelet",
   "lengthPrices": {
     "16": 100,
     "17": 104,
@@ -14,9 +15,8 @@
     "22": 126
   },
   "defaultLengthCm": 19,
-  "weave": "European 4-in-1 - Dense",
-  "weaveFamily": "European",
   "productFamily": "dense-european-maille-bracelet",
+  "weave": "European 4-in-1 - Dense",
   "profile": "standard",
   "aesthetics": [
     "armoured",
@@ -40,5 +40,5 @@
     }
   },
   "displayOrder": 18,
-  "preset": "standard-bracelet"
+  "weaveFamily": "European"
 }

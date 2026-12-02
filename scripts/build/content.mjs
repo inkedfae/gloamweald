@@ -3,10 +3,32 @@ import path from "node:path";
 import Ajv from "ajv";
 import MarkdownIt from "markdown-it";
 import { parse } from "yaml";
+import { assetUrl } from "../../src/asset-paths.js";
 import { PUBLIC_PAGES } from "./public-files.mjs";
 
 const read = (file) => fs.readFile(file, "utf8");
 const markdown = new MarkdownIt({ html: false });
+export function assetPathFromUrl(url) {
+  const [pathname] = url.split(/[?#]/);
+  return decodeURIComponent(pathname.replace(/^\.?\//, ""));
+}
+
+const renderImage = markdown.renderer.rules.image;
+markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
+  const token = tokens[index];
+  const source = token.attrGet("src");
+  const filename = assetPathFromUrl(source);
+  env.images.push({ src: filename });
+  token.attrSet("src", "/" + assetUrl(filename) + source.slice(source.split(/[?#]/)[0].length));
+  return renderImage(tokens, index, options, env, renderer);
+};
+
+function renderLore(source) {
+  const images = [];
+  const loreHtml = markdown.render(source, { images });
+  return { loreHtml, ...(images.length ? { loreImages: images } : {}) };
+}
+
 const definitions = new Ajv({ allErrors: true, strict: false, multipleOfPrecision: 8 });
 const kinds = ["common", "product", "collection", "story", "catalogue", "presets", "shipping", "site", "world"];
 
@@ -45,7 +67,7 @@ export async function loadContent() {
       const findings = validateSchema(kind, fields, file);
       errors.push(...findings);
       if (findings.length) return null;
-      if (sections) return { ...fields, lore: sections[2].trim(), loreHtml: markdown.render(sections[2].trim().replace(/\n[ \t]+\n/g, "\n")) };
+      if (sections) return { ...fields, lore: sections[2].trim(), ...renderLore(sections[2].trim().replace(/\n[ \t]+\n/g, "\n")) };
       return fields;
     } catch (cause) {
       error(file, "content", cause.message);
@@ -112,7 +134,7 @@ export async function loadContent() {
     if (entry.lore?.markdown) {
       if (entry.lore.paragraphs?.length) error(entry.file, "lore", "Choose Markdown or inline paragraphs.");
       try {
-        entry.loreHtml = markdown.render(await read(path.join("content/collections", entry.lore.markdown)));
+        Object.assign(entry, renderLore(await read(path.join("content/collections", entry.lore.markdown))));
       } catch {
         error(entry.file, "lore.markdown", `File "${entry.lore.markdown}" is missing from content/collections/.`);
       }
@@ -122,6 +144,7 @@ export async function loadContent() {
     route(entry.file, "id", "/stories/" + entry.id);
     for (const alias of entry.legacySlugs || []) route(entry.file, "legacySlugs", "/stories/" + alias);
     if (entry.publication === "published" && !entry.lore) error(entry.file, "story", "Add the story below the metadata.");
+    if (entry.publication === "published" && !entry.excerpt) warn(entry.file, "excerpt", "Add a short description for The Weald and search previews when available.");
     if (entry.category && !world.categories.includes(entry.category)) error(entry.file, "category", `Choose ${world.categories.join(", ")}.`);
     relationship(entry, "collectionId", collectionIndex, entry.collectionId);
   }
@@ -138,6 +161,30 @@ export async function loadContent() {
       error(file, "useStandardLengths", "Choose a preset that supplies standard length ranges.");
     }
     const preset = presets.products[entry.preset];
+    if (entry.useStandardLengths && (lengthPrices || customisation?.length)) {
+      error(file, "useStandardLengths", "Use preset lengths, lengthPrices, or a custom length configuration.");
+    }
+    if (entry.defaultLengthCm !== undefined && !lengthPrices) {
+      error(file, "defaultLengthCm", "Use this with lengthPrices. For custom lengths, use customisation.length.defaultValue.");
+    }
+    if (Object.hasOwn(entry.alternativeClasps || {}, entry.includedClaspId || preset?.includedClaspId || "")) {
+      error(file, "alternativeClasps", "Keep the included clasp out of the alternative list.");
+    }
+    for (const [name, options] of Object.entries(customisation || {})) {
+      if (options?.enabled === false && (options.options?.length || options.allowedOptionIds?.length ||
+          options.includedOptionId || options.optionOverrides || options.defaultValue !== undefined ||
+          options.compatibleClaspIds || options.lengthCm !== undefined || options.priceDelta !== undefined)) {
+        error(file, `customisation.${name}`, "Remove option settings from a disabled selector.");
+      }
+    }
+    if (customisation?.extender?.options?.length && (customisation.extender.lengthCm !== undefined || customisation.extender.priceDelta !== undefined)) {
+      error(file, "customisation.extender", "Choose an extender options list or single-length settings.");
+    }
+    if (publication === "published") {
+      if (!entry.images?.length) warn(file, "images", "Add a product photograph when available.");
+      if (!entry.description) warn(file, "description", "Add a description for shoppers.");
+      if (!entry.material && !preset?.material) warn(file, "material", "Describe the material when applicable.");
+    }
     if (entry.alternativeClasps && !entry.includedClaspId && !preset?.includedClaspId) {
       error(file, "includedClaspId", "Choose the included clasp or a preset that supplies it.");
     }
@@ -158,7 +205,7 @@ export async function loadContent() {
       if (new Set(lengths).size !== lengths.length) error(file, "lengthPrices", "Two keys specify the same length.");
       if (!lengths.includes(entry.defaultLengthCm)) error(file, "defaultLengthCm", "Choose one of the listed lengths.");
       if (entry.price?.amount !== undefined) error(file, "price.amount", "Use a fixed price or lengthPrices.");
-      if (customisation?.length?.options || customisation?.length?.defaultValue !== undefined || customisation?.length?.enabled === false) {
+      if (customisation?.length?.options || customisation?.length?.defaultValue !== undefined || customisation?.length?.enabled === false || customisation?.length?.required === false) {
         error(file, "customisation.length", "Use lengthPrices to supply the lengths, prices and default length.");
       }
     }
@@ -175,8 +222,14 @@ export async function loadContent() {
     }
   }
 
-  if (!Object.hasOwn(shipping.methods, "au-standard")) {
-    error("content/settings/shipping.json", "methods", "Keep au-standard as the default domestic method.");
+  const standard = shipping.methods["au-standard"];
+  const international = shipping.methods["international-quote"];
+  const shippingFile = "content/settings/shipping.json";
+  if (!standard?.countries.includes("AU") || standard.quoteRequired) {
+    error(shippingFile, "methods.au-standard", "Keep a priced default method for Australia.");
+  }
+  if (!international?.countries.includes("INTL") || !international.quoteRequired) {
+    error(shippingFile, "methods.international-quote", "Keep the international quote-only method.");
   }
   for (const [id, method] of Object.entries(shipping.methods)) {
     if (method.quoteRequired !== (method.baseAmount === null) && (method.quoteRequired || method.baseAmount === null)) {
@@ -184,6 +237,14 @@ export async function loadContent() {
     }
     if (method.countries.includes("INTL") && (!method.quoteRequired || method.countries.includes("AU"))) {
       error("content/settings/shipping.json", `methods.${id}.countries`, "International delivery is quote-only. Use separate domestic methods.");
+    }
+    if (method.countries.includes("AU") && (method.quoteRequired || !method.requiresAddress || !method.displayLabel)) {
+      error(shippingFile, `methods.${id}`, "Australian tracked methods need a price, address, and displayed description.");
+    }
+    if (method.thresholdRate !== undefined && ((id === "au-standard" && method.thresholdRate !== 0) ||
+        (id === "au-express" && (method.thresholdRate <= 0 || standard?.thresholdRate !== 0)) ||
+        !["au-standard", "au-express"].includes(id) || shipping.freeStandardThreshold <= 0)) {
+      error(shippingFile, `methods.${id}.thresholdRate`, "Use zero for free standard shipping and a positive express upgrade at a positive threshold.");
     }
     if (method.thresholdRate !== undefined && (method.baseAmount == null || method.thresholdRate > method.baseAmount)) {
       error("content/settings/shipping.json", `methods.${id}.thresholdRate`, "Enter a discounted domestic rate at or below the base amount.");
@@ -195,10 +256,33 @@ export async function loadContent() {
     if (preset.includedClaspId && !Object.hasOwn(settings.clasps, preset.includedClaspId)) {
       error(sharedPresets, `products.${id}.includedClaspId`, "Choose an existing shared clasp.");
     }
-    for (const range of preset.provisionalLength?.ranges || []) {
-      if (range.to < range.from || (range.to - range.from) / range.step > 100) {
-        error(sharedPresets, `products.${id}.provisionalLength.ranges`, "Use an increasing range with at most 101 options.");
+    const ranges = preset.provisionalLength?.ranges || [];
+    const field = `products.${id}.provisionalLength.ranges`;
+    let count = 0;
+    const seen = new Set();
+    for (const range of ranges) {
+      const steps = (range.to - range.from) / range.step;
+      if (steps < 0 || steps > 100) {
+        error(sharedPresets, field, "Use an increasing range with at most 101 options.");
+        continue;
       }
+      if (Math.abs(steps - Math.round(steps)) > 0.0001) error(sharedPresets, field, "Choose boundaries that align with the step.");
+      for (let value = range.from; value <= range.to + 0.0001; value += range.step) {
+        const rounded = Math.round(value * 10) / 10;
+        if (++count > 101) {
+          error(sharedPresets, field, "Offer at most 101 effective lengths per preset.");
+          break;
+        }
+        if (seen.has(rounded)) {
+          error(sharedPresets, field, `Duplicate effective length ${rounded}. Check overlapping ranges or steps smaller than 0.1 cm.`);
+          break;
+        }
+        seen.add(rounded);
+      }
+    }
+    const extenderValues = preset.extender?.options?.map(({ value }) => Number(value)) || [];
+    if (new Set(extenderValues).size !== extenderValues.length) {
+      error(sharedPresets, `products.${id}.extender.options`, "Remove duplicate extender lengths.");
     }
   }
   if (errors.length) throw new ContentError(errors.join("\n"));
@@ -207,9 +291,21 @@ export async function loadContent() {
   const stripFile = ({ file, ...data }) => data;
   const archivedProduct = ({ id, name, slug, legacySlugs }) => ({ id, name, slug, legacySlugs, publication: "archived" });
   const publicCollections = collections.filter((entry) => entry.publication === "published").sort(byOrder).map(stripFile);
-  const publicStories = stories.filter((entry) => entry.publication === "published").sort(byOrder).map(stripFile);
-  const publicProducts = products.filter((entry) => entry.publication !== "draft").sort(byOrder)
-    .map((entry) => entry.publication === "archived" ? archivedProduct(entry) : stripFile(entry));
+  const publishedCollectionIds = new Set(publicCollections.map(({ id }) => id));
+  const publicStories = stories.filter((entry) => entry.publication === "published").sort(byOrder).map((entry) => {
+    const record = stripFile(entry);
+    if (!publishedCollectionIds.has(record.collectionId)) delete record.collectionId;
+    return record;
+  });
+  const publishedStoryIds = new Set(publicStories.map(({ id }) => id));
+  const publicProducts = products.filter((entry) => entry.publication !== "draft").sort(byOrder).map((entry) => {
+    if (entry.publication === "archived") return archivedProduct(entry);
+    const record = stripFile(entry);
+    if (!publishedCollectionIds.has(record.collection)) delete record.collection;
+    if (record.storyIds) record.storyIds = record.storyIds.filter((id) => publishedStoryIds.has(id));
+    if (!publishedStoryIds.has(record.primaryStoryId)) delete record.primaryStoryId;
+    return record;
+  });
   return {
     data: { products: publicProducts, collections: publicCollections, stories: publicStories,
       world: { ...world, book: { ...world.book, paragraphs: intro.trim().split(/\r?\n\s*\r?\n/) } },

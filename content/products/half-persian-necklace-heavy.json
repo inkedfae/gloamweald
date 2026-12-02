@@ -4,6 +4,7 @@
   "publication": "published",
   "orderable": true,
   "type": "necklaces",
+  "preset": "standard-necklace",
   "lengthPrices": {
     "41": 97,
     "46": 105,
@@ -11,9 +12,8 @@
     "56": 120
   },
   "defaultLengthCm": 51,
-  "weave": "Half-Persian 4-in-1",
-  "weaveFamily": "Persian",
   "productFamily": "half-persian-necklace",
+  "weave": "Half-Persian 4-in-1",
   "profile": "heavy",
   "aesthetics": [
     "industrial",
@@ -40,5 +40,5 @@
     }
   },
   "displayOrder": 6,
-  "preset": "standard-necklace"
+  "weaveFamily": "Persian"
 }
