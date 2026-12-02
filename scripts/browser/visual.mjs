@@ -6,8 +6,9 @@ import pixelmatch from "pixelmatch";
 import { browserContext, openPreview, viewports } from "./preview.mjs";
 
 async function capture(source, output) {
-  const { GLOAMWEALD_PRODUCTS: products, GLOAMWEALD_ARCHIVED_PRODUCTS: archived } =
+  const { GLOAMWEALD_PRODUCTS: products, GLOAMWEALD_ARCHIVED_PRODUCTS: archived, canPurchaseProduct, configuredCartLine } =
     await import(pathToFileURL(path.resolve(source, "src/product-catalog.js")));
+  const purchase = products.find((product) => canPurchaseProduct(product));
   const productRoutes = (items) => items.flatMap((product) => [product.slug || product.id, ...(product.legacySlugs || [])]
     .map((slug) => ["/products/" + slug, "product-" + slug]));
   const routes = [
@@ -17,6 +18,9 @@ async function capture(source, output) {
     ["/shop.html", "shop-filter"], ["/shop.html", "shop-hover"], ["/shop.html", "gallery"],
     ["/weald.html", "weald-reveal"], ["/weald.html", "weald-story"], ["/weald.html", "weald-book"],
   ];
+  if (purchase) {
+    routes.push(["/cart.html", "cart-filled"], ["/success.html?provider=stripe&session_id=cs_test_fixture", "success-paid"]);
+  }
   for (const story of await fs.readdir(path.join(source, "stories")).catch(() => [])) {
     routes.push(["/stories/" + story.replace(/\.html$/, ""), "story-" + story.replace(/\.html$/, "")]);
   }
@@ -34,14 +38,27 @@ async function capture(source, output) {
       for (const [route, state] of routes) {
         await page.goto(preview.origin + route);
         await page.locator("[data-cart-link]").waitFor({ state: "attached" });
-        if (state === "shop-filter") await page.locator("#shop-search").fill("Functional Wallet Chain");
-        if (state === "shop-hover" && device === "desktop") await page.locator(".product-photo").first().hover();
-        if (state === "gallery") await page.locator(".product-photo").first().click();
+        const photo = page.locator(".product-photo").first();
+        if (state === "shop-filter" && products.length) await page.locator("#shop-search").fill(products[0].name);
+        if (state === "shop-hover" && device === "desktop" && await photo.count()) await photo.hover();
+        if (state === "gallery" && await photo.count()) await photo.click();
         if (state.startsWith("weald-")) {
           await page.locator(".weald-cover__reveal button").click();
-          if (state === "weald-story") await page.locator(".tale-card").filter({ hasText: "The bone chain" }).click();
-          if (state === "weald-book") await page.locator('[data-weald-book-turn="1"]').click();
+          const story = page.locator(".tale-card").first();
+          const nextPage = page.locator('[data-weald-book-turn="1"]');
+          if (state === "weald-story" && await story.count()) await story.click();
+          if (state === "weald-book" && await nextPage.count() && await nextPage.isEnabled()) await nextPage.click();
         }
+        if (state === "cart-filled") {
+          const line = configuredCartLine({ productId: purchase.id });
+          await page.evaluate(({ productId, quantity, selections, reference, key }) => {
+            localStorage.setItem("gloamweald-cart", JSON.stringify([{ productId, quantity, selections }]));
+            localStorage.setItem("gloamweald-cart-checkout", JSON.stringify([{ reference, lines: [{ key, quantity }] }]));
+          }, { ...line, reference: "cs_test_fixture" });
+          await page.reload();
+          await page.locator(".cart-line").first().waitFor();
+        }
+        if (state === "success-paid") await page.getByText("Stripe payment confirmed.", { exact: true }).waitFor();
         await page.evaluate(async () => {
           await document.fonts.ready;
           const visible = [...document.images].filter((image) => {

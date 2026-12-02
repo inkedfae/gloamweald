@@ -15,7 +15,7 @@ Gloamweald is a Cloudflare Pages storefront for handmade chainmail, with stories
 
 ## Preview an edit
 
-Install Node.js 24, then run these commands from the repository folder.
+Install the Node.js version in `.nvmrc`, then run these commands from the repository folder.
 
 ```sh
 npm ci
