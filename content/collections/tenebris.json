@@ -1,0 +1,23 @@
+{
+  "id": "tenebris",
+  "publication": "published",
+  "name": "Tenebris",
+  "url": "collection-tenebris.html",
+  "description": "Tenebris: a Gloamweald chainmail collection of veiled light and night relics.",
+  "deck": "Keep one small light where the dark cannot reach it.",
+  "number": "II",
+  "cardDescription": "Relics carried through a city where the lamps have gone low.",
+  "linkLabel": "Enter Tenebris",
+  "theme": "tenebris",
+  "images": [],
+  "lore": {
+    "mark": "☾",
+    "eyebrow": "The city below dusk",
+    "title": "When the lamps went low.",
+    "paragraphs": [
+      "No one remembers whether the sun abandoned Tenebris or the city simply sank beneath it. Its people learned to carry their light in smaller things: a stone, a relic, a glint of metal beneath a sleeve.",
+      "These pieces hold fragments rather than answers—fossil, gemstone, and steel arranged like keepsakes from a place that only exists after nightfall."
+    ]
+  },
+  "displayOrder": 2
+}

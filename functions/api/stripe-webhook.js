@@ -1,55 +1,37 @@
-import {
-  assertStripeMode,
-  json,
-  checkoutRequestMode,
-  verifyStripeWebhookSignature,
-} from "../../src/checkout-shared.js";
-import { sendStripeOrderEmailsOnce } from "../../src/customer-order-emails.js";
+import { stripeAdjustment, stripeAdjustmentTypes } from "../../src/payment-adjustments.js";
+import { isLegacyStripeSession, recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
+import { readRequestText, json, retrieveStripeCheckoutSession, verifyStripeWebhookSignature } from "../../src/checkout-shared.js";
+import { identifyWebhook, ordersContext } from "../../src/order-http.js";
+import { acceptPaymentEvent } from "../../src/order-providers.js";
 
-/*
-  Cloudflare Pages route:
-  /functions/api/stripe-webhook.js -> /api/stripe-webhook
+const activity = new Set([
+  "checkout.session.completed", "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed", "checkout.session.expired", ...stripeAdjustmentTypes,
+]);
 
-  Configure this endpoint in Stripe Dashboard and set STRIPE_WEBHOOK_SECRET in
-  Cloudflare Pages. The raw request body is verified before any event is trusted.
-*/
 export async function onRequestPost(context) {
   try {
-    const rawBody = await context.request.text();
-    const signature = context.request.headers.get("Stripe-Signature") || "";
-    const event = await verifyStripeWebhookSignature(context.env, rawBody, signature);
-    const session = event.data?.object;
-    const preview = checkoutRequestMode(context);
-
-    if (
-      (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
-      session?.payment_status === "paid"
-    ) {
-      assertStripeMode(context.env, preview);
-      if (preview && (event.livemode !== false || session.livemode !== false)) {
-        return json(400, { received: false, error: "Preview checkout requires a Stripe test event." });
-      }
-
-      const test = event.livemode === false || session.livemode === false;
-      const testRecipient = test ? String(context.env.CHECKOUT_TEST_EMAIL || "").trim() : "";
-      if (test && !testRecipient) return json(200, { received: true });
-
-      try {
-        await sendStripeOrderEmailsOnce(context.env, session, testRecipient);
-      } catch (error) {
-        return json(500, {
-          received: false,
-          error: "Stripe payment was confirmed, but one or more order emails could not be sent. Stripe should retry this webhook.",
-        });
-      }
+    const { db, env, request, test } = await ordersContext(context, "stripe");
+    let event;
+    try {
+      event = await verifyStripeWebhookSignature(env, await readRequestText(request, 512 * 1024), request.headers.get("Stripe-Signature") || "");
+      identifyWebhook(event);
+    } catch {
+      return json(400, { error: "Invalid Stripe signature or event." });
     }
-
+    if (event.livemode !== !test) return json(400, { error: "Stripe event did not match this environment." });
+    if (!activity.has(event.type)) return json(200, { received: true });
+    const object = event.data.object;
+    const adjustment = stripeAdjustment(event);
+    if (!adjustment && isLegacyStripeSession(object) && object.payment_status === "paid") {
+      await recoverLegacyStripeOrder(db, env, await retrieveStripeCheckoutSession(env, object.id));
+    }
+    await acceptPaymentEvent(
+      db, env, "stripe", event, adjustment ? null : object.id,
+      adjustment?.reference || object.client_reference_id || object.metadata?.reference, adjustment,
+    );
     return json(200, { received: true });
-  } catch (error) {
-    return json(400, { received: false, error: error.message });
+  } catch {
+    return json(503, { error: "Stripe event could not be processed. Please retry." });
   }
-}
-
-export function onRequest() {
-  return json(405, { error: "Method not allowed" });
 }

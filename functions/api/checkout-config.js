@@ -1,10 +1,10 @@
+import { CURRENCY } from "../../src/money.js";
+import { ordersContext } from "../../src/order-http.js";
 import {
-  assertCheckoutConfigured,
   checkoutRequestMode,
   json,
   paypalEnvironment,
   previewCheckoutEnabled,
-  stripeCheckoutConfigured,
 } from "../../src/checkout-shared.js";
 
 /*
@@ -25,10 +25,14 @@ export async function onRequestGet(context) {
   } catch (error) {
     previewError = error.message;
   }
-  const stripeConfigured = !previewError && stripeCheckoutConfigured(env, previewCheckout);
+  let stripeConfigured = false;
+  try {
+    await ordersContext(context, "stripe");
+    stripeConfigured = true;
+  } catch {}
   if (!previewError) {
     try {
-      assertCheckoutConfigured(env, previewCheckout);
+      await ordersContext(context, "paypal");
       paypalConfigured = true;
     } catch {
       // PayPal can be unavailable even when Stripe is ready.
@@ -41,7 +45,7 @@ export async function onRequestGet(context) {
     stripeConfigured,
     previewCheckout,
     ...(paypalConfigured ? { paypalClientId: env.PAYPAL_CLIENT_ID } : {}),
-    currency: "AUD",
+    currency: CURRENCY,
     paypalEnv: previewCheckout ? "sandbox" : paypalEnvironment(env),
     error: paypalConfigured ? "" : previewError || "PayPal checkout is not configured yet.",
     stripeError: stripeConfigured

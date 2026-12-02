@@ -1,0 +1,58 @@
+{
+  "id": "half-persian-necklace-light",
+  "name": "Half-Persian Necklace - Light",
+  "publication": "published",
+  "orderable": true,
+  "type": "necklaces",
+  "preset": "standard-necklace",
+  "lengthPrices": {
+    "41": 123,
+    "46": 134,
+    "51": 145,
+    "56": 156
+  },
+  "defaultLengthCm": 51,
+  "productFamily": "half-persian-necklace",
+  "weave": "Half-Persian 4-in-1",
+  "profile": "light",
+  "aesthetics": [
+    "minimal",
+    "industrial"
+  ],
+  "description": "A fine Half-Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear and ideal for layering with other chains and pendants.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
+      "alt": "Light Half-Persian necklace draped over a black display bust"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_light_necklace_ringclasp.jpg",
+      "alt": "Light Half-Persian necklace on a display bust with the ring clasp at the front"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_weightcomparison_necklace.jpg",
+      "alt": "Light, standard and heavy Half-Persian necklaces layered on the same display bust"
+    }
+  ],
+  "alternativeClasps": {
+    "ring-clasp": {
+      "dimensions": "12 mm",
+      "priceDelta": 2.75,
+      "image": "assets/images/catalogue/hp4-1_light_necklace_ringclasp.jpg"
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 5,
+    "finishedThicknessMm": 3,
+    "approximateDimensions": true,
+    "referenceRing": {
+      "internalDiameterMm": 5,
+      "wireDiameterMm": 1
+    }
+  },
+  "displayOrder": 4,
+  "legacySlugs": [
+    "half-persian-necklace-light-build"
+  ],
+  "weaveFamily": "Persian"
+}

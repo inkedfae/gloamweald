@@ -1,0 +1,67 @@
+{
+  "id": "persian-dragonback-bracelet-micromaille",
+  "name": "Persian Dragonback Bracelet - Micromaille",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "16": 245,
+    "17": 258,
+    "18": 272,
+    "19": 285,
+    "20": 298,
+    "21": 311,
+    "22": 325
+  },
+  "defaultLengthCm": 19,
+  "productFamily": "persian-dragonback-bracelet",
+  "weave": "Persian Dragonback",
+  "profile": "micromaille",
+  "aesthetics": [
+    "armoured",
+    "dark-romantic"
+  ],
+  "description": "Intricate Persian chainmail woven on a miniature scale. Tiny interlocking steel rings form a finely articulated, ridged structure reminiscent of overlapping scales, bringing the complexity of heavier maille into a delicate silhouette.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_1.jpg",
+      "alt": "Persian Dragonback micromaille bracelet laid in a circle"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_2.jpg",
+      "alt": "Persian Dragonback micromaille bracelet held in a hand for scale"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_3.jpg",
+      "alt": "Persian Dragonback micromaille bracelet angled to show its fine weave"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_carabiner.jpg",
+      "alt": "Persian Dragonback micromaille bracelet with the carabiner in the foreground"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_toggle.jpg",
+      "alt": "Persian Dragonback micromaille bracelet with the straight toggle bar and ring unfastened"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_toggle2.jpg",
+      "alt": "Persian Dragonback micromaille bracelet with its straight-bar toggle fastened"
+    }
+  ],
+  "alternativeClasps": {
+    "toggle": {
+      "name": "Toggle (Straight bar)",
+      "priceDelta": 1,
+      "image": "assets/images/catalogue/dragonback_micro_bracelet_toggle.jpg"
+    }
+  },
+  "specifications": {
+    "referenceRing": {
+      "internalDiameterMm": 3.6,
+      "wireDiameterMm": 0.7
+    }
+  },
+  "displayOrder": 20,
+  "weaveFamily": "Persian"
+}

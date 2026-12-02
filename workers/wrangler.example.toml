@@ -1,0 +1,20 @@
+# Copy to wrangler.local.toml and enter the live D1 database ID.
+# Duplicate this file outside Git for a separate test Worker and database if desired.
+name = "gloamweald-orders"
+main = "orders-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+ORDER_MODE = "live"
+PAYPAL_ENV = "live"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "ORDER_DB"
+database_name = "gloamweald-orders"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../migrations"

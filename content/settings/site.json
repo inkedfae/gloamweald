@@ -1,0 +1,31 @@
+{
+  "name": "Gloamweald",
+  "tagline": "Chainmail for the contemporary changeling",
+  "footerDescription": "Handmade chainmail jewellery & accessories · Brisbane, Australia",
+  "copyrightYear": 2026,
+  "logo": "assets/images/many-eyed-raven-logo.jpg",
+  "contactEmail": "gloamweald@gmail.com",
+  "navigation": [
+    {
+      "url": "shop.html",
+      "label": "Shop"
+    },
+    {
+      "url": "weald.html",
+      "label": "The Weald"
+    },
+    {
+      "url": "about.html",
+      "label": "The maker"
+    },
+    {
+      "url": "care.html",
+      "label": "Care"
+    },
+    {
+      "url": "contact.html",
+      "label": "Contact"
+    }
+  ],
+  "origin": "https://gloamweald.com"
+}

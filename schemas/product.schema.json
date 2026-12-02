@@ -1,0 +1,396 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald product",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "publication": {
+      "$ref": "common.schema.json#/definitions/publication"
+    },
+    "displayOrder": {
+      "$ref": "common.schema.json#/definitions/order"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "orderable": {
+      "type": "boolean",
+      "description": "Allow purchase once published. Use false for enquiry-only."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "legacySlugs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "description": {
+      "type": "string"
+    },
+    "preset": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Optional named sizing and hardware defaults in content/settings/product-presets.json."
+    },
+    "lengthPrices": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,2}(?:\\.[0-9]+)?$|^0\\.[0-9]+$"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/definitions/price"
+      },
+      "minProperties": 1,
+      "description": "Full AUD price by finished length in centimetres."
+    },
+    "defaultLengthCm": {
+      "description": "Default selected length in centimetres. Must be a key in lengthPrices.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000,
+          "multipleOf": 0.01
+        },
+        "currency": {
+          "const": "AUD"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "placeholderPrice": {
+      "type": "boolean"
+    },
+    "weave": {
+      "type": "string"
+    },
+    "weaveFamily": {
+      "type": "string"
+    },
+    "productFamily": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "aesthetics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "collection": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "storyIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true,
+      "description": "Story IDs in display order. The first published story supplies the main lore unless primaryStoryId is set."
+    },
+    "primaryStoryId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "images": {
+      "$ref": "common.schema.json#/definitions/images"
+    },
+    "material": {
+      "type": "string"
+    },
+    "constructionStyle": {
+      "type": "string"
+    },
+    "clasp": {
+      "type": "string"
+    },
+    "dimensions": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "claspNote": {
+      "type": "string"
+    },
+    "includedClaspId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "alternativeClasps": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/definitions/option"
+      }
+    },
+    "claspOptions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/definitions/option"
+      }
+    },
+    "pendantId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "pendantOptions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/definitions/option"
+      }
+    },
+    "pendantAesthetics": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "uniqueItems": true
+      }
+    },
+    "useStandardLengths": {
+      "description": "Use the named preset's length ranges. Choose this, lengthPrices, or customisation.length.",
+      "type": "boolean"
+    },
+    "customisation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "length": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "label": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "customOrder": {
+              "type": "boolean"
+            },
+            "helperText": {
+              "type": "string"
+            },
+            "toleranceNote": {
+              "type": "string"
+            },
+            "defaultValue": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/definitions/lengthOption"
+              }
+            },
+            "mode": {
+              "type": "string"
+            },
+            "inputType": {
+              "enum": [
+                "select",
+                "radio"
+              ]
+            },
+            "construction": {
+              "$ref": "common.schema.json#/definitions/construction"
+            }
+          }
+        },
+        "clasp": {
+          "$ref": "common.schema.json#/definitions/keyChoice"
+        },
+        "extender": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/definitions/extenderOption"
+              }
+            },
+            "compatibleClaspIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "uniqueItems": true
+            },
+            "lengthCm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000
+            },
+            "priceDelta": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000,
+              "multipleOf": 0.01
+            },
+            "helperText": {
+              "type": "string"
+            }
+          }
+        },
+        "pendant": {
+          "$ref": "common.schema.json#/definitions/keyChoice"
+        },
+        "hardwareNote": {
+          "type": "string"
+        }
+      }
+    },
+    "specifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "construction": {
+          "type": "string"
+        },
+        "finishedWidthMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "finishedThicknessMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "approximateDimensions": {
+          "type": "boolean"
+        },
+        "advertisedLengthCm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "referenceRing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "internalDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wireDiameterMm": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "internalDiameterMm",
+            "wireDiameterMm"
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication"
+        ]
+      },
+      "then": {
+        "required": [
+          "name",
+          "type",
+          "orderable"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "lengthPrices"
+        ]
+      },
+      "then": {
+        "required": [
+          "defaultLengthCm"
+        ]
+      }
+    }
+  ]
+}

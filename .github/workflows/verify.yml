@@ -1,0 +1,31 @@
+name: Verify storefront
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: storefront-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Bundle Pages Functions with Wrangler 3.114.17
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npm exec --yes --package=wrangler@3.114.17 -- wrangler pages functions build functions --build-output-directory dist --outdir "$RUNNER_TEMP/pages-functions-v3"
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run test:routes

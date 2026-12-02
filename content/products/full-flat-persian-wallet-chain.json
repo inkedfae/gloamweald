@@ -1,0 +1,41 @@
+{
+  "id": "full-flat-persian-wallet-chain",
+  "name": "Full Flat Persian Wallet Chain",
+  "publication": "published",
+  "orderable": true,
+  "type": "wallet-chains",
+  "preset": "standard-wallet-chain",
+  "lengthPrices": {
+    "45": 137,
+    "55": 164,
+    "65": 191,
+    "75": 218
+  },
+  "defaultLengthCm": 55,
+  "productFamily": "full-flat-persian-wallet-chain",
+  "weave": "Full Flat Persian 5-in-1",
+  "profile": "heavy",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with durable, marine-grade hardware and featuring an optional raven skull pendant.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_walletchain_1.jpg",
+      "alt": "Full Flat Persian wallet chain with a carabiner at each end and a raven skull pendant"
+    },
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_walletchain_2.jpg",
+      "alt": "Close-up of the raven skull pendant and carabiner on the Full Flat Persian wallet chain"
+    }
+  ],
+  "pendantId": "raven-skull",
+  "pendantAesthetics": {
+    "raven-skull": [
+      "folkloric"
+    ]
+  },
+  "displayOrder": 9,
+  "weaveFamily": "Persian"
+}

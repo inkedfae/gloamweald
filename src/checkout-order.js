@@ -1,21 +1,26 @@
+import { CURRENCY } from "./money.js";
 import { checkoutConfiguredLineItem } from "./product-catalog.js";
 import { CHECKOUT_SHIPPING_METHODS, checkoutShippingAmount } from "./shipping.js";
 
-const CURRENCY = "AUD";
+
 export function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
 }
 
 function safeText(value, maxLength = 400) {
-  return String(value || "").trim().slice(0, maxLength);
+  if (value == null) return "";
+  if (typeof value !== "string") throw new Error("Delivery details must be entered as text.");
+  if (value.length > maxLength) throw new Error(`A checkout field exceeds ${maxLength} characters.`);
+  return value.trim();
 }
 
-export function checkoutShippingForOrder(shippingId, subtotal) {
+export function checkoutShippingForOrder(shippingId, subtotal, country = "AU") {
   if (!Object.hasOwn(CHECKOUT_SHIPPING_METHODS, shippingId)) {
     throw new Error("Choose a valid shipping method.");
   }
   const method = CHECKOUT_SHIPPING_METHODS[shippingId];
 
+  if (!method.countries.includes(country)) throw new Error("Choose shipping available for your destination.");
   const amount = checkoutShippingAmount(shippingId, subtotal);
   if (amount === null || method.quoteRequired) {
     throw new Error("International shipping needs a custom quote before payment.");
@@ -32,11 +37,19 @@ function normaliseItems(input, preview) {
   const rawItems = Array.isArray(input.items) ? input.items : [];
   const lines = new Map();
   const options = { allowPlaceholderPrice: preview };
+  if (rawItems.length > 40) throw new Error("Place orders with more than 40 different configurations separately.");
 
   rawItems.forEach((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid cart item.");
+    if (item.quantity !== undefined && (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)) {
+      throw new Error("Choose a quantity between 1 and 10.");
+    }
+    if (item.selections !== undefined && (!item.selections || typeof item.selections !== "object" || Array.isArray(item.selections))) {
+      throw new Error("Invalid product options.");
+    }
     const line = checkoutConfiguredLineItem({
       productId: safeText(item.productId || item.id, 80),
-      quantity: Math.max(1, Math.min(10, Number(item.quantity) || 1)),
+      quantity: item.quantity ?? 1,
       selections: item.selections || {},
     }, options);
     const existing = lines.get(line.cartKey);
@@ -58,6 +71,7 @@ function normaliseItems(input, preview) {
 }
 
 function normaliseCustomer(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid customer details.");
   const customer = {
     name: safeText(input.name, 180),
     email: safeText(input.email, 180),
@@ -71,7 +85,7 @@ function normaliseCustomer(input = {}) {
   };
 
   if (!customer.name) throw new Error("Name is required.");
-  if (!customer.email || !customer.email.includes("@")) throw new Error("A valid email is required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error("A valid email is required.");
   return customer;
 }
 
@@ -104,10 +118,10 @@ export function normaliseOrder(input, { preview = false } = {}) {
     throw new Error("Local pickup is not available as a standard checkout option. Choose Australia Post shipping.");
   }
 
-  const shipping = checkoutShippingForOrder(shippingId, subtotal);
+  const shipping = checkoutShippingForOrder(shippingId, subtotal, customer.country);
   assertAustralianAddress(customer, shipping);
 
-  const total = subtotal + shipping.amount;
+  const total = Math.round((subtotal + shipping.amount) * 100) / 100;
 
   return {
     reference: orderReference(),

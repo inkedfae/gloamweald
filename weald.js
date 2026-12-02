@@ -1,26 +1,23 @@
-import "./script.js?v=2";
+import { assetUrl } from "./src/asset-paths.js";
+import "./site-shell.js";
+import { initialiseLoreDialog } from "./src/storefront-lore.js";
 
 import {
   GLOAMWEALD_COLLECTIONS,
-  GLOAMWEALD_PRODUCTS,
-  GLOAMWEALD_ARCHIVED_PRODUCTS,
-  archivedProductById,
-  productSlug,
-  publishedProductForLegacySlug,
-} from "./src/product-catalog.js?v=2";
+} from "./src/product-catalog.js";
 import {
   WORLD_BEGIN_HERE,
   WORLD_COLLECTION_CARDS,
   WORLD_HUB_HERO,
   WORLD_LORE_FROM_EDGE,
-  validateWorldContent,
+  relatedProductsForStory,
 } from "./src/world-content.js";
 
 const WEALD_RETURN_STORAGE_KEY = "gloamweald-weald-return";
 const RETURN_STATE_TTL = 1000 * 60 * 60;
 const WORLD_BOOK_PARAGRAPH_BREAK = "\n\n";
 const WORLD_BOOK_RESIZE_DELAY = 120;
-const productsById = new Map(GLOAMWEALD_PRODUCTS.map((product) => [product.id, product]));
+import { productUrl } from "./src/storefront-links.js";
 let worldBookPages = buildWorldBookPages(WORLD_BEGIN_HERE.paragraphs);
 let worldBookSpreadStart = 0;
 let worldBookResizeTimer = null;
@@ -35,14 +32,7 @@ function escapeHtml(value) {
 }
 
 function productPageHref(product, hash = "") {
-  const productUrl = window.GloamwealdCart?.productUrl;
-  if (productUrl) return `${productUrl(product)}${hash}`;
-  const slug = productSlug(product);
-  return `product.html?product=${encodeURIComponent(slug)}${hash}`;
-}
-
-function productHasLore(product) {
-  return typeof product?.lore === "string" && product.lore.trim().length > 0;
+  return `${productUrl(product)}${hash}`;
 }
 
 function buildWorldBookPages(paragraphs) {
@@ -128,7 +118,9 @@ function renderWorldBookPage(page, pageIndex, side) {
   const disabled =
     (turnDirection < 0 && worldBookSpreadStart === 0) ||
     (turnDirection > 0 && worldBookSpreadStart >= lastWorldBookSpreadStart());
-  const label = turnDirection < 0 ? "Turn to previous pages" : "Turn to next pages";
+  const directionLabel = turnDirection < 0 ? "Turn to previous pages" : "Turn to next pages";
+  const pageNumber = `${pageIndex + 1}/${worldBookPages.length}`;
+  const label = `${directionLabel}. ${page} ${pageNumber}`;
 
   return `
     <button
@@ -139,7 +131,7 @@ function renderWorldBookPage(page, pageIndex, side) {
       ${disabled ? "disabled" : ""}
     >
       <span class="weald-book__copy">${escapeHtml(page)}</span>
-      <span class="weald-book__number">${pageIndex + 1}/${worldBookPages.length}</span>
+      <span class="weald-book__number">${pageNumber}</span>
     </button>
   `;
 }
@@ -224,24 +216,7 @@ function scrollTargetToTop(target, behavior = "smooth") {
 }
 
 function relatedProductsForEntry(entry) {
-  const relatedIds = Array.isArray(entry.relatedProductIds) ? entry.relatedProductIds : [entry.relatedProductId];
-  const ids = new Set([entry.storyProductId, ...relatedIds].filter(Boolean));
-  const products = [...ids].map((id) => {
-    const active = productsById.get(id);
-    if (active) return active;
-    const archived = archivedProductById(id);
-    return archived ? publishedProductForLegacySlug(productSlug(archived)) : null;
-  });
-  return [...new Set(products.filter(Boolean))];
-}
-
-function storyProductForEntry(entry) {
-  const id = entry.storyProductId || entry.relatedProductId;
-  const product = productsById.get(id);
-  if (productHasLore(product)) return product;
-  const archived = archivedProductById(id);
-  if (productHasLore(archived)) return archived;
-  return null;
+  return relatedProductsForStory(entry.id);
 }
 
 function productTextLinkHtml(product) {
@@ -263,32 +238,22 @@ function relatedProductIdsAttribute(entry) {
 
 function relationshipHtml(entry) {
   const products = relatedProductsForEntry(entry);
-  if (products.length) {
-    return `
+  const collection = entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId];
+  const productLinks = products.length ? `
       <div class="tale-card__relationship">
         <p class="tale-card__relationship-title">Related products</p>
         <div class="tale-card__product-links">
           ${products.map(productTextLinkHtml).join("")}
         </div>
       </div>
-    `;
-  }
-
-  if (entry.relatedCollectionId) {
-    const collection = GLOAMWEALD_COLLECTIONS[entry.relatedCollectionId];
-    if (!collection) {
-      return `<p class="tale-card__relationship">${escapeHtml(entry.relationship || "Related collection")}: unavailable</p>`;
-    }
-
-    return `
+    ` : "";
+  const collectionLink = collection ? `
       <p class="tale-card__relationship">
         ${escapeHtml(entry.relationship || "Related collection")}:
         <a href="${escapeHtml(collection.url)}" data-lore-card-link>${escapeHtml(collection.name)}</a>
       </p>
-    `;
-  }
-
-  return "";
+    ` : "";
+  return productLinks + collectionLink;
 }
 
 function saveWealdReturnState() {
@@ -383,24 +348,19 @@ function renderLoreFromEdge() {
   grid.innerHTML = visibleEntries
     .map(
       (entry) => {
-        const storyProduct = storyProductForEntry(entry);
-        const archivedLore = storyProduct?.publication === "archived" ? " data-archived-lore" : "";
-        const loreAttributes = storyProduct
-          ? ` data-lore-open="${escapeHtml(storyProduct.id)}"${archivedLore}${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`
-          : "";
-        const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.relatedCollectionId);
-        const cardAttributes = storyProduct
-          ? `${hasLinks ? ' tabindex="-1"' : ' role="button" tabindex="0"'}${loreAttributes}`
-          : "";
-        const heading = storyProduct && hasLinks
-          ? `<button type="button" class="tale-card__story-button"${loreAttributes}>${escapeHtml(entry.title)}</button>`
+        const loreAttributes = ` data-lore-open="${escapeHtml(entry.id)}" data-story-id="${escapeHtml(entry.id)}"${relatedProductIdsAttribute(entry)}`;
+        const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId]);
+        const cardLabel = `${entry.category || ""} ${entry.title} ${entry.excerpt || ""}`.trim();
+        const cardAttributes = `${hasLinks ? ' tabindex="-1"' : ` role="button" tabindex="0" aria-label="${escapeHtml(cardLabel)}"`}${loreAttributes}`;
+        const heading = hasLinks
+          ? `<button type="button" class="tale-card__story-button"${loreAttributes} aria-label="Read lore for ${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
           : escapeHtml(entry.title);
 
         return `
-        <article class="tale-card${storyProduct ? " tale-card--interactive" : ""}"${cardAttributes}>
-          <p class="tale-card__category">${escapeHtml(entry.category)}</p>
+        <article class="tale-card tale-card--interactive"${cardAttributes}>
+          ${entry.category ? `<p class="tale-card__category">${escapeHtml(entry.category)}</p>` : ""}
           <h3>${heading}</h3>
-          <p>${escapeHtml(entry.excerpt)}</p>
+          ${entry.excerpt ? `<p>${escapeHtml(entry.excerpt)}</p>` : ""}
           <div class="tale-card__actions">
             ${relationshipHtml(entry)}
           </div>
@@ -415,43 +375,18 @@ function renderCollections() {
   const grid = document.querySelector("[data-weald-collections]");
   if (!grid) return;
 
-  grid.innerHTML = WORLD_COLLECTION_CARDS.map((card) => {
-    const collection = GLOAMWEALD_COLLECTIONS[card.id];
-    if (!collection) {
-      return `
-        <article class="collection-card ${escapeHtml(card.cardClass || "")}">
-          <span class="collection-number">${escapeHtml(card.number || "")}</span>
-          <span class="collection-name">${escapeHtml(card.title)}</span>
-          <span>${escapeHtml(card.excerpt)}</span>
-          <strong>Unavailable</strong>
-        </article>
-      `;
-    }
-
-    return `
+  grid.innerHTML = WORLD_COLLECTION_CARDS.map((card) => `
       <a
-        class="collection-card ${escapeHtml(card.cardClass || "")}"
-        href="${escapeHtml(collection.url)}"
+        class="collection-card ${card.theme ? "collection-card--" + escapeHtml(card.theme) : ""}"
+        href="${escapeHtml(card.url)}"
         data-weald-return-link
       >
         <span class="collection-number">${escapeHtml(card.number || "")}</span>
-        <span class="collection-name">${escapeHtml(collection.name || card.title)}</span>
-        <span>${escapeHtml(card.excerpt)}</span>
-        <strong>${escapeHtml(card.linkLabel || `Enter ${collection.name}`)} <span aria-hidden="true">→</span></strong>
+        <span class="collection-name">${escapeHtml(card.name)}</span>
+        <span>${escapeHtml(card.cardDescription || card.description)}</span>
+        <strong>${escapeHtml(card.linkLabel || `Enter ${card.name}`)} <span aria-hidden="true">→</span></strong>
       </a>
-    `;
-  }).join("");
-}
-
-function reportValidationIssues() {
-  const issues = validateWorldContent({
-    products: [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS],
-    collections: GLOAMWEALD_COLLECTIONS,
-  });
-
-  if (issues.length) {
-    console.warn("World content validation issues:", issues);
-  }
+    `).join("");
 }
 
 function initialiseWealdCover() {
@@ -470,8 +405,8 @@ function initialiseWealdCover() {
   });
 }
 
+initialiseLoreDialog();
 initialiseWealdCover();
-reportValidationIssues();
 renderHero();
 renderWorldIntro();
 renderLoreFromEdge();

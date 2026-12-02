@@ -1,0 +1,258 @@
+{
+  "currency": "AUD",
+  "types": {
+    "bracelets": {
+      "slug": "bracelets",
+      "label": "Bracelet",
+      "title": "Bracelets",
+      "description": "Bracelet sizes refer to the finished end-to-end length, including the clasp. Each bracelet is sized before being added to the cart, and compatible clasp and extender options are shown on the individual product page.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "Measure an existing bracelet end to end, including the clasp.",
+        "If you do not have a bracelet to measure, measure your wrist and add ease for comfort.",
+        "Wide or heavy bracelets may feel tighter than finer chains.",
+        "Many weaves are built in repeating sections, so the finished length may be up to 5 mm longer than requested rather than smaller.",
+        "Extenders are available with compatible clasp styles.",
+        "Clasp options vary by design."
+      ],
+      "fallbackUrl": "/types/bracelets"
+    },
+    "necklaces": {
+      "slug": "necklaces",
+      "label": "Necklace",
+      "title": "Necklaces",
+      "description": "Single-weave necklaces are offered at finished lengths of 41, 46, 51 and 56 cm, including the clasp and attachment hardware. The individual product page shows the options for that design.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
+        "Measure the string against a ruler before choosing a length.",
+        "A compatible 5 cm or 7 cm extender adds adjustable wearing length.",
+        "Contact Gloamweald for a custom length before ordering.",
+        "Pendants may alter the visual drop even when the chain length is unchanged."
+      ],
+      "fallbackUrl": "/types/necklaces"
+    },
+    "wallet-chains": {
+      "slug": "wallet-chains",
+      "label": "Wallet Chain",
+      "title": "Wallet chains",
+      "description": "Wallet-chain length is measured from one attachment point to the other along the chain. Use string to test the amount of drape you want between your belt loop and wallet, keys or other attachment point, then measure the string.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "A longer chain creates a deeper drape.",
+        "Attachment hardware contributes to the total finished length.",
+        "The selected length refers to the complete end-to-end item, including hardware.",
+        "Extenders are not offered on wallet chains unless a specific product enables an equivalent option."
+      ],
+      "fallbackUrl": "/types/wallet-chains"
+    },
+    "earrings": {
+      "slug": "earrings",
+      "label": "Earrings",
+      "title": "Earrings",
+      "description": "Earrings are listed with their relevant hardware and dimensions on each product page.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "Check the product page for dimensions, weight notes and available hardware."
+      ],
+      "fallbackUrl": "/types/earrings"
+    },
+    "cuffs": {
+      "slug": "cuffs",
+      "label": "Cuff",
+      "title": "Cuffs",
+      "description": "Check each cuff for its finished length, dimensions and closure options.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "Measure a cuff that fits you and check the length and closure details before ordering."
+      ],
+      "fallbackUrl": "/types/cuffs"
+    },
+    "other": {
+      "slug": "other",
+      "label": "Accessories",
+      "title": "Accessories",
+      "description": "Accessories and other pieces use product-specific notes and customisation where relevant.",
+      "buyingGuideTitle": "Sizing & customisation guide",
+      "buyingGuide": [
+        "Check the product page for measurements and available options."
+      ],
+      "fallbackUrl": "/types/other"
+    }
+  },
+  "profiles": {
+    "micromaille": {
+      "label": "Micromaille / Delicate",
+      "description": "Fine-scale construction, intricate detailing, and delicate proportions"
+    },
+    "light": {
+      "label": "Light",
+      "description": "Subtle, low-profile, and relatively lightweight"
+    },
+    "standard": {
+      "label": "Standard",
+      "description": "Balanced proportions with a meaningful presence"
+    },
+    "heavy": {
+      "label": "Heavy",
+      "description": "Bold, substantial, and visually prominent"
+    }
+  },
+  "aesthetics": {
+    "minimal": {
+      "label": "Minimal",
+      "description": "Clean forms, restrained detailing, understated construction"
+    },
+    "industrial": {
+      "label": "Industrial",
+      "description": "Mechanical structures, exposed hardware, utilitarian steelwork"
+    },
+    "armoured": {
+      "label": "Armoured",
+      "description": "Dense interlocking structures, maille, and armour-inspired forms"
+    },
+    "barbed": {
+      "label": "Barbed",
+      "description": "Sharp silhouettes, pointed forms, and aggressive textures"
+    },
+    "dark-romantic": {
+      "label": "Dark Romantic",
+      "description": "Flowing, intricate, ornamental, or elegant forms"
+    },
+    "organic": {
+      "label": "Organic",
+      "description": "Natural materials or structures inspired by organic forms"
+    },
+    "folkloric": {
+      "label": "Folkloric",
+      "description": "Mythological, otherworldly, historical, or folklore-inspired designs"
+    }
+  },
+  "clasps": {
+    "carabiner": {
+      "id": "carabiner",
+      "name": "Carabiner",
+      "priceDelta": 0,
+      "supportsExtender": true
+    },
+    "bayonet": {
+      "id": "bayonet",
+      "name": "Bayonet clasp",
+      "priceDelta": 0,
+      "supportsExtender": false
+    },
+    "swivel-hook": {
+      "id": "swivel-hook",
+      "name": "Swivel hook clasp",
+      "priceDelta": 0,
+      "supportsExtender": false
+    },
+    "lobster": {
+      "id": "lobster",
+      "name": "Lobster clasp",
+      "priceDelta": 1,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A compact, conventional jewellery clasp."
+    },
+    "ring-clasp": {
+      "id": "ring-clasp",
+      "name": "Ring clasp",
+      "priceDelta": 0,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A ring-style closure used as the included clasp on selected bracelets."
+    },
+    "toggle": {
+      "id": "toggle",
+      "name": "Toggle clasp",
+      "priceDelta": 3,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A decorative ring-and-bar closure."
+    },
+    "small-carabiner": {
+      "id": "small-carabiner",
+      "name": "Small carabiner",
+      "priceDelta": 3,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A sturdy clip with a compact profile."
+    },
+    "medium-carabiner": {
+      "id": "medium-carabiner",
+      "name": "Medium carabiner",
+      "priceDelta": 3,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A stronger visible clip suited to heavier pieces."
+    },
+    "large-carabiner": {
+      "id": "large-carabiner",
+      "name": "Large carabiner",
+      "priceDelta": 3,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A bolder clip for substantial pieces."
+    },
+    "slide-lock": {
+      "id": "slide-lock",
+      "name": "Slide-lock clasp",
+      "priceDelta": 3,
+      "image": "",
+      "dimensions": "Measurement to be added",
+      "supportsExtender": true,
+      "description": "A broad clasp for cuff-style chainmaille."
+    }
+  },
+  "pendants": {
+    "sword": {
+      "id": "sword",
+      "label": "Sword pendant",
+      "priceDelta": 0
+    },
+    "raven": {
+      "id": "raven",
+      "label": "Raven pendant",
+      "priceDelta": 0
+    },
+    "raven-skull": {
+      "id": "raven-skull",
+      "label": "Raven skull pendant",
+      "priceDelta": 0
+    },
+    "none": {
+      "id": "none",
+      "label": "No pendant",
+      "priceDelta": 0
+    }
+  },
+  "components": {
+    "gemstone": {
+      "label": "Gemstone",
+      "alwaysShow": true
+    },
+    "bone": {
+      "label": "Bone",
+      "alwaysShow": true
+    },
+    "glass": {
+      "label": "Glass",
+      "alwaysShow": true
+    },
+    "lore": {
+      "label": "Lore",
+      "alwaysShow": true
+    },
+    "fossil": {
+      "label": "Fossil",
+      "legacy": true
+    }
+  }
+}

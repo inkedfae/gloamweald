@@ -1,184 +1,45 @@
-# Gloamweald product editing guide
+# Everyday edits
 
-Product data lives in [src/product-catalog.js](src/product-catalog.js). That file is the main place to edit products, product types, sizes, clasp options, price adjustments, orderable status, lore and images.
+## Add or update a product
 
-## Add a new product
+Copy the [fixed-price example](content/examples/fixed-price-product.json) or [sized example](content/examples/sized-product.json) into `content/products/`. Name the file after its ID, and change the ID in the file. Keep that ID once customers have saved the piece or placed an order. The public URL defaults to `/products/<id>`. You can edit a name without changing its URL. If you need a new URL, set `slug` and add the former slug to `legacySlugs`.
 
-1. Copy a similar entry in `LAUNCH_PRODUCT_DEFINITIONS`. Give the new piece its own `id` and keep it stable after publishing. The slug defaults to the ID, and the public URL is `/products/<slug>`. The display name can change independently.
-2. Enter the name, description, material, status, and images. Leave unconfirmed finished measurements unset.
-3. Select a `type` and `profile`, and enter the `aesthetics` that describe the finished piece. Use `components` for searchable additions such as gemstone, bone, or glass. Lore appears in the Components filter automatically when a product has a story.
-4. Use the same `productFamily` on different weights of the same design and type. The product page generates **Explore other weights** automatically.
-5. Add `lore` when the product has a story. Set compatible customisation options per piece and confirm them before accepting orders.
-6. Enter the finished lengths and retail prices on the product. New launch-style entries are orderable by default. Set `orderable: false` if you want to show the piece without accepting orders.
-7. Check the product page and option prices in a test cart before selling.
+- Use `price.amount` for a fixed price. Leave out `lengthPrices` when there is no size selector.
+- Use `lengthPrices` for a different full AUD price at each length. Set `defaultLengthCm` to an available length. Each clasp, extender, or pendant surcharge is added separately.
+- Use `images` in gallery order. Each entry needs a path under `assets/images/` and an alt description. On desktop the second photo is also the hover image. Add an original image at its full size. The build prepares shop and collection thumbnails automatically.
+- Set `material`, `description`, `profile`, `specifications`, and other fields in that piece’s file. Set `productFamily` to the same value on different weights of the same design.
+- Use a type from [catalogue.json](content/settings/catalogue.json). A new entry there creates a type page once published products use it. Products of that type can have any supported pricing or hardware configuration.
+- Set `collection` to the collection’s ID and `storyIds` to a list of any relevant story IDs. The site builds the collection page membership and related story links from these fields.
 
-## Archive or reintroduce a product
+### Hardware and sizing
 
-Set `publication: "archived"` on the piece in `LAUNCH_PRODUCT_DEFINITIONS`
-to hide it from the shop. Existing Weald stories can still reference its ID,
-and its old product page points shoppers back to the active shop. To bring that
-piece back, set `publication: "published"` and confirm its photographs,
-options, length rules, and pricing.
+A product inherits shared options only when its file names a `preset` from [product-presets.json](content/settings/product-presets.json). Review the affected products before changing a shared preset. Choose either preset sizes, explicit `lengthPrices`, or advanced `customisation.length`. An explicit `customisation.extender` replaces the preset extender. Define special hardware in the product, then offer its ID in the corresponding selector. A simple fixed-price piece needs no preset. In each product file, use `includedClaspId` for the included clasp and `alternativeClasps` to list available upgrades. Use the shared clasp IDs in [catalogue.json](content/settings/catalogue.json), or add a product-specific option under `claspOptions` with a name and price adjustment. A clasp upgrade can explicitly allow extenders with `supportsExtender: true`. Use `claspNote` for a short note shown beneath that piece’s clasp choices.
 
-To permanently remove a catalogue entry, first search for its ID in
-`src/world-content.js` and in other products' `legacySlugs`. If a Weald card
-uses its story or links to it, archive the product so those references keep
-working. For an unreferenced entry, remove its object from
-`LAUNCH_PRODUCT_DEFINITIONS`. If there is a current replacement, add the old
-slug to that product's `legacySlugs` list. For a deleted product with no
-replacement, the old address shows the standard Product not found page
-with a Return to shop button.
+Set `customisation.extender` to `{"enabled": false}` to turn extenders off, or provide an `options` list. Each option has a centimetre `value`, a `label`, and an optional `priceDelta`. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece. Examples of extended settings are in existing wallet-chain and necklace records.
 
-`HISTORICAL_PRODUCTS` holds the four original stories referenced by The Weald.
-Those records have no checkout configuration. For an old URL that points to
-a new product, use `legacySlugs` on the new product.
+## Publish, unpublish, archive, or restore
 
-## Set finished lengths and prices
+| `publication` | Result |
+| --- | --- |
+| `draft` or omitted | The product is out of the public build. |
+| `published` | The product appears in the shop. Set `orderable: true` to sell it, or `false` for an enquiry-only page. |
+| `archived` | The product is absent from listings and checkout. The original URL and aliases identify it as archived. Saved carts remove it and tell the shopper. Stories published separately stay available. |
 
-Edit the product's entry in `LAUNCH_PRODUCT_DEFINITIONS` in `src/product-catalog.js`.
+Set the same record back to `published` to restore a product. Confirm its prices, options and photos before publishing. Keep archived records if old links still matter.
 
-```js
-lengthPrices: { 16: 54, 17: 55, 18: 56, 19: 58, 20: 59, 21: 61, 22: 62 },
-defaultLengthCm: 19,
-```
+## Add a collection or story
 
-- To change a price, edit the AUD amount beside its length. For example,
-  replace `22: 62` with `22: 64`.
-- To add a length, add a centimetre and price pair. To remove a length,
-  delete its pair. If you remove the default, select a remaining length.
-- To change the default, edit `defaultLengthCm`. The value must match a key
-  in `lengthPrices`.
+Copy the [collection example](content/examples/collection.json) into `content/collections/`. The record supplies the page and card text, any photos, metadata, and collection lore. Its URL defaults to `collection-<id>.html`. Set products’ `collection` fields to the ID. Set the optional `theme` field to `morrigan`, `tenebris`, or `wyrm` to use one of the existing visual treatments. Leaving out `theme` uses the base collection styling. Keep the ID stable when changing the name. If you change `url`, list the old filename under `legacyUrls`. Collection lore can use the inline `paragraphs` list or a sibling Markdown file named by `lore.markdown`.
 
-Each number is the entire retail price at that length. The shop and product
-page calculate their range from those prices, and checkout reads the selected
-price from the same record. Extender, clasp and pendant modifiers are
-applied to the selected price only. To maintain older incremental designs,
-use `price.amount` and `customisation.length.options` with `priceDelta`
-instead of `lengthPrices`. For a necklace with an advertised length, use
-`necklaceAdjustmentOptions(51)` as the options list to offer 46–53 cm, with
-51 cm as the advertised length.
+Copy the [story example](content/examples/story.md) into `content/stories/`. The text after the second `---` is the story. Blank lines separate paragraphs, and single and double asterisks mark emphasis and strong emphasis. Set `title`, `excerpt`, `category`, and `publication`. A published story is readable in The Weald and at `/stories/<id>` with or without a product. Keep that ID when changing the title. Add it to relevant products’ `storyIds`. Set a product’s optional `primaryStoryId` to control which story is featured, or leave it out to use the first published story in `storyIds`. Set a story’s author-owned `collectionId` to link to a collection. Use Markdown for emphasis, headings, lists and links.
 
-Measure finished length including clasps and connecting hardware and excluding
-extenders and dangling pendants. For a specific product, set
-`customisation.length.construction` with measured `wovenBaseCm`, `repeatCm`,
-`hardwareCm` and `toleranceCm`. Set `overlapCm` for any measured hardware
-overlap, and use `hardwareCmByClasp` and `overlapCmByClasp` for overrides by
-clasp ID. The catalogue calculates whole repeats and rejects combinations
-outside the configured tolerance. Finished lengths are nominal until the
-measurements are confirmed. Other lengths go through the custom order enquiry.
+Use `displayOrder` for products, collections and stories. Lower numbers appear first. Equal or missing numbers are sorted by filename, with unnumbered records after numbered records. Archived and draft stories and collections are omitted from the public site. Draft text committed to a public repository is still visible on GitHub.
 
-## Change clasp availability
+## Shipping and preview
 
-Global clasp information is stored once in `CLASP_OPTIONS`.
+Change domestic rates, method labels, free-standard threshold and the express rate after that threshold in [shipping.json](content/settings/shipping.json). The cart and server calculate shipping with this data, and the build uses it to write delivery prices on the cart page.
 
-For a launch product, add `alternativeClasps` to its catalogue entry:
+Run `npm run validate` to check files and references. Then check the affected page in `npm run dev` or the Cloudflare branch preview. For a sale item, select its options and check the price in the cart. For a new collection or story, check its links from The Weald. GitHub runs validation again on the pull request.
 
-```js
-alternativeClasps: {
-  "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 },
-},
-```
 
-The carabiner is selected by default. Each listed alternative adds its own
-`priceDelta` and disables extenders. A product with a single compatible clasp
-assigns it automatically. Wallet chains include a carabiner at each end by
-default. Add `"swivel-hook"` to a wallet chain's `alternativeClasps` to offer a
-swivel hook at one end. The clasp box explains how the hook affects the
-hardware and finished length.
-
-For other custom clasp configurations, use `customisation.clasp` with
-`enabled: true`, an `includedOptionId` included in `allowedOptionIds`, and
-optional `optionOverrides` for product-specific pricing, images or extender
-compatibility.
-
-## Change extender options
-
-Bracelet defaults are 3 cm at $0, 5 cm at $1, and 7 cm at $2. Necklace
-options are 5 cm at $0 and 7 cm at $1. All extenders are permanently
-attached during manufacture. The starting selection is always No extender.
-Wallet chains currently have extenders disabled.
-
-Override these defaults on the individual product under `customisation.extender`:
-
-```js
-extender: {
-  enabled: true,
-  options: [
-    { value: 5, label: "5 cm", priceDelta: 1 },
-  ],
-},
-```
-
-Set `enabled: false` to remove extenders. Edit `value`, `label`, and
-`priceDelta` to set length, display text and cost. Options can also include
-`images`, `material`, `dimensions`, and `compatibleClaspIds`.
-
-## Add lore to The Weald
-
-Store the full story in the product's `lore` field in `src/product-catalog.js`.
-Edit `WORLD_LORE_FROM_EDGE` in `src/world-content.js` to add a lore card.
-Set `storyProductId` to the stable ID of the product containing the story
-and add any associated IDs to `relatedProductIds`. Public product links
-appear automatically for published matching IDs. Archived stories keep
-their lore and associations.
-
-## Add product images
-
-1. Upload the photo files to `assets/images/catalogue/` in the repository. Use short,
-   lowercase filenames with hyphens.
-2. In `src/product-catalog.js`, find the product by its ID under
-   `LAUNCH_PRODUCT_DEFINITIONS`. Add or replace its `images` list in the
-   order you want the photos to appear. Set `src` to the exact file path
-   and `alt` to a short description of that view.
-
-```js
-images: [
-  {
-    src: "assets/images/catalogue/your-product-front.webp",
-    alt: "Stainless steel bracelet viewed from the front",
-  },
-  {
-    src: "assets/images/catalogue/your-product-detail.webp",
-    alt: "Close-up of the bracelet weave and clasp",
-  },
-],
-```
-
-The first file is the main photo. The second is also the preview that fades
-in when you hover over the first photo on the desktop shop page. Use the
-arrows to browse the photos in list order. The same list supplies the
-individual product gallery and the mobile swipe gallery. With one photo,
-the card shows it on its own. Set `images: []` to show “Photography coming
-soon”. Put weight comparisons last in each relevant gallery. To show an
-alternate clasp photo in its selector, set that clasp's `image` to the
-photo's path. A shared comparison or clasp photo can use the same file in
-multiple places.
-
-To delete a photo, remove its reference from the product's `images` list,
-clasp, pendant or extender options as applicable. Search the repository for
-the filename before deleting the file. Leave any shared photo in place
-while another product or page uses it.
-
-The shop uses the same 4:5 frame and image fitting for each slide and the
-hover preview. Photos can have different aspect ratios. A 4:5 portrait
-photo fills the frame more closely, and the frame fills any spare space
-around other photos. For updates and new products, the files and
-`images` list are all you need to edit.
-
-## Product type pages
-
-Product-type page wording lives in `PRODUCT_TYPE_CONFIG`. To add a new type later:
-
-1. Add one entry to `PRODUCT_TYPE_CONFIG`.
-2. Assign that `type` to relevant products.
-3. Add concise buying guidance if needed.
-
-The reusable type page will use that data automatically.
-
-## Verify your edits
-
-Run both checks in the [README](README.md). Open the product and shop card
-in the branch preview. Check image order, displayed price, selected defaults,
-and each option you changed. If the product is orderable, add it to the cart
-and confirm the size, hardware and price there. Use the [checkout guide](CHECKOUT-GUIDE.md)
-for changes involving shipping, providers or payment tests.
+Run `npm run validate` before publishing. The validator checks the final price of each compatible configuration, so an option discount can be negative as long as the complete item has a positive price. A missing file referenced by a published record blocks publication. Missing image files on drafts or retired records produce warnings, so the files can be restored when the product returns. In Markdown, use a project image address such as `/assets/images/Photo%20name.jpg`. JSON image fields take the literal filename with its spaces.

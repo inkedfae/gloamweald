@@ -1,0 +1,58 @@
+{
+  "id": "barbed-celtic-visions-bracelet",
+  "name": "Barbed Celtic Visions Bracelet",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "16": 76,
+    "17": 81,
+    "18": 86,
+    "19": 86,
+    "20": 91,
+    "21": 96,
+    "22": 96
+  },
+  "defaultLengthCm": 19,
+  "productFamily": "barbed-celtic-visions-bracelet",
+  "weave": "Modified Celtic Visions - Barbed",
+  "profile": "heavy",
+  "aesthetics": [
+    "barbed",
+    "industrial",
+    "armoured"
+  ],
+  "description": "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn hard.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/b-cv_heavy_bracelet_1.jpg",
+      "alt": "Barbed Celtic Visions bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/b-cv_heavy_bracelet_2.jpg",
+      "alt": "Close-up of the repeating angular links of the Barbed Celtic Visions bracelet"
+    },
+    {
+      "src": "assets/images/catalogue/b-cv_heavy_bracelet_toggle.jpg",
+      "alt": "Barbed Celtic Visions bracelet with its flared-bar toggle fastened"
+    }
+  ],
+  "alternativeClasps": {
+    "toggle": {
+      "name": "Toggle (Flared bar)",
+      "priceDelta": 1,
+      "image": "assets/images/catalogue/b-cv_heavy_bracelet_toggle.jpg"
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 20,
+    "finishedThicknessMm": 9,
+    "approximateDimensions": true
+  },
+  "displayOrder": 17,
+  "legacySlugs": [
+    "barbed-wire-bracelet-heavy-build"
+  ],
+  "weaveFamily": "Celtic"
+}

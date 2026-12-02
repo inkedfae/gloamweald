@@ -1,0 +1,12 @@
+{
+  "id": "bonelink-wallet-chain",
+  "name": "Bonelink Wallet Chain",
+  "publication": "archived",
+  "orderable": false,
+  "type": "wallet-chains",
+  "storyIds": [
+    "the-bone-chain"
+  ],
+  "images": [],
+  "slug": "bonelink-wallet-chain"
+}

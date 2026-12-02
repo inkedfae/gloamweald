@@ -1,13 +1,13 @@
+import { CURRENCY } from "./money.js";
+import catalogue from "./catalogue-data.js";
 import {
   requireEnv,
-  retrieveStripeCheckoutLineItems,
-  retrieveStripeCheckoutSession,
-  updateStripeCheckoutSessionMetadata,
+  stripeMetadataForOrder,
 } from "./checkout-shared.js";
 
-const CURRENCY = "AUD";
+
 const DEFAULT_RESEND_FROM = "Gloamweald <onboarding@resend.dev>";
-const CARE_PAGE_URL = "https://gloamweald.com/care.html";
+const CARE_PAGE_URL = new URL("/care.html", catalogue.site.origin).href;
 
 function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
@@ -112,28 +112,6 @@ function stripeItemRows(session) {
         currency: match[4] || currency,
       };
     });
-}
-
-async function stripePaidItemRows(env, session) {
-  const { order_item_count: itemCount, shipping_amount, shipping_label } = session.metadata;
-  const items = await retrieveStripeCheckoutLineItems(env, session.id);
-  const shippingAmount = Math.round(Number(shipping_amount) * 100);
-  if (shippingAmount > 0) {
-    const shippingIndex = items.findLastIndex((item) =>
-      item.description === shipping_label && item.quantity === 1 && item.amount_total === shippingAmount,
-    );
-    if (shippingIndex < 0) throw new Error("Stripe order is missing its shipping line.");
-    items.splice(shippingIndex, 1);
-  }
-  if (items.length !== Number(itemCount)) throw new Error("Stripe did not return every paid item.");
-
-  return items.map((item) => ({
-    name: item.description,
-    quantity: item.quantity,
-    unitAmount: item.amount_total / (100 * item.quantity),
-    lineTotal: item.amount_total / 100,
-    currency: item.currency.toUpperCase(),
-  }));
 }
 
 function textOrderTable(rows) {
@@ -490,6 +468,7 @@ async function sendResendEmail(env, { to, replyTo, subject, text, html, idempote
   if (html) body.html = html;
 
   const response = await fetch("https://api.resend.com/emails", {
+    signal: AbortSignal.timeout(10_000),
     method: "POST",
     headers,
     body: JSON.stringify(body),
@@ -500,135 +479,35 @@ async function sendResendEmail(env, { to, replyTo, subject, text, html, idempote
   return data;
 }
 
-async function sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient) {
-  const captureId = paypalCaptureId(captureData);
-  return sendResendEmail(env, {
-    to: requireEnv(env, "CONTACT_EMAIL"),
-    replyTo: order.customer.email,
-    subject: `GLOAMWEALD PayPal order ${order.reference}`,
-    text: paypalMerchantEmailText(order, captureData),
-    idempotencyKey: `gloamweald-paypal-merchant-email-${captureId || order.paypalOrderId || order.reference}`,
-  }, testRecipient);
-}
+export async function sendSavedOrderNotification(env, row, job) {
+  const order = JSON.parse(row.snapshot);
+  const test = row.mode === "test";
+  const testRecipient = test ? String(env.CHECKOUT_TEST_EMAIL || "").trim() : "";
+  if (test && !testRecipient) return { skipped: true };
 
-async function sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient) {
-  const captureId = paypalCaptureId(captureData);
-  const email = paypalCustomerEmailPayload(env, order, captureData);
-  return sendResendEmail(env, {
-    to: order.customer.email,
-    replyTo: requireEnv(env, "CONTACT_EMAIL"),
-    subject: "Your Gloamweald order is confirmed",
-    text: email.text,
-    html: email.html,
-    idempotencyKey: `gloamweald-paypal-customer-email-${captureId || order.paypalOrderId || order.reference}`,
-  }, testRecipient);
-}
-
-export async function sendPayPalOrderEmails(env, order, captureData, testRecipient) {
-  const [merchantEmail, customerEmail] = await Promise.allSettled([
-    sendPayPalMerchantOrderEmail(env, order, captureData, testRecipient),
-    sendPayPalCustomerOrderEmail(env, order, captureData, testRecipient),
-  ]);
-
-  return {
-    merchantEmailSent: merchantEmail.status === "fulfilled",
-    customerEmailSent: customerEmail.status === "fulfilled",
-    merchantError: merchantEmail.status === "rejected" ? merchantEmail.reason?.message || "Merchant email failed." : "",
-    customerError: customerEmail.status === "rejected" ? customerEmail.reason?.message || "Customer email failed." : "",
+  const merchant = job.recipient === "merchant";
+  const contact = requireEnv(env, "CONTACT_EMAIL");
+  const paypal = row.provider === "paypal";
+  const capture = { id: row.provider_id, purchase_units: [{ payments: { captures: [{ id: row.payment_id }] } }] };
+  const session = {
+    id: row.provider_id,
+    payment_intent: row.payment_id,
+    status: "complete",
+    payment_status: "paid",
+    amount_total: Math.round(order.total * 100),
+    metadata: stripeMetadataForOrder(order),
+    orderItemRows: orderItemRows(order),
   };
-}
-
-function stripeMerchantEmailAlreadySent(session) {
-  return session?.metadata?.gloamweald_order_email_sent === "true";
-}
-
-function stripeCustomerEmailAlreadySent(session) {
-  return session?.metadata?.gloamweald_customer_email_sent === "true";
-}
-
-async function markStripeMerchantEmailSent(env, session, resendResponse = {}) {
-  return updateStripeCheckoutSessionMetadata(env, session.id, {
-    gloamweald_order_email_sent: "true",
-    gloamweald_order_email_sent_at: new Date().toISOString(),
-    gloamweald_resend_email_id: safeText(resendResponse.id, 200),
-  });
-}
-
-async function markStripeCustomerEmailSent(env, session, resendResponse = {}) {
-  return updateStripeCheckoutSessionMetadata(env, session.id, {
-    gloamweald_customer_email_sent: "true",
-    gloamweald_customer_email_sent_at: new Date().toISOString(),
-    gloamweald_customer_resend_email_id: safeText(resendResponse.id, 200),
-  });
-}
-
-async function sendStripeMerchantOrderEmail(env, session, testRecipient) {
-  const metadata = session.metadata || {};
+  const content = merchant
+    ? { text: paypal ? paypalMerchantEmailText(order, capture) : stripeMerchantEmailText(session) }
+    : paypal ? paypalCustomerEmailPayload(env, order, capture) : stripeCustomerEmailPayload(env, session);
   return sendResendEmail(env, {
-    to: requireEnv(env, "CONTACT_EMAIL"),
-    replyTo: metadata.customer_email || session.customer_details?.email || "",
-    subject: `GLOAMWEALD Stripe order ${metadata.reference || session.id}`,
-    text: stripeMerchantEmailText(session),
-    idempotencyKey: `gloamweald-stripe-order-email-${session.id}`,
+    to: merchant ? contact : order.customer.email,
+    replyTo: merchant ? order.customer.email : contact,
+    subject: merchant
+      ? paypal ? `GLOAMWEALD PayPal order ${order.reference}` : `GLOAMWEALD Stripe order ${order.reference}`
+      : "Your Gloamweald order is confirmed",
+    ...content,
+    idempotencyKey: `gloamweald/${row.reference}/${job.recipient}/${job.generation}`,
   }, testRecipient);
-}
-
-async function sendStripeCustomerOrderEmail(env, session, testRecipient) {
-  const customerEmail = session.metadata?.customer_email || session.customer_details?.email || "";
-  if (!customerEmail) throw new Error("Stripe customer email is missing.");
-
-  const email = stripeCustomerEmailPayload(env, session);
-  return sendResendEmail(env, {
-    to: customerEmail,
-    replyTo: requireEnv(env, "CONTACT_EMAIL"),
-    subject: "Your Gloamweald order is confirmed",
-    text: email.text,
-    html: email.html,
-    idempotencyKey: `gloamweald-stripe-customer-email-${session.id}`,
-  }, testRecipient);
-}
-
-export async function sendStripeOrderEmailsOnce(env, session, testRecipient) {
-  if (!session?.id) throw new Error("Stripe Checkout Session ID is missing.");
-
-  const result = {
-    merchantEmailSent: false,
-    merchantEmailSkipped: false,
-    customerEmailSent: false,
-    customerEmailSkipped: false,
-    errors: [],
-  };
-
-  const latestSession = await retrieveStripeCheckoutSession(env, session.id);
-  if (latestSession.metadata?.order_item_count &&
-      (!stripeMerchantEmailAlreadySent(latestSession) || !stripeCustomerEmailAlreadySent(latestSession))) {
-    latestSession.orderItemRows = await stripePaidItemRows(env, latestSession);
-  }
-
-  result.merchantEmailSkipped = stripeMerchantEmailAlreadySent(latestSession);
-  if (!result.merchantEmailSkipped) {
-    try {
-      const resendResponse = await sendStripeMerchantOrderEmail(env, latestSession, testRecipient);
-      await markStripeMerchantEmailSent(env, latestSession, resendResponse);
-      result.merchantEmailSent = true;
-    } catch (error) {
-      result.errors.push(error.message || "Stripe merchant email failed.");
-    }
-  }
-
-  const sessionAfterMerchant = await retrieveStripeCheckoutSession(env, session.id);
-  sessionAfterMerchant.orderItemRows = latestSession.orderItemRows;
-  result.customerEmailSkipped = stripeCustomerEmailAlreadySent(sessionAfterMerchant);
-  if (!result.customerEmailSkipped) {
-    try {
-      const resendResponse = await sendStripeCustomerOrderEmail(env, sessionAfterMerchant, testRecipient);
-      await markStripeCustomerEmailSent(env, sessionAfterMerchant, resendResponse);
-      result.customerEmailSent = true;
-    } catch (error) {
-      result.errors.push(error.message || "Stripe customer email failed.");
-    }
-  }
-
-  if (result.errors.length) throw new Error(result.errors.join(" "));
-  return result;
 }

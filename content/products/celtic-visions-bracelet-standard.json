@@ -1,0 +1,45 @@
+{
+  "id": "celtic-visions-bracelet-standard",
+  "name": "Celtic Visions Bracelet",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "16": 88,
+    "17": 93,
+    "18": 97,
+    "19": 101,
+    "20": 106,
+    "21": 106,
+    "22": 110
+  },
+  "defaultLengthCm": 19,
+  "productFamily": "celtic-visions-bracelet",
+  "weave": "Celtic Visions",
+  "profile": "standard",
+  "aesthetics": [
+    "armoured",
+    "folkloric"
+  ],
+  "description": "Repeating units of interlocking steel rings form an intricate, geometric chain. The open spaces and layered circular forms of Celtic Visions give this bracelet an ornamental character reminiscent of old metalwork.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/cv_standard_bracelet_1.jpg",
+      "alt": "Celtic Visions bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/cv_standard_bracelet_toggle.jpg",
+      "alt": "Celtic Visions bracelet with its flared-bar toggle fastened"
+    }
+  ],
+  "alternativeClasps": {
+    "toggle": {
+      "name": "Toggle (Flared bar)",
+      "priceDelta": 1,
+      "image": "assets/images/catalogue/cv_standard_bracelet_toggle.jpg"
+    }
+  },
+  "displayOrder": 16,
+  "weaveFamily": "Celtic"
+}

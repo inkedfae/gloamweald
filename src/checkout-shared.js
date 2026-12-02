@@ -1,3 +1,4 @@
+import { CURRENCY } from "./money.js";
 /*
   Cloudflare Pages Functions checkout helper.
 
@@ -24,7 +25,7 @@
   or RESEND_API_KEY in frontend HTML/JS/CSS.
 */
 
-const CURRENCY = "AUD";
+
 const BRAND_NAME = "GLOAMWEALD";
 
 export function json(status, payload) {
@@ -37,12 +38,39 @@ export function json(status, payload) {
   });
 }
 
-export async function parseJsonBody(request) {
+export async function readRequestText(request, maxBytes = 64 * 1024) {
+  if (Number(request.headers.get("Content-Length")) > maxBytes) throw new Error("Request body is too large.");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let body = "";
+  let bytes = 0;
   try {
-    return await request.json();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return body + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("Request body is too large.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function parseJsonBody(request, maxBytes) {
+  const body = await readRequestText(request, maxBytes);
+  let value;
+  try {
+    value = JSON.parse(body);
   } catch {
     throw new Error("Request body must be valid JSON.");
   }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object.");
+  return value;
 }
 
 function safeText(value, maxLength = 400) {
@@ -77,47 +105,10 @@ function isPagesPreview(context) {
 
 export function checkoutRequestMode(context) {
   const preview = previewCheckoutEnabled(context);
-  if (isPagesPreview(context) && !preview) {
+  if (!preview && (isPagesPreview(context) || ["localhost", "127.0.0.1", "[::1]"].includes(new URL(context.request.url).hostname))) {
     throw new Error("To test checkout on this preview, enable sandbox checkout in Cloudflare Preview.");
   }
   return preview;
-}
-
-function assertOrderEmailsConfigured(env, preview) {
-  if (preview && !String(env.CHECKOUT_TEST_EMAIL || "").trim()) return;
-  requireEnv(env, "RESEND_API_KEY");
-  requireEnv(env, "CONTACT_EMAIL");
-}
-
-export function assertCheckoutConfigured(env, preview = false) {
-  requireEnv(env, "PAYPAL_CLIENT_ID");
-  requireEnv(env, "PAYPAL_CLIENT_SECRET");
-  assertOrderEmailsConfigured(env, preview);
-  if (preview && env.PAYPAL_ENV === "live") {
-    throw new Error("Preview checkout requires PayPal sandbox credentials.");
-  }
-}
-
-export function assertStripeMode(env, preview) {
-  const key = requireEnv(env, "STRIPE_SECRET_KEY");
-  if (preview && !/^(sk|rk)_test_/.test(key)) {
-    throw new Error("Preview checkout requires a Stripe test key.");
-  }
-}
-
-export function assertStripeCheckoutConfigured(env, preview = false) {
-  assertStripeMode(env, preview);
-  requireEnv(env, "STRIPE_WEBHOOK_SECRET");
-  assertOrderEmailsConfigured(env, preview);
-}
-
-export function stripeCheckoutConfigured(env, preview = false) {
-  try {
-    assertStripeCheckoutConfigured(env, preview);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function paypalEnvironment(env) {
@@ -209,6 +200,7 @@ export async function paypalAccessToken(env) {
   const credentials = btoa(`${requireEnv(env, "PAYPAL_CLIENT_ID")}:${requireEnv(env, "PAYPAL_CLIENT_SECRET")}`);
 
   const response = await fetch(`${paypalBaseUrl(env)}/v1/oauth2/token`, {
+    signal: AbortSignal.timeout(10_000),
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -308,7 +300,7 @@ function splitMetadataValue(text, prefix, metadata) {
   }
 }
 
-function stripeMetadataForOrder(order) {
+export function stripeMetadataForOrder(order) {
   const metadata = {
     reference: order.reference,
     customer_name: order.customer.name,
@@ -368,21 +360,20 @@ export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
     });
   }
 
-  Object.entries(stripeMetadataForOrder(order)).forEach(([key, value]) => {
-    appendStripeField(form, `metadata[${key}]`, value);
-    appendStripeField(form, `payment_intent_data[metadata][${key}]`, value);
-  });
+  appendStripeField(form, "metadata[reference]", order.reference);
+  appendStripeField(form, "payment_intent_data[metadata][reference]", order.reference);
 
   return form;
 }
 
-async function stripeApiRequest(env, path, options = {}) {
+export async function stripeApiRequest(env, path, options = {}) {
   const headers = {
     Authorization: `Bearer ${requireEnv(env, "STRIPE_SECRET_KEY")}`,
     ...options.headers,
   };
 
   const response = await fetch(`https://api.stripe.com/v1/${path.replace(/^\/+/, "")}`, {
+    signal: AbortSignal.timeout(10_000),
     method: options.method || "GET",
     headers,
     body: options.body,
@@ -421,24 +412,6 @@ export async function retrieveStripeCheckoutLineItems(env, sessionId) {
     throw new Error("Stripe did not return the complete order.");
   }
   return items.data;
-}
-
-export async function updateStripeCheckoutSessionMetadata(env, sessionId, metadata) {
-  const id = safeText(sessionId, 200);
-  if (!id.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is missing.");
-
-  const form = new URLSearchParams();
-  Object.entries(metadata).forEach(([key, value]) => {
-    appendStripeField(form, `metadata[${key}]`, value);
-  });
-
-  return stripeApiRequest(env, `checkout/sessions/${encodeURIComponent(id)}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: form,
-  });
 }
 
 export async function verifyStripeWebhookSignature(env, rawBody, signatureHeader) {

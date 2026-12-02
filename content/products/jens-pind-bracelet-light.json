@@ -1,0 +1,60 @@
+{
+  "id": "jens-pind-bracelet-light",
+  "name": "Jens Pind Bracelet - Light",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "16": 108,
+    "17": 112,
+    "18": 117,
+    "19": 122,
+    "20": 127,
+    "21": 132,
+    "22": 137
+  },
+  "defaultLengthCm": 19,
+  "productFamily": "jens-pind-bracelet",
+  "weave": "Jens Pind Linkage (JPL)",
+  "profile": "light",
+  "aesthetics": [
+    "minimal"
+  ],
+  "description": "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/jpl_light_bracelet_1.jpg",
+      "alt": "Light Jens Pind bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/jpl_light_bracelet_toggle.jpg",
+      "alt": "Light Jens Pind bracelet with its straight-bar toggle fastened"
+    },
+    {
+      "src": "assets/images/catalogue/jpl_weightcomparison_bracelet.jpg",
+      "alt": "Light, standard and heavy Jens Pind bracelets laid side by side"
+    }
+  ],
+  "alternativeClasps": {
+    "toggle": {
+      "name": "Toggle (Straight bar)",
+      "priceDelta": 1,
+      "image": "assets/images/catalogue/jpl_light_bracelet_toggle.jpg"
+    },
+    "ring-clasp": {
+      "dimensions": "12 mm",
+      "priceDelta": 3
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 4,
+    "finishedThicknessMm": 4,
+    "approximateDimensions": true
+  },
+  "displayOrder": 11,
+  "legacySlugs": [
+    "jpl-bracelet-light-build"
+  ],
+  "weaveFamily": "Spiral"
+}

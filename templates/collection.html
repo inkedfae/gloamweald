@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/" />
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}" />
+  <meta name="theme-color" content="#090b0a" />
+  <link rel="icon" href="{{logo}}" type="image/jpeg" />
+  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="layout.css" />
+  <link rel="stylesheet" href="lore.css?v=2" />
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  {{header}}
+  <main id="main-content">
+    <header class="collection-hero {{theme}}">
+      <a class="breadcrumb" href="weald.html#collections">← Back to The Weald</a>
+      <p class="eyebrow">{{eyebrow}}</p>
+      <h1>{{name}}</h1>
+      <p class="collection-deck">{{deck}}</p>
+    </header>
+    {{lore}}
+    {{images}}
+    <section class="section collection-products" aria-labelledby="pieces-title">
+      <div class="section-heading section-heading--compact"><div><p class="eyebrow">Collection pieces</p><h2 id="pieces-title">{{name}}</h2></div></div>
+      <div class="product-grid" data-product-grid data-collection="{{id}}"></div>
+    </section>
+  </main>
+  {{footer}}
+</body>
+</html>

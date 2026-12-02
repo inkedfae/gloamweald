@@ -1,30 +1,21 @@
-import "./script.js?v=2";
+import { CURRENCY } from "./src/money.js";
+import "./site-shell.js";
 import {
   CHECKOUT_SHIPPING_METHODS,
   checkoutShippingAmount,
   checkoutShippingDescription,
   shippingOptionsForCountry,
-} from "./src/shipping.js?v=2";
+} from "./src/shipping.js";
+
+import { cartLineItems, cartSubtotal, clearPurchasedCart, rememberPurchasedCart, cartNotices, cartPriceChanges,
+  dismissCartNotices, dismissCartPriceChanges, CART_STORAGE_WARNING, usableCartStorage, updateCartItem, removeCartItem } from "./src/storefront-cart.js";
+import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel, productUrl } from "./src/storefront-links.js";
 
 (() => {
   "use strict";
 
-  const cart = window.GloamwealdCart;
-  if (!cart) return;
-
-  const {
-    cartLineItems,
-    cartSubtotal,
-    clearCart,
-    CONTACT_EMAIL,
-    escapeHtml,
-    money,
-    moneyValue,
-    productUrl,
-  } = cart;
-
   const PAYPAL_CONFIG_ENDPOINT = "/api/checkout-config";
-  const PAYPAL_CURRENCY = "AUD";
+  const PAYPAL_CURRENCY = CURRENCY;
   const PAYPAL_CREATE_ORDER_ENDPOINT = "/api/create-paypal-order";
   const PAYPAL_CAPTURE_ORDER_ENDPOINT = "/api/capture-paypal-order";
   const STRIPE_CREATE_SESSION_ENDPOINT = "/api/create-stripe-session";
@@ -102,18 +93,6 @@ import {
     shipping.value = options.includes(previous) ? previous : options[0];
     updateAddressRequirements();
     if (refreshCart) renderCartPage();
-  }
-
-  function priceDeltaLabel(amount) {
-    const value = Number(amount || 0);
-    if (!value) return "Included";
-    return value < 0 ? money.format(value) : `+${money.format(value)}`;
-  }
-
-  function addOnPriceLabel(amount) {
-    const value = Number(amount || 0);
-    if (!value) return "$0";
-    return value < 0 ? money.format(value) : `+${money.format(value)}`;
   }
 
   function cartProductUrl(item) {
@@ -202,6 +181,28 @@ import {
     if (!cartItems || !cartEmpty || !subtotalNode || !shippingNode || !totalNode) return;
 
     const items = cartLineItems();
+    const storageNotice = document.querySelector("[data-cart-storage]");
+    if (storageNotice) {
+      storageNotice.hidden = Boolean(usableCartStorage());
+      storageNotice.textContent = CART_STORAGE_WARNING;
+    }
+    const notice = document.querySelector("[data-cart-unavailable]");
+    if (notice) {
+      const names = cartNotices();
+      notice.hidden = !names.length;
+      const text = notice.querySelector("p");
+      text.textContent = names.length === 1
+        ? `${names[0]} is no longer available in that configuration and was removed from your cart.`
+        : `These items are no longer available in their saved configurations and were removed: ${names.join(", ")}.`;
+    }
+    const priceNotice = document.querySelector("[data-cart-price-changes]");
+    if (priceNotice) {
+      const itemKeys = new Set(items.map((item) => item.key));
+      const changes = cartPriceChanges().filter((change) => itemKeys.has(change?.key));
+      priceNotice.hidden = !changes.length;
+      priceNotice.querySelector("ul").innerHTML = changes.map(({ name, previous, current }) =>
+        `<li>${escapeHtml(name)} changed from ${money.format(previous)} to ${money.format(current)} per item.</li>`).join("");
+    }
     const subtotal = cartSubtotal();
     renderShippingOptions({ refreshCart: false });
     const shippingAmount = currentShippingAmount(subtotal);
@@ -250,9 +251,7 @@ import {
     updateStripeStatus();
   }
 
-  window.GloamwealdCheckout = {
-    renderCartPage,
-  };
+  window.addEventListener("gloamweald-cart-changed", renderCartPage);
 
   function checkoutLineSummary(items) {
     return items
@@ -354,41 +353,151 @@ import {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error || "Checkout request failed.");
+      const error = new Error(data.error || "Checkout request failed.");
+      error.restart = data.restart === true;
+      throw error;
     }
     return data;
   }
 
-  async function createBackendPayPalOrder(form) {
-    const details = currentCheckoutDetails(form);
-    const data = await postCheckoutJson(PAYPAL_CREATE_ORDER_ENDPOINT, {
+  const checkoutKeyStorage = () => `gloamweald-${allowPlaceholderPrice ? "test-" : ""}checkout-key`;
+  let temporaryCheckoutKey;
+  function savedCheckoutKey() {
+    if (temporaryCheckoutKey !== undefined) return temporaryCheckoutKey || undefined;
+    try {
+      const session = sessionStorage.getItem(checkoutKeyStorage());
+      if (session !== null) return session || undefined;
+    } catch {}
+    try { return localStorage.getItem(checkoutKeyStorage()) || undefined; } catch { return undefined; }
+  }
+
+  function withCheckoutLock(change) {
+    return navigator.locks ? navigator.locks.request(checkoutKeyStorage(), change) : Promise.resolve(change());
+  }
+
+  function forgetCheckoutKey(expected) {
+    return withCheckoutLock(() => {
+      if (savedCheckoutKey() !== expected) return;
+      temporaryCheckoutKey = undefined;
+      try {
+        localStorage.removeItem(checkoutKeyStorage());
+        try { sessionStorage.removeItem(checkoutKeyStorage()); } catch { temporaryCheckoutKey = null; }
+      } catch {
+        try { sessionStorage.setItem(checkoutKeyStorage(), ""); } catch { temporaryCheckoutKey = null; }
+      }
+    });
+  }
+
+  async function forgetPaidCheckout(reference, checkoutKey) {
+    const key = savedCheckoutKey();
+    if (!key) return;
+    if (key !== checkoutKey) {
+      try {
+        const status = await postCheckoutJson("/api/checkout-status", { checkoutKey: key });
+        if (status.state !== "paid" || status.orderID !== reference) return;
+      } catch {
+        return;
+      }
+    }
+    await forgetCheckoutKey(key);
+  }
+
+  function checkoutKey() {
+    const saved = savedCheckoutKey();
+    if (saved) return saved;
+    const key = crypto.randomUUID();
+    temporaryCheckoutKey = undefined;
+    try {
+      localStorage.setItem(checkoutKeyStorage(), key);
+      try { sessionStorage.removeItem(checkoutKeyStorage()); } catch { temporaryCheckoutKey = key; }
+    } catch {
+      try { sessionStorage.setItem(checkoutKeyStorage(), key); } catch { temporaryCheckoutKey = key; }
+    }
+    return key;
+  }
+
+  async function cancelCheckout() {
+    const key = savedCheckoutKey();
+    if (!key) return;
+    await postCheckoutJson("/api/cancel-checkout", { checkoutKey: key });
+    await forgetCheckoutKey(key);
+    await showActiveCheckout();
+  }
+
+  async function showActiveCheckout() {
+    const panel = document.querySelector("[data-active-checkout]");
+    const key = savedCheckoutKey();
+    if (!panel) return;
+    if (!key) { panel.hidden = true; return; }
+    const info = await postCheckoutJson("/api/checkout-status", { checkoutKey: key });
+    if (savedCheckoutKey() !== key) return;
+    if (["missing", "expired"].includes(info.state)) {
+      // Another tab may have generated a key while the create request is still in flight.
+      if (info.state === "expired") await forgetCheckoutKey(key);
+      panel.hidden = true;
+      return;
+    }
+    const message = panel.querySelector("[data-active-checkout-message]");
+    const resume = panel.querySelector("[data-resume-checkout]");
+    panel.querySelector("[data-cancel-checkout]").hidden = !info.canCancel;
+    resume.hidden = !info.resumeUrl && info.state !== "paid";
+    resume.textContent = info.state === "paid" ? "View confirmation" : "Resume card payment";
+    resume.onclick = null;
+    if (info.resumeUrl) resume.href = info.resumeUrl;
+    if (info.state === "paid" && info.provider === "stripe") {
+      resume.href = `success.html?${new URLSearchParams({ provider: "stripe", session_id: info.orderID })}`;
+    } else if (info.state === "paid") {
+      resume.href = "#";
+      resume.onclick = (event) => { event.preventDefault(); redirectToSuccess({ orderID: info.orderID, captureID: info.paymentId, test: allowPlaceholderPrice }); };
+    }
+    message.textContent = info.state === "paid" ? "Your earlier payment was confirmed."
+      : info.state === "pending" && info.canCancel ? "You have a checkout in progress."
+        : "Your earlier payment needs checking before you try again.";
+    panel.hidden = false;
+  }
+
+  async function startCheckout(url, details) {
+    if (!usableCartStorage()) throw new Error(CART_STORAGE_WARNING);
+    const payload = {
       items: details.items,
       customer: details.customer,
       shippingId: details.shippingId,
       notes: details.notes,
-    });
+    };
+    const getKey = () => withCheckoutLock(checkoutKey);
+    let key = await getKey();
+    let started;
+    try {
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: key });
+    } catch (error) {
+      if (!error.restart) throw error;
+      await forgetCheckoutKey(key);
+      key = await getKey();
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: key });
+    }
+    await rememberPurchasedCart(started.id, details.displayItems, key);
+    return started;
+  }
 
+  async function createBackendPayPalOrder(form) {
+    const data = await startCheckout(PAYPAL_CREATE_ORDER_ENDPOINT, currentCheckoutDetails(form));
     form.dataset.paypalOrderToken = data.orderToken || "";
     return data.id;
   }
 
-  async function createBackendStripeSession(form) {
-    const details = currentCheckoutDetails(form);
-    return postCheckoutJson(STRIPE_CREATE_SESSION_ENDPOINT, {
-      items: details.items,
-      customer: details.customer,
-      shippingId: details.shippingId,
-      notes: details.notes,
-    });
+  function createBackendStripeSession(form) {
+    return startCheckout(STRIPE_CREATE_SESSION_ENDPOINT, currentCheckoutDetails(form));
   }
 
-  function redirectToSuccess(result) {
+  async function redirectToSuccess(result) {
     const params = new URLSearchParams({
       provider: "paypal",
       orderID: result.orderID || "",
       captureID: result.captureID || "",
     });
-    clearCart();
+    const cleared = await clearPurchasedCart(result.orderID);
+    result.cartCleared = cleared.empty;
+    await forgetPaidCheckout(result.orderID, cleared.checkoutKey);
     try {
       sessionStorage.setItem(PAYPAL_CONFIRMATION_KEY, JSON.stringify(result));
     } catch {
@@ -452,6 +561,7 @@ import {
     } catch (error) {
       if (status) status.textContent = error.message;
       renderCheckoutResult(details, error.message);
+      showActiveCheckout().catch(() => {});
     }
   }
 
@@ -517,11 +627,13 @@ import {
           return;
         }
 
-        clearCart();
+        const reference = stripe.sessionID || stripeSessionId;
+        const cleared = await clearPurchasedCart(reference);
+        await forgetPaidCheckout(reference, cleared.checkoutKey);
         setSuccessState({
           eyebrow: stripe.test ? "Test checkout" : "Payment confirmed",
           title: stripe.test ? "Stripe test payment confirmed." : "Stripe payment confirmed.",
-          message: stripe.test
+          message: !cleared.empty ? "Review any remaining items in your cart. Keep your Stripe receipt and check your email for order confirmation." : stripe.test
             ? "Your test cart has been cleared. No real payment was taken."
             : "Your cart has been cleared. Keep your Stripe receipt for your records and check your email for your order confirmation.",
         });
@@ -550,7 +662,7 @@ import {
       setSuccessState({
         eyebrow: paypal.test ? "Test checkout" : "Order received",
         title: paypal.test ? "PayPal test payment confirmed." : "Thank you - your chainmail is in the making queue.",
-        message: paypal.test
+        message: paypal.cartCleared === false ? "Review any remaining items in your cart. Keep your PayPal receipt and check your email for order confirmation." : paypal.test
           ? "Your test cart has been cleared. No real payment was taken."
           : "Your cart has been cleared. Keep your PayPal receipt for your records and check your email for your order confirmation.",
         warning:
@@ -781,7 +893,7 @@ import {
                 orderID: data.orderID,
                 orderToken: checkoutForm.dataset.paypalOrderToken || "",
               });
-              redirectToSuccess(capture);
+              await redirectToSuccess(capture);
             } catch (error) {
               if (error.message.includes("INSTRUMENT_DECLINED") && actions?.restart) {
                 return actions.restart();
@@ -789,8 +901,13 @@ import {
               renderCheckoutResult(currentCheckoutDetails(checkoutForm), error.message);
             }
           },
-          onCancel() {
-            status.textContent = "PayPal checkout was cancelled. Your cart is still here.";
+          async onCancel() {
+            try {
+              await cancelCheckout();
+              status.textContent = "PayPal checkout was cancelled. Your cart is still here.";
+            } catch (error) {
+              status.textContent = error.message;
+            }
           },
           onError(error) {
             console.error("PayPal checkout error", error);
@@ -819,12 +936,51 @@ import {
     updatePayPalStatus();
     updateStripeStatus();
     renderPayPalButtons();
+    if (new URLSearchParams(location.search).get("checkout") === "stripe-cancelled") {
+      cancelCheckout().catch((error) => {
+        const status = document.querySelector("[data-stripe-status]");
+        if (status) status.textContent = error.message;
+      });
+    }
   }
+
+  document.addEventListener("click", (event) => {
+    const changeButton = event.target.closest("[data-cart-change]");
+    if (changeButton) {
+      const cartKey = changeButton.dataset.cartChange;
+      const delta = Number(changeButton.dataset.cartDelta);
+      updateCartItem(cartKey, delta);
+      return;
+    }
+
+    const removeButton = event.target.closest("[data-cart-remove]");
+    if (removeButton) {
+      removeCartItem(removeButton.dataset.cartRemove);
+      return;
+    }
+  });
 
   document.querySelector("[data-checkout-country]")?.addEventListener("change", renderShippingOptions);
   document.querySelector("[data-shipping-method]")?.addEventListener("change", renderCartPage);
   document.querySelector("[data-checkout-form]")?.addEventListener("submit", handleCheckoutSubmit);
   document.querySelector("[data-stripe-checkout-button]")?.addEventListener("click", handleStripeCheckout);
 
-  initialiseCheckout();
+  document.querySelector("[data-dismiss-cart-notice]")?.addEventListener("click", () => {
+    dismissCartNotices();
+    renderCartPage();
+  });
+  document.querySelector("[data-dismiss-cart-prices]")?.addEventListener("click", () => {
+    dismissCartPriceChanges();
+    renderCartPage();
+  });
+  document.querySelector("[data-cancel-checkout]")?.addEventListener("click", () => {
+    cancelCheckout().catch((error) => {
+      const message = document.querySelector("[data-active-checkout-message]");
+      if (message) message.textContent = error.message;
+    });
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === checkoutKeyStorage()) showActiveCheckout().catch(() => {});
+  });
+  initialiseCheckout().then(showActiveCheckout).catch(() => {});
 })();

@@ -1,0 +1,29 @@
+{
+  "id": "example-bracelet",
+  "name": "Example Bracelet",
+  "publication": "draft",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "17": 50,
+    "19": 55,
+    "21": 60
+  },
+  "defaultLengthCm": 19,
+  "storyIds": [],
+  "description": "Replace this with a description of your piece.",
+  "images": [],
+  "material": "Stainless steel",
+  "includedClaspId": "carabiner",
+  "alternativeClasps": {
+    "ring-clasp": {
+      "name": "Ring clasp",
+      "priceDelta": 2.75
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 7,
+    "finishedThicknessMm": 4
+  }
+}

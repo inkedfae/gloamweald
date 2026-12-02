@@ -1,0 +1,44 @@
+{
+  "id": "half-persian-necklace-heavy",
+  "name": "Half-Persian Necklace - Heavy",
+  "publication": "published",
+  "orderable": true,
+  "type": "necklaces",
+  "preset": "standard-necklace",
+  "lengthPrices": {
+    "41": 97,
+    "46": 105,
+    "51": 112,
+    "56": 120
+  },
+  "defaultLengthCm": 51,
+  "productFamily": "half-persian-necklace",
+  "weave": "Half-Persian 4-in-1",
+  "profile": "heavy",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "Heavy-gauge steel rings interlock into a continuous Half-Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_necklace_1.jpg",
+      "alt": "Heavy Half-Persian necklace draped over a black display bust"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_necklace_2.jpg",
+      "alt": "Heavy Half-Persian necklace on a display bust with the carabiner visible"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_weightcomparison_necklace.jpg",
+      "alt": "Light, standard and heavy Half-Persian necklaces layered on the same display bust"
+    }
+  ],
+  "alternativeClasps": {
+    "bayonet": {
+      "priceDelta": 4
+    }
+  },
+  "displayOrder": 6,
+  "weaveFamily": "Persian"
+}

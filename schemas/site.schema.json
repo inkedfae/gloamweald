@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald site",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "tagline": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "footerDescription": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "copyrightYear": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 9999
+    },
+    "logo": {
+      "type": "string",
+      "pattern": "^assets/images/[^\\r\\n]+$"
+    },
+    "contactEmail": {
+      "type": "string",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+    },
+    "navigation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^(?:https://[^\\s<>]+|/(?!/)[^\\s<>]*|[a-zA-Z0-9-]+\\.html)$"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "url",
+          "label"
+        ]
+      },
+      "minItems": 1
+    },
+    "origin": {
+      "type": "string",
+      "pattern": "^https://[a-zA-Z0-9.-]+$"
+    }
+  },
+  "required": [
+    "name",
+    "tagline",
+    "footerDescription",
+    "copyrightYear",
+    "logo",
+    "contactEmail",
+    "navigation",
+    "origin"
+  ]
+}

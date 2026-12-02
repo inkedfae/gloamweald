@@ -1,7 +1,9 @@
+import { isLegacyStripeSession, recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
+import { ordersContext } from "../../src/order-http.js";
+import { recordStripeSession } from "../../src/order-providers.js";
+import { orderByProvider, paymentPending } from "../../src/orders.js";
 import {
-  assertStripeMode,
   json,
-  checkoutRequestMode,
   retrieveStripeCheckoutSession,
 } from "../../src/checkout-shared.js";
 
@@ -14,18 +16,25 @@ import {
 */
 export async function onRequestGet(context) {
   try {
-    const preview = checkoutRequestMode(context);
-    assertStripeMode(context.env, preview);
     const sessionId = new URL(context.request.url).searchParams.get("session_id") || "";
+    if (!/^cs_(?:test|live)_[a-z0-9_]{1,180}$/i.test(sessionId)) return json(400, { paid: false, error: paymentPending });
+    const { db, env, test: preview } = await ordersContext(context, "stripe");
+    if (sessionId.startsWith("cs_test_") !== preview) return json(400, { paid: false, error: paymentPending });
     const session = await retrieveStripeCheckoutSession(context.env, sessionId);
 
-    if (session.status !== "complete" || session.payment_status !== "paid" || (preview && session.livemode !== false)) {
+    if (session.id !== sessionId || session.status !== "complete" || session.payment_status !== "paid" || session.livemode !== !preview) {
       return json(400, {
         paid: false,
         error: "Stripe payment has not been confirmed as paid.",
         status: session.status || "",
         paymentStatus: session.payment_status || "",
       });
+    }
+
+    let order = isLegacyStripeSession(session) ? await recoverLegacyStripeOrder(db, env, session) : await orderByProvider(db, "stripe", sessionId);
+    if (order && !order.payment_id) order = await recordStripeSession(db, env, order, session);
+    if (order?.state !== "paid") {
+      return json(409, { paid: false, error: paymentPending });
     }
 
     return json(200, {
@@ -36,7 +45,7 @@ export async function onRequestGet(context) {
       test: session.livemode === false,
     });
   } catch (error) {
-    return json(400, { paid: false, error: error.message });
+    return json(503, { paid: false, error: paymentPending });
   }
 }
 

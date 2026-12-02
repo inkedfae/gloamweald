@@ -1,0 +1,48 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "/content/products/*.json",
+        "/content/examples/*-product.json"
+      ],
+      "url": "./schemas/product.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/collections/*.json",
+        "/content/examples/collection.json"
+      ],
+      "url": "./schemas/collection.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/settings/site.json"
+      ],
+      "url": "./schemas/site.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/settings/world.json"
+      ],
+      "url": "./schemas/world.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/settings/shipping.json"
+      ],
+      "url": "./schemas/shipping.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/settings/catalogue.json"
+      ],
+      "url": "./schemas/catalogue.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/content/settings/product-presets.json"
+      ],
+      "url": "./schemas/presets.schema.json"
+    }
+  ]
+}

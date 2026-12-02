@@ -1,0 +1,15 @@
+{
+  "id": "example-collection",
+  "name": "Example Collection",
+  "publication": "draft",
+  "description": "Describe the collection for its page metadata.",
+  "cardDescription": "A shorter description for The Weald.",
+  "deck": "The introduction beneath the collection name.",
+  "images": [],
+  "lore": {
+    "mark": "✦",
+    "eyebrow": "Collection lore",
+    "title": "The story behind the collection",
+    "paragraphs": ["Write the first paragraph here.", "Write a separate paragraph here."]
+  }
+}

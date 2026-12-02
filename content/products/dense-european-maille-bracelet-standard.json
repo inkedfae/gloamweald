@@ -1,0 +1,44 @@
+{
+  "id": "dense-european-maille-bracelet-standard",
+  "name": "Dense European Maille Bracelet - Standard",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "preset": "standard-bracelet",
+  "lengthPrices": {
+    "16": 100,
+    "17": 104,
+    "18": 108,
+    "19": 113,
+    "20": 117,
+    "21": 121,
+    "22": 126
+  },
+  "defaultLengthCm": 19,
+  "productFamily": "dense-european-maille-bracelet",
+  "weave": "European 4-in-1 - Dense",
+  "profile": "standard",
+  "aesthetics": [
+    "armoured",
+    "industrial"
+  ],
+  "description": "A narrow band of densely interlocking European chainmail. Its compact construction draws on traditional maille armour, creating a layered steel surface with a close, repeating texture.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/eu4-1_standard_bracelet_1.jpg",
+      "alt": "Standard Dense European Maille bracelet with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/eu4-1_weightcomparison_bracelet.jpg",
+      "alt": "Heavy and standard Dense European Maille bracelets side by side"
+    }
+  ],
+  "specifications": {
+    "referenceRing": {
+      "internalDiameterMm": 4.2,
+      "wireDiameterMm": 1.4
+    }
+  },
+  "displayOrder": 18,
+  "weaveFamily": "European"
+}
