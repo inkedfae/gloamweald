@@ -461,13 +461,19 @@ test("a PayPal sweep recovers reversals and persists ambiguous refunds as holds"
   } });
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "fixture" });
-    if (url.includes("/webhooks-events?")) return Response.json({ events: [
-      event("PAYMENT.CAPTURE.REFUNDED", "WH-REFUND"), event("PAYMENT.CAPTURE.REVERSED", "WH-REVERSAL"),
-    ] });
+    if (url.includes("/webhooks-events?")) {
+      const query = new URL(url).searchParams;
+      assert.equal(query.get("start_time"), "2026-01-01T00:00:01Z");
+      assert.equal(query.get("end_time"), "2026-01-01T00:45:00Z");
+      return Response.json({ events: [
+        event("PAYMENT.CAPTURE.REFUNDED", "WH-REFUND"), event("PAYMENT.CAPTURE.REVERSED", "WH-REVERSAL"),
+      ] });
+    }
     if (url.endsWith("/v2/payments/captures/" + paymentId)) return Response.json({ id: paymentId, status: "PARTIALLY_REFUNDED" });
     assert.fail("Unexpected provider request");
   });
-  await sweepProviderActivity(db, context(db).env, "paypal");
+  const env = { ...context(db).env, ORDER_RECONCILE_FROM: "2026-01-01T00:00:00.500Z" };
+  await sweepProviderActivity(db, env, "paypal", Date.parse("2026-01-01T00:45:00.250Z"));
   assert.equal(rows(db, "orders")[0].financial_status, "reversed");
   assert.deepEqual(rows(db, "payment_adjustments").map(({ status }) => status), ["partially-refunded", "reversed"]);
   assert.deepEqual(rows(db, "notifications").map(({ status }) => status), ["held", "held"]);

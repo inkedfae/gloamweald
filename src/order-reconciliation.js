@@ -92,9 +92,17 @@ function stripeNextPage(response, cursor) {
   return next;
 }
 
+function paypalEventTime(timestamp) {
+  return new Date(timestamp).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
 async function sweepPayPal(db, env, start, end, cursor) {
+  // PayPal's event-list endpoint rejects fractional seconds. Round the start up
+  // so the request never searches earlier than the reconciliation cutoff.
   const params = new URLSearchParams(cursor || {
-    page_size: "3", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
+    page_size: "3",
+    start_time: paypalEventTime(Math.ceil(start / 1000) * 1000),
+    end_time: paypalEventTime(end),
   });
   const response = await paypalRequest(env, paypalPath + "?" + params);
   if (!Array.isArray(response.events)) throw new Error("PayPal payment events could not be listed.");
