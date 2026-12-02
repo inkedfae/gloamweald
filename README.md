@@ -36,7 +36,7 @@ The build discovers content files, checks their links and options, and generates
 - `scripts/` contains the build and verification commands.
 - `schemas/` describes the fields and validation rules for editable content.
 
-Cloudflare Pages should use `npm run build` and publish `dist` from the repository root. Follow the [checkout setup and cutover](CHECKOUT-GUIDE.md) before moving the production branch to this build.
+The refactored storefront builds from the repository root with `npm run build` and publishes `dist`. Follow the preview and cutover instructions before changing the existing static Pages project. [Cloudflare Pages preview and checkout guide](CHECKOUT-GUIDE.md#cloudflare-pages-preview)
 
 ## Developer checks
 

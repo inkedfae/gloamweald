@@ -1,5 +1,14 @@
 # Gloamweald verification
 
+## Cloudflare Pages compatibility follow-up
+
+The Cloudflare logs for `db210a2` established two independent failures. The project used `exit 0`, so the generated catalogue was absent. Wrangler 3.114.17 also rejected the JSON import attribute in the customer email module. A clean local reproduction with 3.114.17 reported both errors. Running `npm run build` removed the missing-file error and left the syntax error. The email module now uses the same generated settings as the storefront and checkout.
+
+- A clean `npm ci`, production build and Functions bundle passed on Wrangler 3.114.17 and 4.170.0. The complete Functions graph bundled without further errors. The scheduled Worker also bundled on Wrangler 4 in a dry run.
+- Both local Pages runtimes served the storefront and a product, disabled unconfigured payments, denied unsigned dashboard access and returned 404 for the email source. The public output hashes matched across all 281 files. The four mocked Stripe and PayPal merchant and customer email requests also matched the baseline exactly. The 27 Node tests passed and the dependency audit reported zero vulnerabilities.
+- GitHub now checks the 3.114.17 Functions bundle after generating `dist`. The legacy CLI is installed for that check alone. It did not replace the repository's Wrangler 4 dependency.
+- The active `gloamweald` Git build setting still needs to be preserved for the static `main` branch. Use the manual Preview upload or an isolated Git staging project. The hosted deployment and sandbox payment checks require an authorised preview deployment. [Cloudflare preview, cutover and rollback instructions](CHECKOUT-GUIDE.md#cloudflare-pages-preview)
+
 ## Release stabilisation against `2d4ad82`
 
 The starting branch and `main` matched the reviewed commits. The starting branch passed 18 Node tests, six Chromium scenarios, validation, an optimised build and the dependency audit. This pass used disposable catalogues, synthetic orders, local D1 and mocked outbound payment and email requests.
@@ -32,7 +41,7 @@ The starting branch and `main` matched the reviewed commits. The starting branch
 
 ### Release gate
 
-Obtain the exact failing command and first error from the affected **Cloudflare Pages Preview → Deployments → View build log**. Project read access or a redacted copy of those lines is sufficient. Review the project root, build command, output directory and Node override before retrying a preview. Then verify the isolated D1 marker and binding, Stripe and PayPal sandbox checkout and adjustments, Resend test delivery, remote scheduled recovery, Access and the monitor. All database, provider, and email tests here were local simulations. See the [checkout guide](CHECKOUT-GUIDE.md).
+The compatibility follow-up above records the subsequently obtained build errors and their local reproduction. The remaining gate is hosted acceptance on a Preview deployment with the isolated D1 marker and binding, Stripe and PayPal sandbox checkout and adjustments, Resend test delivery, remote scheduled recovery, Access and the monitor. All database, provider, and email tests here were local simulations. See the [checkout guide](CHECKOUT-GUIDE.md).
 
 ## Previous refactor verification
 

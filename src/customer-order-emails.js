@@ -1,5 +1,5 @@
 import { CURRENCY } from "./money.js";
-import site from "../content/settings/site.json" with { type: "json" };
+import catalogue from "./catalogue-data.js";
 import {
   requireEnv,
   stripeMetadataForOrder,
@@ -7,7 +7,7 @@ import {
 
 
 const DEFAULT_RESEND_FROM = "Gloamweald <onboarding@resend.dev>";
-const CARE_PAGE_URL = new URL("/care.html", site.origin).href;
+const CARE_PAGE_URL = new URL("/care.html", catalogue.site.origin).href;
 
 function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
