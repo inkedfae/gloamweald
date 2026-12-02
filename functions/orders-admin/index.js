@@ -2,6 +2,7 @@ import { reconcileOrder } from "../../src/order-providers.js";
 import { adminIdentity } from "../../src/order-admin-auth.js";
 import { resendNotification } from "../../src/order-notifications.js";
 import { assertDatabaseMode, orderByReference, query } from "../../src/orders.js";
+import { readRequestText } from "../../src/checkout-shared.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -76,7 +77,15 @@ export async function onRequest({ request, env }) {
     const test = env.ORDER_MODE === "test";
     if (request.method === "POST") {
       if (request.headers.get("Origin") !== url.origin) return page(403, "<p>Access denied.</p>");
-      const form = await request.formData();
+      if (!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded")) {
+        return page(400, "<p>Unsupported form.</p>", test);
+      }
+      let form;
+      try {
+        form = new URLSearchParams(await readRequestText(request, 16 * 1024));
+      } catch {
+        return page(400, "<p>Form is too large.</p>", test);
+      }
       if (form.get("action") === "review-event") {
         const provider = form.get("provider");
         const eventId = form.get("event-id");

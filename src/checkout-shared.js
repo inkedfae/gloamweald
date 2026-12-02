@@ -336,7 +336,7 @@ export function stripeMetadataForOrder(order) {
   return safeMetadata;
 }
 
-export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl, durable = false }) {
+export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
   const form = new URLSearchParams();
 
   appendStripeField(form, "mode", "payment");
@@ -359,10 +359,8 @@ export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl, durabl
     });
   }
 
-  Object.entries(durable ? { reference: order.reference } : stripeMetadataForOrder(order)).forEach(([key, value]) => {
-    appendStripeField(form, `metadata[${key}]`, value);
-    appendStripeField(form, `payment_intent_data[metadata][${key}]`, value);
-  });
+  appendStripeField(form, "metadata[reference]", order.reference);
+  appendStripeField(form, "payment_intent_data[metadata][reference]", order.reference);
 
   return form;
 }

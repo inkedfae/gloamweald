@@ -1,5 +1,5 @@
 import { retrieveStripeCheckoutLineItems } from "./checkout-shared.js";
-import { bindProviderOrder, orderByProvider, orderByReference, query, reserveOrder, recordPayment } from "./orders.js";
+import { bindProviderOrder, orderByProvider, orderByReference, reserveOrder, recordPayment } from "./orders.js";
 
 const join = (meta, prefix) => [1, 2, 3, 4].map((part) => meta[`${prefix}_${part}`] || "").join("");
 
@@ -7,12 +7,23 @@ export function isLegacyStripeSession(session) {
   return Boolean(session?.metadata?.customer_email && session.metadata.reference && session.metadata.shipping_id);
 }
 
+function recordLegacyPayment(db, row, session) {
+  const markers = { merchant: "gloamweald_order_email_sent", customer: "gloamweald_customer_email_sent" };
+  return recordPayment(db, row, {
+    paymentId: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
+    amount: session.amount_total, currency: session.currency?.toUpperCase(),
+    notifiedRecipients: Object.keys(markers).filter((recipient) => session.metadata[markers[recipient]] === "true"),
+  });
+}
+
 export async function recoverLegacyStripeOrder(db, env, session) {
-  const existing = await orderByProvider(db, "stripe", session.id);
-  if (existing) return existing;
   if (!isLegacyStripeSession(session) || session.payment_status !== "paid" || session.status !== "complete" ||
       session.livemode !== (env.ORDER_MODE === "live")) return null;
   const meta = session.metadata;
+  const existing = await orderByProvider(db, "stripe", session.id);
+  if (existing && existing.reference === meta.reference && existing.mode === env.ORDER_MODE) {
+    return existing.payment_id ? existing : recordLegacyPayment(db, existing, session);
+  }
   const items = await retrieveStripeCheckoutLineItems(env, session.id);
   const shippingAmount = Number(meta.shipping_amount);
   const itemRows = items.filter((item, index) => !(shippingAmount > 0 && index === items.length - 1 &&
@@ -49,19 +60,7 @@ export async function recoverLegacyStripeOrder(db, env, session) {
       if (!row) throw error;
     }
   }
+  if (row.provider !== "stripe" || row.mode !== env.ORDER_MODE || (row.provider_id && row.provider_id !== session.id)) return null;
   await bindProviderOrder(db, row, session.id);
-  const result = await recordPayment(db, row, {
-    paymentId: session.payment_intent, amount: session.amount_total, currency: session.currency.toUpperCase(),
-  });
-  const markers = [
-    ["merchant", "gloamweald_order_email_sent"],
-    ["customer", "gloamweald_customer_email_sent"],
-  ];
-  for (const [recipient, field] of markers) {
-    if (meta[field] === "true") {
-      await query(db, "UPDATE notifications SET status = 'sent' WHERE reference = ? AND recipient = ? AND attempts = 0",
-        row.reference, recipient).run();
-    }
-  }
-  return result;
+  return recordLegacyPayment(db, row, session);
 }

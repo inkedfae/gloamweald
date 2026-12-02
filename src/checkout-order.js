@@ -85,7 +85,7 @@ function normaliseCustomer(input = {}) {
   };
 
   if (!customer.name) throw new Error("Name is required.");
-  if (!customer.email || !customer.email.includes("@")) throw new Error("A valid email is required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error("A valid email is required.");
   return customer;
 }
 

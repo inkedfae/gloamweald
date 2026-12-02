@@ -14,7 +14,9 @@ export default {
       ...(env.PAYPAL_ENV === (live ? "live" : "sandbox") && env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET ? ["paypal"] : []),
       ...(new RegExp(`^(sk|rk)_${live ? "live" : "test"}_`).test(env.STRIPE_SECRET_KEY || "") ? ["stripe"] : []),
     ];
-    const failures = [];
+    const failures = live ? ["paypal", "stripe"].filter((provider) => !providers.includes(provider))
+      .map((provider) => `${provider}-configuration`) : [];
+    for (const operation of failures) console.warn(JSON.stringify({ operation, category: "recovery-not-configured" }));
     async function process(operation, work) {
       try {
         await work();

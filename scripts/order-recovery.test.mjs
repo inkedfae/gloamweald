@@ -202,6 +202,9 @@ test("PayPal reconciles an interrupted capture and a delayed signed event withou
   assert.equal(captureRequests, 1);
   assert.equal(rows(db, "orders")[0].state, "paid");
   assert.deepEqual(rows(db, "notifications").map((row) => row.status), ["pending","pending"]);
+  await deliverDueNotifications(db, context(db).env, async () => { throw new Error("Email outage"); });
+  assert.equal(rows(db, "orders")[0].state, "paid");
+  assert.deepEqual(rows(db, "notifications").map((row) => row.status), ["retry", "retry"]);
 });
 
 test("an unpaid PayPal approval does not trigger capture or create a fulfilment job", async (t) => {
@@ -314,4 +317,81 @@ test("request limits run before creating durable orders or calling the provider"
   assert.match((await response.json()).error, /too large/i);
   assert.equal(rows(db,"orders").length, 0);
   assert.equal(provider.mock.callCount(), 0);
+});
+
+test("legacy Stripe recovery resumes after an interrupted write without resending recorded emails", async (t) => {
+  const db = sqlite();
+  const session = {
+    id: "cs_test_legacy", livemode: false, payment_status: "paid", status: "complete", payment_intent: "pi_legacy",
+    currency: "aud", amount_total: 6095, created: Math.floor(Date.now() / 1000),
+    metadata: {
+      reference: "ORDER-LEGACY-1", customer_email: "buyer@example.test", shipping_id: "au-standard",
+      shipping_amount: "10.95", shipping_label: "Tracked shipping", subtotal: "50",
+      gloamweald_order_email_sent: "true", notes_1: "Leave ", notes_2: "in the mailbox",
+    },
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.match(String(url), /\/line_items/);
+    return Response.json({ data: [
+      { description: "Bracelet – 19 cm · Swivel", quantity: 1, amount_total: 5000 },
+      { description: "Tracked shipping", quantity: 1, amount_total: 1095 },
+    ], has_more: false });
+  });
+  const write = db.batch.bind(db);
+  t.mock.method(db, "batch", async () => { throw new Error("Temporary write failure"); }, { times: 1 });
+  const { recoverLegacyStripeOrder } = await import("../src/legacy-stripe-order.js");
+  const { env } = context(db);
+  await assert.rejects(recoverLegacyStripeOrder(db, env, session), /Temporary write failure/);
+  assert.equal(rows(db, "orders")[0].provider_id, session.id);
+  db.batch = write;
+  const recovered = await recoverLegacyStripeOrder(db, env, session);
+  assert.equal(recovered.state, "paid");
+  assert.equal(JSON.parse(recovered.snapshot).notes, "Leave in the mailbox");
+  assert.deepEqual(rows(db, "notifications").map(({ recipient, status }) => [recipient, status]), [
+    ["merchant", "sent"], ["customer", "pending"],
+  ]);
+  await recoverLegacyStripeOrder(db, env, session);
+  assert.equal(rows(db, "notifications").length, 2);
+});
+
+test("the signed admin identity, host, audience, expiry and form origin are independently enforced", async (t) => {
+  const db = sqlite("live");
+  const { env } = context(db, undefined, undefined, { live: true });
+  Object.assign(env, { ORDER_ADMIN_HOST: "gloamweald.com", ACCESS_TEAM_HOST: "fixture.cloudflareaccess.com",
+    ACCESS_AUDIENCE: "fixture-audience", ORDER_ADMIN_EMAIL: "owner@example.test" });
+  const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
+  const keys = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
+  const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, "https://fixture.cloudflareaccess.com/cdn-cgi/access/certs");
+    return Response.json({ keys: [{ ...publicKey, kid: "fixture-key" }] });
+  });
+  const encode = (data) => Buffer.from(JSON.stringify(data)).toString("base64url");
+  const token = async (claims = {}) => {
+    const content = encode({ alg: "RS256", kid: "fixture-key" }) + "." + encode({
+      iss: "https://fixture.cloudflareaccess.com", aud: ["fixture-audience"], exp: Date.now() / 1000 + 60,
+      sub: "fixture-owner", email: "owner@example.test", ...claims,
+    });
+    const signature = await crypto.subtle.sign(algorithm.name, keys.privateKey, new TextEncoder().encode(content));
+    return content + "." + Buffer.from(signature).toString("base64url");
+  };
+  const access = (jwt, options = {}, host = "gloamweald.com") => admin({
+    request: new Request("https://" + host + "/orders-admin", { ...options, headers: {
+      "Cf-Access-Jwt-Assertion": jwt, ...options.headers,
+    } }), env,
+  });
+  const valid = await token();
+  assert.equal((await access(valid)).status, 200);
+  assert.equal((await access(valid, {}, "preview.example.test")).status, 403);
+  assert.equal((await access(await token({ aud: ["wrong"] }))).status, 403);
+  assert.equal((await access(await token({ exp: Date.now() / 1000 - 60 }))).status, 403);
+  assert.equal((await access(await token({ email: "someone-else@example.test" }))).status, 403);
+  assert.equal((await access(valid, { method: "POST", headers: { Origin: "https://external.example.test" },
+    body: new URLSearchParams({ action: "review-event" }) })).status, 403);
+  db.sql.prepare("INSERT INTO provider_events (provider, event_id, event_type, provider_id, issue, received) VALUES (?, ?, ?, ?, ?, ?)")
+    .run("stripe", "evt_fixture", "fixture.event", "fixture", "Needs review", Date.now());
+  const updated = await access(valid, { method: "POST", headers: { Origin: "https://gloamweald.com" },
+    body: new URLSearchParams({ action: "review-event", provider: "stripe", "event-id": "evt_fixture" }) });
+  assert.equal(updated.status, 303);
+  assert.equal(rows(db, "provider_events")[0].reviewed, 1);
 });

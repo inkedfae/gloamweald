@@ -42,7 +42,6 @@ export async function startProviderCheckout(db, env, order, origin, test) {
   const session = await createStripeCheckoutSession(env, snapshot, {
     successUrl: `${origin}/success.html?provider=stripe&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${origin}/cart.html?checkout=stripe-cancelled`,
-    durable: true,
   });
   if (session.livemode !== !test || !session.url) throw new Error("Stripe checkout session did not match this environment.");
   await bindProviderOrder(db, order, session.id, session.url);
@@ -102,7 +101,7 @@ async function reconcilePayPal(db, env, order, event, allowCapture = true) {
 }
 
 export async function reconcileOrder(db, env, order, event, { force = false, allowCapture = true } = {}) {
-  if ((!force && order.state === "paid") || (order.payment_id && order.state !== "paid")) {
+  if (!force && (order.state === "paid" || order.payment_id)) {
     if (event) await eventRecord(db, order.provider, event, order.provider_id).run();
     return order;
   }

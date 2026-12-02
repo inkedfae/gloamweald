@@ -1,4 +1,4 @@
-import { recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
+import { isLegacyStripeSession, recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
 import { ordersContext } from "../../src/order-http.js";
 import { reconcileOrder } from "../../src/order-providers.js";
 import { orderByProvider, paymentPending } from "../../src/orders.js";
@@ -29,7 +29,7 @@ export async function onRequestGet(context) {
       });
     }
 
-    const order = await orderByProvider(db, "stripe", sessionId) || await recoverLegacyStripeOrder(db, env, session);
+    const order = isLegacyStripeSession(session) ? await recoverLegacyStripeOrder(db, env, session) : await orderByProvider(db, "stripe", sessionId);
     if (!order || (await reconcileOrder(db, env, order)).state !== "paid") {
       return json(409, { paid: false, error: paymentPending });
     }

@@ -80,7 +80,7 @@ export async function requireCapture(db, order) {
   return result.meta.changes > 0;
 }
 
-export async function recordPayment(db, order, { paymentId, amount, currency }, event) {
+export async function recordPayment(db, order, { paymentId, amount, currency, notifiedRecipients = [] }, event) {
   const snapshot = JSON.parse(order.snapshot);
   if (Math.round(snapshot.total * 100) !== amount || snapshot.currency !== currency || !paymentId) {
     await query(db, `UPDATE orders SET state = 'review', issue = ?
@@ -96,9 +96,10 @@ export async function recordPayment(db, order, { paymentId, amount, currency }, 
     query(db, `UPDATE orders SET payment_id = ?, state = 'paid', paid_at = ?, issue = NULL, financial_status = 'paid'
       WHERE reference = ? AND state IN ('pending', 'expired', 'review', 'refunded') AND payment_id IS NULL`, paymentId, now, order.reference),
     ...paymentHoldStatements(db, order.reference),
-    ...["merchant", "customer"].map((recipient) => query(db, `INSERT INTO notifications (reference, recipient, next_attempt)
-      SELECT reference, ?, ? FROM orders WHERE reference = ? AND state = 'paid' AND payment_id = ?
-      ON CONFLICT (reference, recipient) DO NOTHING`, recipient, now, order.reference, paymentId)),
+    ...["merchant", "customer"].map((recipient) => query(db, `INSERT INTO notifications (reference, recipient, status, next_attempt)
+      SELECT reference, ?, ?, ? FROM orders WHERE reference = ? AND state = 'paid' AND payment_id = ?
+      ON CONFLICT (reference, recipient) DO NOTHING`, recipient, notifiedRecipients.includes(recipient) ? "sent" : "pending",
+    now, order.reference, paymentId)),
   ];
   if (event) operations.push(eventRecord(db, order.provider, event, order.provider_id));
   await db.batch(operations);
