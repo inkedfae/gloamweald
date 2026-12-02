@@ -3,6 +3,7 @@ import path from "node:path";
 import Ajv from "ajv";
 import MarkdownIt from "markdown-it";
 import { parse } from "yaml";
+import { PUBLIC_PAGES } from "./public-files.mjs";
 
 const read = (file) => fs.readFile(file, "utf8");
 const markdown = new MarkdownIt({ html: false });
@@ -81,10 +82,11 @@ export async function loadContent() {
   ]);
   if (errors.length) throw new ContentError(errors.join("\n"));
 
-  const htmlFiles = (await fs.readdir(".")).filter((file) => file.endsWith(".html"));
+  const htmlFiles = PUBLIC_PAGES;
   const routes = new Map(htmlFiles.map((file) => ["/" + file.replace(/\.html$/, ""), file]));
   routes.set("/collection-classics", "_redirects");
   routes.set("/collections", "_redirects");
+  routes.set("/404", "generated not-found page");
   function route(file, field, url) {
     const key = url.toLowerCase().replace(/\.html$/, "");
     if (routes.has(key)) error(file, field, `URL "${url}" already belongs to ${routes.get(key)}.`);
@@ -125,6 +127,7 @@ export async function loadContent() {
   }
   for (const [id, type] of Object.entries(settings.types)) {
     route("content/settings/catalogue.json", `types.${id}.slug`, "/types/" + type.slug);
+    if (id !== type.slug) route("content/settings/catalogue.json", `types.${id}`, "/types/" + id);
   }
   for (const entry of products) {
     const { file, publication, id, collection, legacySlugs, storyIds, lengthPrices, customisation } = entry;

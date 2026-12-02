@@ -1,9 +1,10 @@
 import { CURRENCY } from "./money.js";
-import { previewConfig } from "../preview-config.js?v=2";
-import { productSlug, PRODUCT_TYPE_CONFIG as productTypes } from "./product-catalog.js?v=2";
+import { previewConfig } from "../preview-config.js";
+import { productSlug, PRODUCT_TYPE_CONFIG as productTypes } from "./product-catalog.js";
 import data from "./catalogue-data.js";
 
 export const CONTACT_EMAIL = data.site.contactEmail;
+export const SITE_NAME = data.site.name;
 export const allowPlaceholderPrice = previewConfig?.previewCheckout === true;
 const localStaticPreview = !previewConfig &&
   ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -31,7 +32,7 @@ export function productUrl(product) {
 export function productTypeUrl(type) {
   if (type && localStaticPreview) return `type.html?type=${encodeURIComponent(type)}`;
   const config = productTypes[type];
-  return config?.fallbackUrl || (type ? `/types/${encodeURIComponent(type)}` : "shop.html");
+  return config?.fallbackUrl || (config ? `/types/${encodeURIComponent(config.slug)}` : "shop.html");
 }
 
 

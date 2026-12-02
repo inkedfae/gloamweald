@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css?v=2" />
   <link rel="stylesheet" href="layout.css" />
   <link rel="stylesheet" href="checkout.css?v=2" />
-  <script type="module" src="checkout.js?v=2"></script>
+  <script type="module" src="checkout.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -45,7 +45,13 @@
           <h2 id="cart-title">Your cart</h2>
           <div class="checkout-result" data-cart-unavailable hidden>
             <p role="status"></p>
+            <a href="shop.html">Browse current options</a>
             <button class="quiet-button" type="button" data-dismiss-cart-notice>Dismiss</button>
+          </div>
+          <div class="checkout-result" data-cart-price-changes hidden>
+            <p>These saved prices have changed. Review the updated amounts before checking out.</p>
+            <ul role="status"></ul>
+            <button class="quiet-button" type="button" data-dismiss-cart-prices>Dismiss</button>
           </div>
           <p data-cart-empty class="empty-state cart-empty">
             Your cart is empty. Return to the shop and gather something from the weald.

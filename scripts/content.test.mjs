@@ -1,41 +1,25 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
-const source = process.cwd();
-
-async function fixture(t) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "gloamweald-content-"));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
-  const files = (await fs.readdir(source)).filter((name) => /\.html$|\.css$|\.js$|^_/.test(name));
-  for (const name of ["content", "scripts", "src", "templates", "assets", "schemas", "package.json", ...files]) {
-    await fs.cp(path.join(source, name), path.join(root, name), { recursive: true });
-  }
-  await fs.symlink(path.join(source, "node_modules"), path.join(root, "node_modules"), "junction");
-  const edit = async (file, update) => {
-    const filename = path.join(root, file);
-    const old = JSON.parse(await fs.readFile(filename, "utf8"));
-    await fs.writeFile(filename, JSON.stringify(update(old), null, 2));
-  };
-  const write = (file, data) => fs.writeFile(path.join(root, file), typeof data === "string" ? data : JSON.stringify(data, null, 2));
-  const run = (...options) => spawnSync(process.execPath, ["scripts/build.mjs", ...options], { encoding: "utf8", cwd: root });
-  const output = (file) => fs.readFile(path.join(root, "dist", file), "utf8");
-  return { root, edit, write, run, output };
-}
+import { buildFixture } from "./build-fixture.mjs";
 
 test("ordinary edits publish from content files and invalid changes retain the last successful output", async (t) => {
-  const { root, edit, write, run, output } = await fixture(t);
+  const { root, edit, write, run, output, dispose } = await buildFixture();
+  t.after(dispose);
   const file = "content/products/test-celestial-earrings.json";
   const sample = { id: "test-celestial-earrings", name: "Celestial earrings", type: "earrings", orderable: true, price: { amount: 32.50 } };
   await write(file, { id: sample.id });
+  await write("private-draft.html", "This page is outside the public allowlist.");
+  await write("src/storefront-private.js", "// This module is outside the public allowlist.");
+  await write(".env", "TEST_ONLY=private-fixture");
   let result = run("--original-images");
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(await output("src/catalogue-data.js"), /test-celestial-earrings/);
+  for (const file of ["private-draft.html", "src/storefront-private.js", ".env"]) await assert.rejects(output(file), { code: "ENOENT" });
 
   await edit("content/settings/catalogue.json", (data) => {
     data.types["test-accessories"] = { slug: "test-accessories", label: "New category", title: "New category" };

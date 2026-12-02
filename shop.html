@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css?v=2" />
   <link rel="stylesheet" href="layout.css" />
   <link rel="stylesheet" href="lore.css?v=2" />
-  <script type="module" src="script.js?v=2"></script>
+  <script type="module" src="script.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,24 +34,24 @@
           </div>
         </div>
 
-        <fieldset class="filter-group" data-shop-filter="type" hidden>
+        <fieldset class="filter-group" data-shop-filter="type"{{typeFilterHidden}}>
           <legend>Product type</legend>
-          <div class="filter-options"></div>
+          <div class="filter-options">{{typeFilterOptions}}</div>
         </fieldset>
 
-        <fieldset class="filter-group" data-shop-filter="profile" hidden>
+        <fieldset class="filter-group" data-shop-filter="profile"{{profileFilterHidden}}>
           <legend>Profile</legend>
-          <div class="filter-options"></div>
+          <div class="filter-options">{{profileFilterOptions}}</div>
         </fieldset>
 
-        <fieldset class="filter-group" data-shop-filter="aesthetic" hidden>
+        <fieldset class="filter-group" data-shop-filter="aesthetic"{{aestheticFilterHidden}}>
           <legend>Aesthetic</legend>
-          <div class="filter-options"></div>
+          <div class="filter-options">{{aestheticFilterOptions}}</div>
         </fieldset>
 
-        <fieldset class="filter-group" data-shop-filter="component" hidden>
+        <fieldset class="filter-group" data-shop-filter="component"{{componentFilterHidden}}>
           <legend>Components</legend>
-          <div class="filter-options"></div>
+          <div class="filter-options">{{componentFilterOptions}}</div>
         </fieldset>
 
         <fieldset class="filter-group filter-group--sort">
@@ -68,12 +68,12 @@
         </fieldset>
 
         <div class="filter-summary">
-          <p id="filter-status" aria-live="polite">Loading pieces…</p>
+          <p id="filter-status" aria-live="polite">{{shopStatus}}</p>
           <button id="clear-filters" class="quiet-button" type="button" hidden>Clear filters</button>
         </div>
       </div>
 
-      <div class="product-grid" data-product-grid data-shop-grid></div>
+      <div class="product-grid" data-product-grid data-shop-grid data-grid-loading></div>
       <noscript><p class="empty-state">JavaScript is needed to display and filter the catalogue.</p></noscript>
 
       <div id="empty-state" class="empty-state" hidden>

@@ -494,9 +494,19 @@ export function normaliseProductConfiguration(product, selections = {}) {
 
   const config = customisationForProduct(product);
   const normalised = {};
+  const requestedLength = selectedValue(selections.length);
+  if (!config.length?.enabled && requestedLength != null && requestedLength !== "") {
+    throw new Error("Finished length selection is no longer available for this product.");
+  }
+  if (!config.clasp?.enabled && selectedId(selections.clasp)) {
+    throw new Error("Clasp selection is no longer available for this product.");
+  }
+  if (!config.pendant?.enabled && selectedId(selections.pendant)) {
+    throw new Error("Pendant selection is no longer available for this product.");
+  }
 
   if (config.length?.enabled) {
-    const value = selectedValue(selections.length) ?? config.length.defaultValue;
+    const value = requestedLength ?? config.length.defaultValue;
     if ((value === undefined || value === "") && config.length.required) {
       throw new Error("Choose a finished length before adding this piece to your cart.");
     }

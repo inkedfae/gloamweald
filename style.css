@@ -1,3 +1,4 @@
+/* Shared palette, type and layout tokens */
 :root {
   --ink: #090b0a;
   --ink-soft: #101310;
@@ -115,6 +116,7 @@ a {
   transform: translateY(0);
 }
 
+/* Shared header and navigation */
 .site-header {
   position: sticky;
   z-index: 20;
@@ -235,6 +237,7 @@ nav a[aria-current="page"]::after {
   line-height: 1;
 }
 
+/* Homepage banners and feature sections */
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
@@ -498,6 +501,7 @@ nav a[aria-current="page"]::after {
   border-top: 1px solid var(--line);
 }
 
+/* Section headings and catalogue controls */
 .section-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.7fr);
@@ -691,6 +695,11 @@ nav a[aria-current="page"]::after {
 
 .quiet-button:hover {
   color: var(--bone);
+}
+
+/* Catalogue cards and image galleries */
+.product-grid[data-grid-loading]:not(:has(+ noscript > *)) {
+  min-height: 100vh;
 }
 
 .product-grid {
@@ -1206,6 +1215,7 @@ nav a[aria-current="page"]::after {
   margin: 0;
 }
 
+/* Cart and checkout */
 .checkout-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.55fr);
@@ -1600,6 +1610,7 @@ button.product-photo {
   cursor: zoom-in;
 }
 
+/* Product detail and customisation */
 .product-page {
   padding-top: clamp(2rem, 5vw, 4rem);
 }
@@ -2258,6 +2269,7 @@ a.weight-option:focus-visible,
   text-transform: uppercase;
 }
 
+/* Collection page themes and lore */
 .collection-hero {
   position: relative;
   display: grid;
@@ -2701,6 +2713,7 @@ footer p {
   text-decoration: none;
 }
 
+/* Responsive overrides */
 @media (max-width: 1120px) {
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

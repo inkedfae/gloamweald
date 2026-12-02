@@ -1,4 +1,4 @@
-import * as catalog from "./product-catalog.js?v=2";
+import * as catalog from "./product-catalog.js";
 
 const { GLOAMWEALD_PRODUCTS: products, PRODUCT_TYPE_CONFIG: productTypes,
   PRODUCT_PROFILES: productProfiles, PRODUCT_AESTHETICS: productAesthetics } = catalog;
@@ -22,6 +22,39 @@ export function productAestheticList(product) {
     ...(product.aesthetics || []),
     ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
   ])];
+}
+
+export function shopFilterGroups() {
+  const labels = {
+    type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
+    profile: Object.fromEntries(Object.entries(productProfiles).map(([id, profile]) => [id, profile.label])),
+    aesthetic: Object.fromEntries(Object.entries(productAesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
+    component: SHOP_COMPONENTS,
+  };
+  const used = {
+    type: products.map(({ type }) => type),
+    profile: products.map(({ profile }) => profile).filter(Boolean),
+    aesthetic: products.flatMap(productAestheticList),
+    component: products.flatMap(productComponentList),
+  };
+  const shownComponents = new Set(used.component);
+  for (const [id, component] of Object.entries(catalog.PRODUCT_COMPONENTS)) {
+    if (component.alwaysShow) shownComponents.add(id);
+    if (component.legacy) shownComponents.delete(id);
+  }
+  // Retain known values for bookmarked filters whose pieces have been archived.
+  return Object.fromEntries(Object.entries(labels).map(([name, groupLabels]) => {
+    const shown = name === "component" ? shownComponents : new Set(used[name]);
+    return [name, { labels: groupLabels, values: [...new Set([...Object.keys(groupLabels), ...shown])], shown }];
+  }));
+}
+
+export function filterLabel(group, value) {
+  return group.name === "component" && value === "fossil" ? "Remove Fossil filter" : group.labels[value] || value;
+}
+
+export function allPiecesLabel(count) {
+  return `Showing all ${count} ${count === 1 ? "piece" : "pieces"}.`;
 }
 
 export function initialiseShopFilters() {
@@ -66,36 +99,9 @@ export function initialiseShopFilters() {
     };
   });
 
-  // Preserve old component URLs even if their pieces are currently archived.
-  const groupLabels = {
-    type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
-    profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
-    aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
-    component: SHOP_COMPONENTS,
-  };
-
-  const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
-    const name = fieldset.dataset.shopFilter;
-    const labels = groupLabels[name];
-    const isComponent = name === "component";
-    const shown = new Set(cards.flatMap((card) => card.facets[name]));
-    if (isComponent) {
-      for (const [id, component] of Object.entries(catalog.PRODUCT_COMPONENTS)) {
-        if (component.alwaysShow) shown.add(id);
-        if (component.legacy) shown.delete(id);
-      }
-    }
-    const values = [...new Set([...Object.keys(labels), ...shown])];
-    return {
-      name,
-      labels,
-      values,
-      shown,
-      isComponent,
-      fieldset,
-      options: fieldset.querySelector(".filter-options"),
-      selected: new Set(),
-    };
+  const groups = Object.entries(shopFilterGroups()).map(([name, model]) => {
+    const fieldset = panel.querySelector(`[data-shop-filter="${name}"]`);
+    return { ...model, name, fieldset, options: fieldset.querySelector(".filter-options"), selected: new Set() };
   });
   const profileGroup = groups.find((group) => group.name === "profile");
   for (const option of sort.options) {
@@ -109,8 +115,7 @@ export function initialiseShopFilters() {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.filterValue = value;
-      button.textContent = group.labels[value] || value;
-      if (group.isComponent && value === "fossil") button.textContent = "Remove Fossil filter";
+      button.textContent = filterLabel(group, value);
       button.setAttribute("aria-pressed", String(group.selected.has(value)));
       return button;
     }));
@@ -169,7 +174,7 @@ export function initialiseShopFilters() {
     empty.hidden = visibleCount !== 0;
     const noun = cards.length === 1 ? "piece" : "pieces";
     status.textContent = clear.hidden
-      ? `Showing all ${cards.length} ${noun}.`
+      ? allPiecesLabel(cards.length)
       : `Showing ${visibleCount} of ${cards.length} ${noun}.`;
     updateScrollTopButton();
   }

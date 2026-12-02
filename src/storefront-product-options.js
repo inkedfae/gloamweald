@@ -1,4 +1,4 @@
-import * as catalog from "./product-catalog.js?v=2";
+import * as catalog from "./product-catalog.js";
 import { addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel } from "./storefront-links.js";
 
 const productPrice = catalog.productPriceAmount;

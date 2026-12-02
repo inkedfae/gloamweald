@@ -3,7 +3,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ContentError, loadContent } from "./build/content.mjs";
 import { publishAssets, validateAssetReferences } from "./build/assets.mjs";
-import { PUBLIC_SCRIPTS, PUBLIC_STYLES, renderSite } from "./build/site.mjs";
+import { renderSite } from "./build/site.mjs";
+import { PUBLIC_MODULES, PUBLIC_SCRIPTS, PUBLIC_STYLES } from "./build/public-files.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 process.chdir(root);
@@ -22,13 +23,12 @@ export async function build({ validateOnly = false, optimise = true } = {}) {
   try {
     const src = path.join(temporary, "src");
     await fs.mkdir(src);
-    const publicModules = ["product-catalog.js", "shipping.js", "world-content.js", "money.js",
-      ...(await fs.readdir("src")).filter((file) => file.startsWith("storefront-") && file.endsWith(".js"))];
-    await Promise.all(publicModules.map((file) => fs.copyFile(`src/${file}`, path.join(src, file))));
+    await Promise.all(PUBLIC_MODULES.map((file) => fs.copyFile(`src/${file}`, path.join(src, file))));
     await generateCatalogue(temporary, data);
-    const { validateProductCatalogue } = await import(pathToFileURL(path.resolve(src, "product-catalog.js")));
+    const catalogue = await import(pathToFileURL(path.resolve(src, "product-catalog.js")));
+    const shopFilters = await import(pathToFileURL(path.resolve(src, "storefront-filters.js")));
     const { shippingInformationHtml } = await import(pathToFileURL(path.resolve(src, "shipping.js")));
-    const issues = validateProductCatalogue(records.products.filter((product) => product.publication === "draft"));
+    const issues = catalogue.validateProductCatalogue(records.products.filter((product) => product.publication === "draft"));
     if (issues.length) {
       throw new ContentError(issues.map((issue) => {
         const id = issue.match(/^[a-z0-9-]+/)?.[0];
@@ -41,8 +41,8 @@ export async function build({ validateOnly = false, optimise = true } = {}) {
 
     const publicFiles = [...PUBLIC_SCRIPTS, ...PUBLIC_STYLES, "_headers", "_redirects", "_routes.json"];
     await Promise.all(publicFiles.map((file) => fs.copyFile(file, path.join(temporary, file))));
-    await renderSite(temporary, content, shippingInformationHtml);
-    data.cardImagePaths = await publishAssets(temporary, content, [...content.htmlFiles, ...PUBLIC_STYLES, "templates/collection.html"], optimise);
+    await renderSite(temporary, content, shippingInformationHtml, catalogue, shopFilters);
+    data.cardImagePaths = await publishAssets(temporary, content, [...content.htmlFiles, ...PUBLIC_STYLES, "templates/collection.html", "templates/story.html"], optimise);
     await generateCatalogue(temporary, data);
 
     const previous = temporary + "-previous";

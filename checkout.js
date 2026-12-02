@@ -5,9 +5,10 @@ import {
   checkoutShippingAmount,
   checkoutShippingDescription,
   shippingOptionsForCountry,
-} from "./src/shipping.js?v=2";
+} from "./src/shipping.js";
 
-import { cartLineItems, cartSubtotal, clearCart, cartNotices, dismissCartNotices, readCart, updateCartItem, removeCartItem } from "./src/storefront-cart.js";
+import { cartLineItems, cartSubtotal, clearPurchasedCart, rememberPurchasedCart, cartNotices, cartPriceChanges,
+  dismissCartNotices, dismissCartPriceChanges, readCart, updateCartItem, removeCartItem } from "./src/storefront-cart.js";
 import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel, productUrl } from "./src/storefront-links.js";
 
 (() => {
@@ -189,6 +190,14 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
         ? `${names[0]} is no longer available in that configuration and was removed from your cart.`
         : `These items are no longer available in their saved configurations and were removed: ${names.join(", ")}.`;
     }
+    const priceNotice = document.querySelector("[data-cart-price-changes]");
+    if (priceNotice) {
+      const itemKeys = new Set(items.map((item) => item.key));
+      const changes = cartPriceChanges().filter((change) => itemKeys.has(change?.key));
+      priceNotice.hidden = !changes.length;
+      priceNotice.querySelector("ul").innerHTML = changes.map(({ name, previous, current }) =>
+        `<li>${escapeHtml(name)} changed from ${money.format(previous)} to ${money.format(current)} per item.</li>`).join("");
+    }
     const subtotal = cartSubtotal();
     renderShippingOptions({ refreshCart: false });
     const shippingAmount = currentShippingAmount(subtotal);
@@ -350,10 +359,10 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   let temporaryCheckoutKey;
   function savedCheckoutKey() {
     try {
-      return localStorage.getItem(checkoutKeyStorage()) || sessionStorage.getItem(checkoutKeyStorage()) || temporaryCheckoutKey;
-    } catch {
-      return temporaryCheckoutKey;
-    }
+      const saved = localStorage.getItem(checkoutKeyStorage());
+      if (saved) return saved;
+    } catch {}
+    try { return sessionStorage.getItem(checkoutKeyStorage()) || temporaryCheckoutKey; } catch { return temporaryCheckoutKey; }
   }
 
   function forgetCheckoutKey() {
@@ -362,11 +371,26 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     try { sessionStorage.removeItem(checkoutKeyStorage()); } catch {}
   }
 
+  async function forgetPaidCheckout(reference, matched) {
+    const key = savedCheckoutKey();
+    if (!key) return;
+    if (!matched) {
+      try {
+        const status = await postCheckoutJson("/api/checkout-status", { checkoutKey: key });
+        if (status.state !== "paid" || status.orderID !== reference) return;
+      } catch {
+        return;
+      }
+    }
+    if (savedCheckoutKey() === key) forgetCheckoutKey();
+  }
+
   function checkoutKey() {
     const saved = savedCheckoutKey();
     if (saved) return saved;
     temporaryCheckoutKey = crypto.randomUUID();
-    try { localStorage.setItem(checkoutKeyStorage(), temporaryCheckoutKey); } catch {}
+    try { localStorage.setItem(checkoutKeyStorage(), temporaryCheckoutKey); }
+    catch { try { sessionStorage.setItem(checkoutKeyStorage(), temporaryCheckoutKey); } catch {} }
     return temporaryCheckoutKey;
   }
 
@@ -412,13 +436,17 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       shippingId: details.shippingId,
       notes: details.notes,
     };
+    const getKey = () => navigator.locks ? navigator.locks.request(checkoutKeyStorage(), checkoutKey) : checkoutKey();
+    let started;
     try {
-      return await postCheckoutJson(url, { ...payload, checkoutKey: checkoutKey() });
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: await getKey() });
     } catch (error) {
       if (!error.restart) throw error;
       forgetCheckoutKey();
-      return postCheckoutJson(url, { ...payload, checkoutKey: checkoutKey() });
+      started = await postCheckoutJson(url, { ...payload, checkoutKey: await getKey() });
     }
+    rememberPurchasedCart(started.id, details.displayItems);
+    return started;
   }
 
   async function createBackendPayPalOrder(form) {
@@ -431,14 +459,15 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     return startCheckout(STRIPE_CREATE_SESSION_ENDPOINT, currentCheckoutDetails(form));
   }
 
-  function redirectToSuccess(result) {
+  async function redirectToSuccess(result) {
     const params = new URLSearchParams({
       provider: "paypal",
       orderID: result.orderID || "",
       captureID: result.captureID || "",
     });
-    clearCart();
-    forgetCheckoutKey();
+    const cleared = clearPurchasedCart(result.orderID);
+    result.cartCleared = cleared.empty;
+    await forgetPaidCheckout(result.orderID, cleared.matched);
     try {
       sessionStorage.setItem(PAYPAL_CONFIRMATION_KEY, JSON.stringify(result));
     } catch {
@@ -568,12 +597,13 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
           return;
         }
 
-        clearCart();
-        forgetCheckoutKey();
+        const reference = stripe.sessionID || stripeSessionId;
+        const cleared = clearPurchasedCart(reference);
+        await forgetPaidCheckout(reference, cleared.matched);
         setSuccessState({
           eyebrow: stripe.test ? "Test checkout" : "Payment confirmed",
           title: stripe.test ? "Stripe test payment confirmed." : "Stripe payment confirmed.",
-          message: stripe.test
+          message: !cleared.empty ? "Review any remaining items in your cart. Keep your Stripe receipt and check your email for order confirmation." : stripe.test
             ? "Your test cart has been cleared. No real payment was taken."
             : "Your cart has been cleared. Keep your Stripe receipt for your records and check your email for your order confirmation.",
         });
@@ -602,7 +632,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       setSuccessState({
         eyebrow: paypal.test ? "Test checkout" : "Order received",
         title: paypal.test ? "PayPal test payment confirmed." : "Thank you - your chainmail is in the making queue.",
-        message: paypal.test
+        message: paypal.cartCleared === false ? "Review any remaining items in your cart. Keep your PayPal receipt and check your email for order confirmation." : paypal.test
           ? "Your test cart has been cleared. No real payment was taken."
           : "Your cart has been cleared. Keep your PayPal receipt for your records and check your email for your order confirmation.",
         warning:
@@ -833,7 +863,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
                 orderID: data.orderID,
                 orderToken: checkoutForm.dataset.paypalOrderToken || "",
               });
-              redirectToSuccess(capture);
+              await redirectToSuccess(capture);
             } catch (error) {
               if (error.message.includes("INSTRUMENT_DECLINED") && actions?.restart) {
                 return actions.restart();
@@ -908,6 +938,10 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
 
   document.querySelector("[data-dismiss-cart-notice]")?.addEventListener("click", () => {
     dismissCartNotices();
+    renderCartPage();
+  });
+  document.querySelector("[data-dismiss-cart-prices]")?.addEventListener("click", () => {
+    dismissCartPriceChanges();
     renderCartPage();
   });
   document.querySelector("[data-cancel-checkout]")?.addEventListener("click", () => {

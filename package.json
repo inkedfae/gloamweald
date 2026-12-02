@@ -9,7 +9,9 @@
     "build": "node scripts/build.mjs",
     "validate": "node scripts/build.mjs --validate",
     "test": "node scripts/build.mjs --original-images && node --test scripts/*.test.mjs",
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "test:browser": "node --test scripts/browser/*.test.mjs",
+    "visual": "node scripts/browser/visual.mjs"
   },
   "dependencies": {
     "sharp": "0.35.6",

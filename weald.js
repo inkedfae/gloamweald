@@ -1,8 +1,9 @@
-import "./script.js?v=2";
+import "./site-shell.js";
+import { initialiseLoreDialog } from "./src/storefront-lore.js";
 
 import {
   GLOAMWEALD_COLLECTIONS,
-} from "./src/product-catalog.js?v=2";
+} from "./src/product-catalog.js";
 import {
   WORLD_BEGIN_HERE,
   WORLD_COLLECTION_CARDS,
@@ -116,7 +117,9 @@ function renderWorldBookPage(page, pageIndex, side) {
   const disabled =
     (turnDirection < 0 && worldBookSpreadStart === 0) ||
     (turnDirection > 0 && worldBookSpreadStart >= lastWorldBookSpreadStart());
-  const label = turnDirection < 0 ? "Turn to previous pages" : "Turn to next pages";
+  const directionLabel = turnDirection < 0 ? "Turn to previous pages" : "Turn to next pages";
+  const pageNumber = `${pageIndex + 1}/${worldBookPages.length}`;
+  const label = `${directionLabel}. ${page} ${pageNumber}`;
 
   return `
     <button
@@ -127,7 +130,7 @@ function renderWorldBookPage(page, pageIndex, side) {
       ${disabled ? "disabled" : ""}
     >
       <span class="weald-book__copy">${escapeHtml(page)}</span>
-      <span class="weald-book__number">${pageIndex + 1}/${worldBookPages.length}</span>
+      <span class="weald-book__number">${pageNumber}</span>
     </button>
   `;
 }
@@ -344,11 +347,12 @@ function renderLoreFromEdge() {
   grid.innerHTML = visibleEntries
     .map(
       (entry) => {
-        const loreAttributes = ` data-lore-open="${escapeHtml(entry.id)}" data-story-id="${escapeHtml(entry.id)}"${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`;
+        const loreAttributes = ` data-lore-open="${escapeHtml(entry.id)}" data-story-id="${escapeHtml(entry.id)}"${relatedProductIdsAttribute(entry)}`;
         const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId]);
-        const cardAttributes = `${hasLinks ? ' tabindex="-1"' : ' role="button" tabindex="0"'}${loreAttributes}`;
+        const cardLabel = `${entry.category} ${entry.title} ${entry.excerpt || ""}`.trim();
+        const cardAttributes = `${hasLinks ? ' tabindex="-1"' : ` role="button" tabindex="0" aria-label="${escapeHtml(cardLabel)}"`}${loreAttributes}`;
         const heading = hasLinks
-          ? `<button type="button" class="tale-card__story-button"${loreAttributes}>${escapeHtml(entry.title)}</button>`
+          ? `<button type="button" class="tale-card__story-button"${loreAttributes} aria-label="Read lore for ${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</button>`
           : escapeHtml(entry.title);
 
         return `
@@ -400,6 +404,7 @@ function initialiseWealdCover() {
   });
 }
 
+initialiseLoreDialog();
 initialiseWealdCover();
 renderHero();
 renderWorldIntro();

@@ -8,8 +8,17 @@ const assetRoot = path.resolve("assets/images");
 const mediaExtension = /\.(?:avif|gif|ico|png|jpe?g|webp|svg)$/i;
 
 export function imageReferences(value, property = "", result = []) {
-  if (typeof value === "string" && /(?:^|\.)(?:image|logo|src)$/.test(property) && value) {
-    result.push({ path: value, field: property });
+  if (typeof value === "string") {
+    if (/(?:^|\.)(?:image|logo|src)$/.test(property) && value) result.push({ path: value, field: property });
+    if (/(?:^|\.)loreHtml$/.test(property)) {
+      for (const match of value.matchAll(/<img src="\/?(assets\/images\/[^"?#]+)"/g)) {
+        try {
+          result.push({ path: decodeURIComponent(match[1].replaceAll("&amp;", "&")), field: property });
+        } catch {
+          result.push({ path: match[1], field: property });
+        }
+      }
+    }
   } else if (value && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) imageReferences(item, property ? `${property}.${key}` : key, result);
   }
@@ -28,7 +37,7 @@ async function verifyImage(filename) {
 export async function validateAssetReferences(records, { settings, site }) {
   const findings = [];
   const valid = new Map();
-  for (const entry of [...records.products, ...records.collections,
+  for (const entry of [...records.products, ...records.collections, ...records.stories,
     { ...settings, file: "content/settings/catalogue.json" }, { ...site, file: "content/settings/site.json" }]) {
     for (const { path: filename, field } of imageReferences(entry)) {
       if (!valid.has(filename)) valid.set(filename, await verifyImage(filename));
