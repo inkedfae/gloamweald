@@ -40,5 +40,6 @@
       "image": "assets/images/catalogue/cv_standard_bracelet_toggle.jpg"
     }
   },
-  "displayOrder": 16
+  "displayOrder": 16,
+  "preset": "standard-bracelet"
 }

@@ -1,6 +1,7 @@
+import { CURRENCY } from "./money.js";
 import { previewConfig } from "../preview-config.js?v=2";
 import { productSlug, PRODUCT_TYPE_CONFIG as productTypes } from "./product-catalog.js?v=2";
-import data from "./catalogue-data.generated.js";
+import data from "./catalogue-data.js";
 
 export const CONTACT_EMAIL = data.site.contactEmail;
 export const allowPlaceholderPrice = previewConfig?.previewCheckout === true;
@@ -9,7 +10,7 @@ const localStaticPreview = !previewConfig &&
 
 export const money = new Intl.NumberFormat("en-AU", {
   style: "currency",
-  currency: "AUD",
+  currency: CURRENCY,
 });
 
 export function escapeHtml(value) {

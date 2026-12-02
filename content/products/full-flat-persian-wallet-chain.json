@@ -36,5 +36,6 @@
       "folkloric"
     ]
   },
-  "displayOrder": 9
+  "displayOrder": 9,
+  "preset": "standard-wallet-chain"
 }

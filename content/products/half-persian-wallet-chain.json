@@ -44,5 +44,6 @@
       "alt": "Close-up of the sword pendant and carabiner on the Half-Persian wallet chain"
     }
   ],
-  "displayOrder": 7
+  "displayOrder": 7,
+  "preset": "standard-wallet-chain"
 }

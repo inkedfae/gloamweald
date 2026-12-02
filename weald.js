@@ -234,32 +234,22 @@ function relatedProductIdsAttribute(entry) {
 
 function relationshipHtml(entry) {
   const products = relatedProductsForEntry(entry);
-  if (products.length) {
-    return `
+  const collection = entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId];
+  const productLinks = products.length ? `
       <div class="tale-card__relationship">
         <p class="tale-card__relationship-title">Related products</p>
         <div class="tale-card__product-links">
           ${products.map(productTextLinkHtml).join("")}
         </div>
       </div>
-    `;
-  }
-
-  if (entry.collectionId) {
-    const collection = GLOAMWEALD_COLLECTIONS[entry.collectionId];
-    if (!collection) {
-      return `<p class="tale-card__relationship">${escapeHtml(entry.relationship || "Related collection")}: unavailable</p>`;
-    }
-
-    return `
+    ` : "";
+  const collectionLink = collection ? `
       <p class="tale-card__relationship">
         ${escapeHtml(entry.relationship || "Related collection")}:
         <a href="${escapeHtml(collection.url)}" data-lore-card-link>${escapeHtml(collection.name)}</a>
       </p>
-    `;
-  }
-
-  return "";
+    ` : "";
+  return productLinks + collectionLink;
 }
 
 function saveWealdReturnState() {
@@ -355,7 +345,7 @@ function renderLoreFromEdge() {
     .map(
       (entry) => {
         const loreAttributes = ` data-lore-open="${escapeHtml(entry.id)}" data-story-id="${escapeHtml(entry.id)}"${relatedProductIdsAttribute(entry)} aria-label="Read lore for ${escapeHtml(entry.title)}"`;
-        const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.collectionId);
+        const hasLinks = relatedProductsForEntry(entry).length > 0 || Boolean(entry.collectionId && GLOAMWEALD_COLLECTIONS[entry.collectionId]);
         const cardAttributes = `${hasLinks ? ' tabindex="-1"' : ' role="button" tabindex="0"'}${loreAttributes}`;
         const heading = hasLinks
           ? `<button type="button" class="tale-card__story-button"${loreAttributes}>${escapeHtml(entry.title)}</button>`

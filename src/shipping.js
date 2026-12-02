@@ -1,11 +1,10 @@
-import data from "./catalogue-data.generated.js";
+import data from "./catalogue-data.js";
 
-const { freeStandardThreshold: FREE_STANDARD_THRESHOLD, expressUpgrade, methods } = data.shipping;
+const { freeStandardThreshold: FREE_STANDARD_THRESHOLD, methods } = data.shipping;
 export const CHECKOUT_SHIPPING_METHODS = Object.freeze(Object.fromEntries(
   Object.entries(methods).map(([id, method]) => [id, {
     ...method,
-    ...(["au-standard", "au-express"].includes(id) ? { freeAtSubtotal: FREE_STANDARD_THRESHOLD } : {}),
-    ...(id === "au-express" ? { upgradeAmountAtFreeStandard: expressUpgrade } : {}),
+    ...(Number.isFinite(method.thresholdRate) ? { freeAtSubtotal: FREE_STANDARD_THRESHOLD, upgradeAmountAtFreeStandard: method.thresholdRate } : {}),
   }]),
 ));
 
@@ -13,7 +12,10 @@ export function shippingInformationHtml(escape) {
   const amounts = Object.values(methods).filter((method) => method.displayLabel && Number.isFinite(method.baseAmount))
     .map((method) => `<p>${escape(method.displayLabel)} &mdash; $${method.baseAmount.toFixed(2)}</p>`);
   const format = (amount) => Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
-  amounts.push(`<p>Standard tracked shipping is free on Australian orders of $${format(FREE_STANDARD_THRESHOLD)} or more. An express upgrade is available for an additional $${format(expressUpgrade)}.</p>`);
+  const reduced = Object.values(methods).filter((method) => Number.isFinite(method.thresholdRate));
+  const free = reduced.find((method) => method.thresholdRate === 0);
+  const express = reduced.find((method) => method.thresholdRate > 0);
+  if (free) amounts.push(`<p>Standard tracked shipping is free on Australian orders of $${format(FREE_STANDARD_THRESHOLD)} or more.${express ? ` An express upgrade is available for an additional $${format(express.thresholdRate)}.` : ""}</p>`);
   return amounts.join("\n          ");
 }
 
@@ -22,10 +24,7 @@ export function checkoutShippingAmount(shippingId, subtotal) {
   const method = CHECKOUT_SHIPPING_METHODS[shippingId];
   if (method.quoteRequired || method.baseAmount === null) return null;
 
-  if (shippingId === "au-standard" && subtotal >= FREE_STANDARD_THRESHOLD) return 0;
-  if (shippingId === "au-express" && subtotal >= FREE_STANDARD_THRESHOLD) {
-    return method.upgradeAmountAtFreeStandard;
-  }
+  if (Number.isFinite(method.thresholdRate) && subtotal >= FREE_STANDARD_THRESHOLD) return method.thresholdRate;
 
   return method.baseAmount;
 }
@@ -38,10 +37,10 @@ export function shippingOptionsForCountry(country) {
 
 export function checkoutShippingDescription(id) {
   const method = CHECKOUT_SHIPPING_METHODS[id];
-  if (id === "au-standard") {
+  if (method?.thresholdRate === 0) {
     return `Standard tracked shipping is free on Australian orders of $${method.freeAtSubtotal} or more.`;
   }
-  if (id === "au-express") {
+  if (Number.isFinite(method?.thresholdRate)) {
     return `Express tracked shipping is $${method.baseAmount.toFixed(2)}, or a $${method.upgradeAmountAtFreeStandard} upgrade on Australian orders of $${method.freeAtSubtotal} or more.`;
   }
   if (id === "international-quote" || method?.quoteRequired) {

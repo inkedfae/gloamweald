@@ -6,10 +6,26 @@
   "logo": "assets/images/many-eyed-raven-logo.jpg",
   "contactEmail": "gloamweald@gmail.com",
   "navigation": [
-    {"url": "shop.html", "label": "Shop"},
-    {"url": "weald.html", "label": "The Weald"},
-    {"url": "about.html", "label": "The maker"},
-    {"url": "care.html", "label": "Care"},
-    {"url": "contact.html", "label": "Contact"}
-  ]
+    {
+      "url": "shop.html",
+      "label": "Shop"
+    },
+    {
+      "url": "weald.html",
+      "label": "The Weald"
+    },
+    {
+      "url": "about.html",
+      "label": "The maker"
+    },
+    {
+      "url": "care.html",
+      "label": "Care"
+    },
+    {
+      "url": "contact.html",
+      "label": "Contact"
+    }
+  ],
+  "origin": "https://gloamweald.com"
 }

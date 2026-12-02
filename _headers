@@ -38,5 +38,5 @@
   Cache-Control: no-cache
 /src/storefront-*
   Cache-Control: no-cache
-/src/catalogue-data.generated.js
+/src/catalogue-data.js
   Cache-Control: no-cache

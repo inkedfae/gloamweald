@@ -1,4 +1,4 @@
-import data from "./catalogue-data.generated.js";
+import data from "./catalogue-data.js";
 import { GLOAMWEALD_PRODUCTS } from "./product-catalog.js";
 
 export const WORLD_HUB_HERO = data.world.hero;

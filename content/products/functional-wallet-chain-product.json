@@ -39,5 +39,6 @@
     "the-bone-chain"
   ],
   "displayOrder": 10,
-  "claspNote": "The swivel hook replaces one carabiner. The finished length includes both attachments."
+  "claspNote": "The swivel hook replaces one carabiner. The finished length includes both attachments.",
+  "preset": "standard-wallet-chain"
 }

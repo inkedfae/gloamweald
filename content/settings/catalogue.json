@@ -232,5 +232,27 @@
       "label": "No pendant",
       "priceDelta": 0
     }
+  },
+  "components": {
+    "gemstone": {
+      "label": "Gemstone",
+      "alwaysShow": true
+    },
+    "bone": {
+      "label": "Bone",
+      "alwaysShow": true
+    },
+    "glass": {
+      "label": "Glass",
+      "alwaysShow": true
+    },
+    "lore": {
+      "label": "Lore",
+      "alwaysShow": true
+    },
+    "fossil": {
+      "label": "Fossil",
+      "legacy": true
+    }
   }
 }

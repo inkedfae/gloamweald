@@ -6,13 +6,24 @@
   "type": "bracelets",
   "material": "Stainless steel",
   "description": "Replace this with a description of your piece.",
-  "lengthPrices": { "17": 50, "19": 55, "21": 60 },
+  "lengthPrices": {
+    "17": 50,
+    "19": 55,
+    "21": 60
+  },
   "defaultLengthCm": 19,
   "includedClaspId": "carabiner",
   "alternativeClasps": {
-    "ring-clasp": { "name": "Ring clasp", "priceDelta": 2.75 }
+    "ring-clasp": {
+      "name": "Ring clasp",
+      "priceDelta": 2.75
+    }
   },
-  "specifications": { "finishedWidthMm": 7, "finishedThicknessMm": 4 },
+  "specifications": {
+    "finishedWidthMm": 7,
+    "finishedThicknessMm": 4
+  },
   "images": [],
-  "storyIds": []
+  "storyIds": [],
+  "preset": "standard-bracelet"
 }

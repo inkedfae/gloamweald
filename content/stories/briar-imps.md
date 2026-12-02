@@ -3,7 +3,7 @@ id: "briar-imps"
 title: "Briar Imps"
 dialogTitle: "Briar Imp Earrings"
 publication: "published"
-order: 2
+displayOrder: 2
 category: "Being"
 excerpt: "Briar imps nest in the thick undergrowth, where thorn-like horns and twisting tails make them easy to mistake for burrs. A bright scrap may earn safe passage; refusal may wake every thorn along the path."
 loreAccent: "#a13945"

@@ -3,7 +3,7 @@ id: "the-bone-chain"
 title: "The bone chain"
 dialogTitle: "Bonelink Wallet Chain"
 publication: "published"
-order: 4
+displayOrder: 4
 category: "Relic"
 excerpt: "One tale tells of a maiden who vanished into the Gloamweald at dusk and returned after the first snow carrying a chain of unknown little bones. Generations later, steel chains still remember the shape of that story."
 loreAccent: "#b9af9c"

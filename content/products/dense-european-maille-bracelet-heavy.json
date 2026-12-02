@@ -33,5 +33,6 @@
       "alt": "Heavy and standard Dense European Maille bracelets side by side"
     }
   ],
-  "displayOrder": 19
+  "displayOrder": 19,
+  "preset": "standard-bracelet"
 }

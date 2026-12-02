@@ -41,5 +41,6 @@
     "finishedThicknessMm": 7,
     "approximateDimensions": true
   },
-  "displayOrder": 15
+  "displayOrder": 15,
+  "preset": "standard-necklace"
 }

@@ -13,3 +13,5 @@ visual-results/
 workers/wrangler.local.toml
 .dev.vars*
 !.dev.vars.example
+.cache/
+.gloamweald-build-*

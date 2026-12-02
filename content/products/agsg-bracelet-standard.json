@@ -32,5 +32,6 @@
   "specifications": {
     "construction": "Ring internal diameter 6.1 mm · Wire diameter 1.2 mm · Ring outer diameter 8.5 mm"
   },
-  "displayOrder": 21
+  "displayOrder": 21,
+  "preset": "standard-bracelet"
 }

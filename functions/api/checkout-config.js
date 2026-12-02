@@ -1,3 +1,4 @@
+import { CURRENCY } from "../../src/money.js";
 import { ordersContext } from "../../src/order-http.js";
 import {
   checkoutRequestMode,
@@ -44,7 +45,7 @@ export async function onRequestGet(context) {
     stripeConfigured,
     previewCheckout,
     ...(paypalConfigured ? { paypalClientId: env.PAYPAL_CLIENT_ID } : {}),
-    currency: "AUD",
+    currency: CURRENCY,
     paypalEnv: previewCheckout ? "sandbox" : paypalEnvironment(env),
     error: paypalConfigured ? "" : previewError || "PayPal checkout is not configured yet.",
     stripeError: stripeConfigured

@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald story",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "publication": {
+      "$ref": "common.schema.json#/definitions/publication"
+    },
+    "displayOrder": {
+      "$ref": "common.schema.json#/definitions/order"
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "dialogTitle": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "category": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "excerpt": {
+      "type": "string"
+    },
+    "collectionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "relationship": {
+      "type": "string"
+    },
+    "loreAccent": {
+      "type": "string",
+      "pattern": "^[^;{}<>]*$"
+    },
+    "loreGlow": {
+      "type": "string",
+      "pattern": "^[^;{}<>]*$"
+    },
+    "loreAccentPale": {
+      "type": "string",
+      "pattern": "^[^;{}<>]*$"
+    },
+    "legacySlugs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "hidden": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication"
+        ]
+      },
+      "then": {
+        "required": [
+          "title"
+        ]
+      }
+    }
+  ]
+}

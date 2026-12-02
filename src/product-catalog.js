@@ -1,6 +1,7 @@
-import data from "./catalogue-data.generated.js";
+import { CURRENCY } from "./money.js";
+import data from "./catalogue-data.js";
 
-export const CATALOG_CURRENCY = data.settings.currency;
+export { CURRENCY as CATALOG_CURRENCY };
 
 export const CLASP_OPTIONS = Object.freeze(data.settings.clasps);
 
@@ -25,20 +26,6 @@ export function createLengthOptions(ranges) {
   return options;
 }
 
-export const STANDARD_BRACELET_LENGTHS = Object.freeze(
-  createLengthOptions([
-    { from: 14, to: 21, step: 0.5, priceDelta: 0 },
-    { from: 21.5, to: 23, step: 0.5, priceDelta: 5 },
-    { from: 23.5, to: 25, step: 0.5, priceDelta: 10 },
-  ]),
-);
-
-export const BRACELET_LENGTH_TOLERANCE_NOTE =
-  "I will do my best to come as close to the specified length as possible. This may involve extra rings or modified patterns near the clasp, and may not be exact. If I cannot make it exactly the desired length, I will never make it smaller; it may instead finish up to 5 mm over the desired length. Some weaves also flex and shift with tension, so measurements are taken with the bracelet extended to its full length.";
-
-export const NECKLACE_LENGTH_ADJUSTMENT_NOTE =
-  "Necklaces are generally made to the advertised length. You may request up to 5 cm less or up to 2 cm over the listed length. For other alterations or lengths, contact Gloamweald before ordering so I can provide a more appropriate price.";
-
 export function necklaceAdjustmentOptions(advertisedLengthCm) {
   const base = Number(advertisedLengthCm);
   if (!Number.isFinite(base) || base <= 0) return [];
@@ -61,99 +48,39 @@ export function necklaceAdjustmentOptions(advertisedLengthCm) {
   );
 }
 
-export const STANDARD_WALLET_CHAIN_LENGTHS = Object.freeze(
-  createLengthOptions([
-    { from: 45, to: 65, step: 5, priceDelta: 0 },
-    { from: 70, to: 80, step: 5, priceDelta: 10 },
-  ]),
-);
-
 export const WALLET_CHAIN_PENDANT_OPTIONS = Object.freeze(data.settings.pendants);
 
 export const GLOAMWEALD_COLLECTIONS = Object.freeze(Object.fromEntries(data.collections.map((entry) => [entry.id, entry])));
 export const storiesById = new Map(data.stories.map((story) => [story.id, story]));
 
-const STANDARD_LENGTH_LABELS = Object.freeze({
-  bracelets: "Finished bracelet length",
-  necklaces: "Finished necklace length",
-  "wallet-chains": "Finished wallet-chain length",
-});
-const NECKLACE_INCH_LABELS = Object.freeze({ 41: 16, 46: 18, 51: 20, 56: 22 });
-const STANDARD_LENGTH_HELP = "Finished length is measured from end-to-end, inclusive of clasp/s.";
+export const PRODUCT_COMPONENTS = Object.freeze(data.settings.components);
+const { products: presets, lengthHelp, defaultTolerance } = data.settings.presets;
 
-const LAUNCH_EXTENDERS = Object.freeze({
-  bracelets: {
-    enabled: true,
-    options: [
-      { value: 3, label: "3 cm", priceDelta: 0 },
-      { value: 5, label: "5 cm", priceDelta: 1 },
-      { value: 7, label: "7 cm", priceDelta: 2 },
-    ],
-  },
-  necklaces: {
-    enabled: true,
-    options: [
-      {
-        value: 5,
-        label: "5 cm",
-        name: "5 cm stainless steel extender",
-        material: "Stainless steel",
-        dimensions: "5 cm",
-        priceDelta: 0,
-      },
-      {
-        value: 7,
-        label: "7 cm",
-        name: "7 cm stainless steel extender",
-        material: "Stainless steel",
-        dimensions: "7 cm",
-        priceDelta: 1,
-      },
-    ],
-  },
-  "wallet-chains": { enabled: false },
-});
-
-function standardLengthConfig(type, lengthPrices, defaultLengthCm, overrides) {
+function pricedLengths(preset, lengthPrices, defaultLengthCm, overrides) {
   return {
     enabled: true,
     required: true,
-    label: STANDARD_LENGTH_LABELS[type] || "Finished length",
+    label: preset.lengthLabel || "Finished length",
     customOrder: true,
-    helperText: STANDARD_LENGTH_HELP,
-    toleranceNote: "The finished length may vary slightly depending on the weave and hardware.",
+    helperText: lengthHelp,
+    toleranceNote: defaultTolerance,
     ...overrides,
     defaultValue: defaultLengthCm,
     options: Object.entries(lengthPrices).map(([key, retailPrice]) => {
       const value = Number(key);
-      const inches = type === "necklaces" ? NECKLACE_INCH_LABELS[value] : undefined;
+      const inches = preset.inches?.[value];
       return { value, label: inches ? `${value} cm / ${inches}″` : `${value} cm`, retailPrice };
     }),
   };
 }
 
-const PROVISIONAL_LENGTHS = Object.freeze({
-  bracelets: {
-    enabled: true,
-    required: true,
-    label: "Finished bracelet length",
-    mode: "standard",
-    options: STANDARD_BRACELET_LENGTHS,
-    toleranceNote: BRACELET_LENGTH_TOLERANCE_NOTE,
-  },
-  "wallet-chains": {
-    enabled: true,
-    required: true,
-    label: "Finished wallet-chain length",
-    mode: "standard",
-    options: STANDARD_WALLET_CHAIN_LENGTHS,
-    helperText: "Choose the complete end-to-end length, including attachment hardware.",
-  },
-});
+function presetLengths(preset) {
+  if (!preset) return undefined;
+  const { ranges, ...labels } = preset;
+  return { enabled: true, required: true, mode: "standard", ...labels, options: createLengthOptions(ranges) };
+}
 
-const WALLET_HARDWARE_NOTE = "A carabiner at each end. The finished length includes both attachments.";
-
-function launchClasp(alternatives, twoEnded, includedOptionId = "carabiner") {
+function resolveClasp(alternatives, twoEnded, includedOptionId) {
   const alternativeEntries = Object.entries(alternatives ?? {});
   const optionOverrides = twoEnded
     ? { [includedOptionId]: { name: "Carabiner pair" } }
@@ -182,7 +109,7 @@ function removablePendant(includedOptionId, optionOverrides = {}) {
   };
 }
 
-function launchProduct({
+function resolveProduct({
   id,
   includedClaspId,
   alternativeClasps,
@@ -190,14 +117,16 @@ function launchProduct({
   lengthPrices,
   defaultLengthCm,
   placeholderPrice = false,
-  price = { currency: CATALOG_CURRENCY },
+  price = { currency: CURRENCY },
   orderable = false,
   ...details
 }) {
-  const isWalletChain = details.type === "wallet-chains";
+  const preset = presets[details.preset] || {};
+  const isWalletChain = preset.pairedHardware === true;
+  const defaultClasp = includedClaspId || preset.includedClaspId;
   const length = lengthPrices
-    ? standardLengthConfig(details.type, lengthPrices, defaultLengthCm, details.customisation?.length)
-    : details.customisation?.length ?? (details.useStandardLengths ? PROVISIONAL_LENGTHS[details.type] : undefined);
+    ? pricedLengths(preset, lengthPrices, defaultLengthCm, details.customisation?.length)
+    : details.customisation?.length ?? (details.useStandardLengths ? presetLengths(preset.provisionalLength) : undefined);
   const provisionalLength = Boolean(details.useStandardLengths && !lengthPrices);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
   let dimensions;
@@ -222,9 +151,9 @@ function launchProduct({
     price,
     placeholderPrice,
     description: "",
-    material: "Stainless steel",
-    constructionStyle: "Chainmail",
-    clasp: (length?.enabled || alternativeClasps || includedClaspId) ? (isWalletChain ? "Carabiner at each end" : "Carabiner") : undefined,
+    material: preset.material,
+    constructionStyle: preset.constructionStyle,
+    clasp: defaultClasp ? (isWalletChain ? "Carabiner at each end" : CLASP_OPTIONS[defaultClasp]?.name) : undefined,
     dimensions,
     status,
     publication: "draft",
@@ -233,29 +162,29 @@ function launchProduct({
     images: [],
     ...details,
     customisation: {
-      ...(isWalletChain ? { hardwareNote: WALLET_HARDWARE_NOTE } : {}),
+      ...(preset.hardwareNote ? { hardwareNote: preset.hardwareNote } : {}),
       ...details.customisation,
       length,
-      clasp: details.customisation?.clasp ?? ((length?.enabled || alternativeClasps || includedClaspId) ? launchClasp(
+      clasp: details.customisation?.clasp ?? (defaultClasp ? resolveClasp(
         alternativeClasps,
         isWalletChain,
-        includedClaspId,
+        defaultClasp,
       ) : undefined),
       pendant: details.customisation?.pendant ?? (pendantId
         ? removablePendant(pendantId, { none: { images: [] } })
         : undefined),
-      extender: details.customisation?.extender ?? (length?.enabled ? LAUNCH_EXTENDERS[details.type] : undefined),
+      extender: details.customisation?.extender ?? (length?.enabled ? preset.extender : undefined),
     },
   };
 }
 
 const products = data.products.map((record) => {
-  const product = launchProduct(record);
+  const product = resolveProduct(record);
   const stories = (record.storyIds || []).map((id) => storiesById.get(id)).filter(Boolean);
-  const featured = stories[0];
+  const featured = stories.find((story) => story.id === record.primaryStoryId) || stories[0];
   if (!featured) return product;
   return { ...product, lore: featured.lore, loreAccent: featured.loreAccent, loreGlow: featured.loreGlow,
-    loreAccentPale: featured.loreAccentPale, stories };
+    loreAccentPale: featured.loreAccentPale, loreHtml: featured.loreHtml, stories: [featured, ...stories.filter((story) => story !== featured)] };
 });
 
 export const GLOAMWEALD_PRODUCTS = Object.freeze(
@@ -336,7 +265,7 @@ export function canPurchaseProduct(product, { allowPlaceholderPrice = false } = 
 export function productDisplayPrice(product) {
   const range = productPriceRange(product);
   if (range) {
-    const currency = product.price?.currency || CATALOG_CURRENCY;
+    const currency = product.price?.currency || CURRENCY;
     const format = (amount, minimumFractionDigits) => amount.toLocaleString("en-AU", {
       minimumFractionDigits,
       maximumFractionDigits: 2,
@@ -743,7 +672,7 @@ export function validateProductCatalogue(drafts = []) {
   const ids = new Set();
   const slugs = new Set();
 
-  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS, ...drafts.map(launchProduct)].forEach((product) => {
+  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS, ...drafts.map(resolveProduct)].forEach((product) => {
     const label = product?.id || product?.name || "Unnamed product";
 
     if (!product?.id) issues.push("A product is missing an id.");
@@ -755,8 +684,8 @@ export function validateProductCatalogue(drafts = []) {
     if (slugs.has(slug)) issues.push(`Duplicate product slug: ${slug}`);
     slugs.add(slug);
 
-    if (!product?.name) issues.push(`${label} is missing a name.`);
-    if (!PRODUCT_TYPE_CONFIG[product?.type]) issues.push(`${label} has an unsupported product type.`);
+    if (product.publication !== "draft" && !product?.name) issues.push(`${label} is missing a name.`);
+    if (product.type && !Object.hasOwn(PRODUCT_TYPE_CONFIG, product.type)) issues.push(`${label} has an unsupported product type.`);
     if (product.profile && !Object.hasOwn(PRODUCT_PROFILES, product.profile)) {
       issues.push(`${label} has an unknown profile: ${product.profile}.`);
     }

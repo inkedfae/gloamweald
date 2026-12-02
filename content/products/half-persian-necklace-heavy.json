@@ -39,5 +39,6 @@
       "priceDelta": 4
     }
   },
-  "displayOrder": 6
+  "displayOrder": 6,
+  "preset": "standard-necklace"
 }

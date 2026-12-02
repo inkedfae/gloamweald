@@ -1,3 +1,4 @@
+import { CURRENCY } from "./money.js";
 /*
   Cloudflare Pages Functions checkout helper.
 
@@ -24,7 +25,7 @@
   or RESEND_API_KEY in frontend HTML/JS/CSS.
 */
 
-const CURRENCY = "AUD";
+
 const BRAND_NAME = "GLOAMWEALD";
 
 export function json(status, payload) {

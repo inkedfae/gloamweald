@@ -3,7 +3,7 @@ id: "leoma"
 title: "Lēoma"
 dialogTitle: "Lēoma Amulet"
 publication: "published"
-order: 1
+displayOrder: 1
 category: "Phenomenon"
 excerpt: "Wandering lights are sometimes seen between the thick trees, dancing just beyond the path and vanishing whenever pursued. Healers and elders of the old ways are said to coax such light into certain stones."
 loreAccent: "#6f8fa5"

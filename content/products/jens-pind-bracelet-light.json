@@ -55,5 +55,6 @@
     "finishedThicknessMm": 4,
     "approximateDimensions": true
   },
-  "displayOrder": 11
+  "displayOrder": 11,
+  "preset": "standard-bracelet"
 }

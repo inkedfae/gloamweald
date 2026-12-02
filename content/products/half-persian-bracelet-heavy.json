@@ -63,5 +63,6 @@
       "wireDiameterMm": 2
     }
   },
-  "displayOrder": 3
+  "displayOrder": 3,
+  "preset": "standard-bracelet"
 }

@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald presets",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "products": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "material": {
+            "type": "string"
+          },
+          "constructionStyle": {
+            "type": "string"
+          },
+          "lengthLabel": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "inches": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "includedClaspId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "pairedHardware": {
+            "type": "boolean"
+          },
+          "hardwareNote": {
+            "type": "string"
+          },
+          "extender": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/definitions/extenderOption"
+                }
+              },
+              "compatibleClaspIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "uniqueItems": true
+              },
+              "lengthCm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000
+              },
+              "priceDelta": {
+                "type": "number",
+                "minimum": -1000000,
+                "maximum": 1000000,
+                "multipleOf": 0.01
+              },
+              "helperText": {
+                "type": "string"
+              }
+            }
+          },
+          "provisionalLength": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "helperText": {
+                "type": "string"
+              },
+              "toleranceNote": {
+                "type": "string"
+              },
+              "ranges": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000
+                    },
+                    "to": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000
+                    },
+                    "step": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000
+                    },
+                    "priceDelta": {
+                      "type": "number",
+                      "minimum": -1000000,
+                      "maximum": 1000000,
+                      "multipleOf": 0.01
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "step"
+                  ]
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "label",
+              "ranges"
+            ]
+          }
+        }
+      }
+    },
+    "lengthHelp": {
+      "type": "string"
+    },
+    "defaultTolerance": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "products",
+    "lengthHelp",
+    "defaultTolerance"
+  ]
+}

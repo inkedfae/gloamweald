@@ -1,7 +1,6 @@
 {
   "id": "tenebris",
   "publication": "published",
-  "order": 2,
   "name": "Tenebris",
   "url": "collection-tenebris.html",
   "description": "Tenebris: a Gloamweald chainmail collection of veiled light and night relics.",
@@ -19,5 +18,6 @@
       "No one remembers whether the sun abandoned Tenebris or the city simply sank beneath it. Its people learned to carry their light in smaller things: a stone, a relic, a glint of metal beneath a sleeve.",
       "These pieces hold fragments rather than answers—fossil, gemstone, and steel arranged like keepsakes from a place that only exists after nightfall."
     ]
-  }
+  },
+  "displayOrder": 2
 }

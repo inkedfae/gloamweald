@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald collection",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "publication": {
+      "$ref": "common.schema.json#/definitions/publication"
+    },
+    "displayOrder": {
+      "$ref": "common.schema.json#/definitions/order"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^collection-[a-z0-9-]+\\.html$"
+    },
+    "legacyUrls": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^collection-[a-z0-9-]+\\.html$"
+      },
+      "uniqueItems": true
+    },
+    "description": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "deck": {
+      "type": "string"
+    },
+    "number": {
+      "type": "string"
+    },
+    "cardDescription": {
+      "type": "string"
+    },
+    "linkLabel": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "images": {
+      "$ref": "common.schema.json#/definitions/images"
+    },
+    "lore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mark": {
+          "type": "string"
+        },
+        "eyebrow": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "markdown": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\.md$"
+        }
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication": {
+            "const": "published"
+          }
+        },
+        "required": [
+          "publication"
+        ]
+      },
+      "then": {
+        "required": [
+          "name",
+          "description"
+        ]
+      }
+    }
+  ]
+}

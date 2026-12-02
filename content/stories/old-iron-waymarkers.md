@@ -3,7 +3,7 @@ id: "old-iron-waymarkers"
 title: "Old iron waymarkers"
 dialogTitle: "Wayfinder Necklace"
 publication: "published"
-order: 3
+displayOrder: 3
 category: "Omen"
 excerpt: "The oldest paths through the Gloamweald were said to be marked by iron rings worked into branches and trunks, each one pointing toward the next before the forest could swallow the way behind you."
 loreAccent: "#8f9a8a"

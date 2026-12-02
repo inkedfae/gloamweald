@@ -1,7 +1,8 @@
+import { CURRENCY } from "./money.js";
 import { checkoutConfiguredLineItem } from "./product-catalog.js";
 import { CHECKOUT_SHIPPING_METHODS, checkoutShippingAmount } from "./shipping.js";
 
-const CURRENCY = "AUD";
+
 export function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
 }
@@ -13,12 +14,13 @@ function safeText(value, maxLength = 400) {
   return value.trim();
 }
 
-export function checkoutShippingForOrder(shippingId, subtotal) {
+export function checkoutShippingForOrder(shippingId, subtotal, country = "AU") {
   if (!Object.hasOwn(CHECKOUT_SHIPPING_METHODS, shippingId)) {
     throw new Error("Choose a valid shipping method.");
   }
   const method = CHECKOUT_SHIPPING_METHODS[shippingId];
 
+  if (!method.countries.includes(country)) throw new Error("Choose shipping available for your destination.");
   const amount = checkoutShippingAmount(shippingId, subtotal);
   if (amount === null || method.quoteRequired) {
     throw new Error("International shipping needs a custom quote before payment.");
@@ -116,7 +118,7 @@ export function normaliseOrder(input, { preview = false } = {}) {
     throw new Error("Local pickup is not available as a standard checkout option. Choose Australia Post shipping.");
   }
 
-  const shipping = checkoutShippingForOrder(shippingId, subtotal);
+  const shipping = checkoutShippingForOrder(shippingId, subtotal, customer.country);
   assertAustralianAddress(customer, shipping);
 
   const total = Math.round((subtotal + shipping.amount) * 100) / 100;

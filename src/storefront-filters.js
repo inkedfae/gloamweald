@@ -2,7 +2,9 @@ import * as catalog from "./product-catalog.js?v=2";
 
 const { GLOAMWEALD_PRODUCTS: products, PRODUCT_TYPE_CONFIG: productTypes,
   PRODUCT_PROFILES: productProfiles, PRODUCT_AESTHETICS: productAesthetics } = catalog;
-export const SHOP_COMPONENTS = { gemstone: "Gemstone", bone: "Bone", glass: "Glass", lore: "Lore" };
+export const SHOP_COMPONENTS = Object.fromEntries(
+  Object.entries(catalog.PRODUCT_COMPONENTS).map(([id, component]) => [id, component.label]),
+);
 
 export function productHasLore(product) {
   return typeof product?.lore === "string" && product.lore.trim().length > 0;
@@ -69,7 +71,7 @@ export function initialiseShopFilters() {
     type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
     profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
     aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
-    component: { ...SHOP_COMPONENTS, fossil: "Fossil" },
+    component: SHOP_COMPONENTS,
   };
 
   const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
@@ -78,8 +80,10 @@ export function initialiseShopFilters() {
     const isComponent = name === "component";
     const shown = new Set(cards.flatMap((card) => card.facets[name]));
     if (isComponent) {
-      for (const value of Object.keys(SHOP_COMPONENTS)) shown.add(value);
-      shown.delete("fossil");
+      for (const [id, component] of Object.entries(catalog.PRODUCT_COMPONENTS)) {
+        if (component.alwaysShow) shown.add(id);
+        if (component.legacy) shown.delete(id);
+      }
     }
     const values = [...new Set([...Object.keys(labels), ...shown])];
     return {

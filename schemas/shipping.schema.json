@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Gloamweald shipping",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "methods": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "displayLabel": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "baseAmount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requiresAddress": {
+            "type": "boolean"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "AU",
+                "INTL"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "quoteRequired": {
+            "type": "boolean"
+          },
+          "thresholdRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "multipleOf": 0.01
+          }
+        },
+        "required": [
+          "label",
+          "baseAmount",
+          "requiresAddress",
+          "countries"
+        ]
+      }
+    },
+    "freeStandardThreshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "multipleOf": 0.01
+    }
+  },
+  "required": [
+    "methods",
+    "freeStandardThreshold"
+  ]
+}

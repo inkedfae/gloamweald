@@ -1,7 +1,6 @@
 {
   "id": "morrigan",
   "publication": "published",
-  "order": 1,
   "name": "The Morrigan",
   "url": "collection-morrigan.html",
   "description": "The Morrigan collection: black wings, threefold omens, and handmade chainmail.",
@@ -19,5 +18,6 @@
       "The first feather was found at the boundary stone. The second lay across the threshold. The third was waiting inside.",
       "The Morrigan is a collection of dark points, pale fragments, and repeated threes. Each piece is made for the moment when instinct speaks before certainty—and you decide to listen."
     ]
-  }
+  },
+  "displayOrder": 1
 }

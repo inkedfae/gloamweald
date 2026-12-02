@@ -1,9 +1,10 @@
+import { CURRENCY } from "./money.js";
 import {
   requireEnv,
   stripeMetadataForOrder,
 } from "./checkout-shared.js";
 
-const CURRENCY = "AUD";
+
 const DEFAULT_RESEND_FROM = "Gloamweald <onboarding@resend.dev>";
 const CARE_PAGE_URL = "https://gloamweald.com/care.html";
 

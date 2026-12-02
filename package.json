@@ -2,13 +2,30 @@
   "name": "gloamweald",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22.13"},
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "validate": "node scripts/build.mjs --validate",
-    "test": "npm run validate && node --test scripts/*.test.mjs",
-    "dev": "npm run build && wrangler pages dev dist"
+    "test": "node scripts/build.mjs --original-images && node --test scripts/*.test.mjs",
+    "dev": "node scripts/dev.mjs"
   },
-  "dependencies": {"sharp": "0.35.6", "yaml": "2.9.0"},
-  "devDependencies": {"wrangler": "^4.0.0"}
+  "dependencies": {
+    "sharp": "0.35.6",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "axe-core": "4.14.1",
+    "chokidar": "4.0.3",
+    "markdown-it": "15.0.3",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0",
+    "wrangler": "^4.0.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
+  }
 }

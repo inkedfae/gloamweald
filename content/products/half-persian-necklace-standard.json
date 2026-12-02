@@ -40,5 +40,6 @@
       "wireDiameterMm": 1.5
     }
   },
-  "displayOrder": 5
+  "displayOrder": 5,
+  "preset": "standard-necklace"
 }

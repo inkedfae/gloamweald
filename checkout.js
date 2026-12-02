@@ -1,3 +1,4 @@
+import { CURRENCY } from "./src/money.js";
 import "./site-shell.js";
 import {
   CHECKOUT_SHIPPING_METHODS,
@@ -13,7 +14,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   "use strict";
 
   const PAYPAL_CONFIG_ENDPOINT = "/api/checkout-config";
-  const PAYPAL_CURRENCY = "AUD";
+  const PAYPAL_CURRENCY = CURRENCY;
   const PAYPAL_CREATE_ORDER_ENDPOINT = "/api/create-paypal-order";
   const PAYPAL_CAPTURE_ORDER_ENDPOINT = "/api/capture-paypal-order";
   const STRIPE_CREATE_SESSION_ENDPOINT = "/api/create-stripe-session";

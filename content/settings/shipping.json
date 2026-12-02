@@ -5,23 +5,30 @@
       "displayLabel": "Standard tracked shipping within Australia",
       "baseAmount": 10.95,
       "requiresAddress": true,
-      "countries": ["AU"]
+      "countries": [
+        "AU"
+      ],
+      "thresholdRate": 0
     },
     "au-express": {
       "label": "Australia Post express tracked shipping",
       "displayLabel": "Express tracked shipping within Australia",
       "baseAmount": 13.95,
       "requiresAddress": true,
-      "countries": ["AU"]
+      "countries": [
+        "AU"
+      ],
+      "thresholdRate": 3
     },
     "international-quote": {
       "label": "International shipping quote",
       "baseAmount": null,
       "requiresAddress": true,
-      "countries": ["INTL"],
+      "countries": [
+        "INTL"
+      ],
       "quoteRequired": true
     }
   },
-  "freeStandardThreshold": 150,
-  "expressUpgrade": 3
+  "freeStandardThreshold": 150
 }

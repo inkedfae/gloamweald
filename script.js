@@ -576,7 +576,7 @@ import { cardImageAttributes } from "./src/storefront-media.js";
     applyLoreTheme(product);
     renderLoreRelatedProducts(opener);
     title.innerHTML = escapeHtml(product.name);
-    copy.innerHTML = loreTextHtml(product.lore);
+    copy.innerHTML = product.loreHtml || loreTextHtml(product.lore);
     if (scroll) scroll.scrollTop = 0;
 
     document.documentElement.classList.add("lightbox-open");
@@ -921,7 +921,7 @@ import { cardImageAttributes } from "./src/storefront-media.js";
       >
         <p class="eyebrow">From the Gloamweald</p>
         <h2 id="product-page-lore-title">Lore</h2>
-        <div class="product-page-lore__copy">${loreTextHtml(product.lore)}</div>
+        <div class="product-page-lore__copy">${product.loreHtml || loreTextHtml(product.lore)}</div>
         ${product.stories?.slice(1).map((story) => `<button type="button" class="quiet-button"
           data-lore-open="${escapeHtml(story.id)}" data-story-id="${escapeHtml(story.id)}">${escapeHtml(story.title)}</button>`).join("") || ""}
       </section>

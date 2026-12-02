@@ -1,7 +1,6 @@
 {
   "id": "wyrms-hoard",
   "publication": "published",
-  "order": 3,
   "name": "The Wyrm's Hoard",
   "url": "collection-wyrms-hoard.html",
   "description": "The Wyrm's Hoard: unearthed treasure, fossils, and handmade chainmail.",
@@ -19,5 +18,6 @@
       "Beneath the roots was a room too large to have been built by human hands. Nothing matched: a bright stone, a yellowed fragment, a scale that might have been a fossil—or might not.",
       "The Wyrm's Hoard gathers unlike treasures into weighty, guarded forms. Each piece should feel discovered rather than decorated."
     ]
-  }
+  },
+  "displayOrder": 3
 }

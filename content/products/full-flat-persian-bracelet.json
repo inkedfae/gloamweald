@@ -47,5 +47,6 @@
       "image": "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg"
     }
   },
-  "displayOrder": 8
+  "displayOrder": 8,
+  "preset": "standard-bracelet"
 }
