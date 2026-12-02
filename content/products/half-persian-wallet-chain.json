@@ -1,0 +1,48 @@
+{
+  "id": "half-persian-wallet-chain",
+  "name": "Half-Persian Wallet Chain",
+  "publication": "published",
+  "orderable": true,
+  "type": "wallet-chains",
+  "lengthPrices": {
+    "45": 88,
+    "55": 101,
+    "65": 114,
+    "75": 127
+  },
+  "defaultLengthCm": 55,
+  "weave": "Half-Persian 4-in-1",
+  "weaveFamily": "Persian",
+  "productFamily": "half-persian-wallet-chain",
+  "profile": "heavy",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "A substantial Half-Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a distinctive medieval detail.",
+  "legacySlugs": [
+    "half-persian-wallet-chain-pendant"
+  ],
+  "includedClaspId": "medium-carabiner",
+  "pendantId": "sword",
+  "pendantAesthetics": {
+    "sword": [
+      "folkloric"
+    ]
+  },
+  "specifications": {
+    "finishedWidthMm": 15,
+    "finishedThicknessMm": 8
+  },
+  "images": [
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_walletchain_1.jpg",
+      "alt": "Half-Persian wallet chain with two carabiners and a sword pendant"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_walletchain_2.jpg",
+      "alt": "Close-up of the sword pendant and carabiner on the Half-Persian wallet chain"
+    }
+  ],
+  "displayOrder": 7
+}

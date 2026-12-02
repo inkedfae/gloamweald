@@ -6,7 +6,7 @@
   <title>Cart & Checkout | Gloamweald</title>
   <meta name="description" content="Review your Gloamweald cart, add delivery details, choose shipping, and pay through PayPal or Stripe." />
   <meta name="theme-color" content="#090b0a" />
-  <link rel="icon" href="assets/images/many-eyed-raven-logo.jpg" type="image/jpeg" />
+  <link rel="icon" href="{{logo}}" type="image/jpeg" />
   <link rel="stylesheet" href="style.css?v=2" />
   <link rel="stylesheet" href="layout.css" />
   <link rel="stylesheet" href="checkout.css?v=2" />
@@ -14,19 +14,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="Gloamweald home">
-      <img class="brand-mark" src="assets/images/many-eyed-raven-logo.jpg" alt="" width="48" height="48" />
-      <span><strong>Gloamweald</strong><small>Chainmail for the contemporary changeling</small></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="shop.html">Shop</a>
-      <a href="weald.html">The Weald</a>
-      <a href="about.html">The maker</a>
-      <a href="care.html">Care</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </header>
+  {{header}}
 
   <main id="main-content">
     <header class="page-hero page-hero--cart">
@@ -46,9 +34,7 @@
         <summary>More about delivery and shipping</summary>
         <div class="checkout-info__body">
           <p>All Gloamweald orders are sent through Australia Post with tracking.</p>
-          <p>Standard tracked shipping within Australia &mdash; $10.95</p>
-          <p>Express tracked shipping within Australia &mdash; $13.95</p>
-          <p>Standard tracked shipping is free on Australian orders of $150 or more. An express upgrade is available for an additional $3.</p>
+          {{shippingPrices}}
           <p>Most Gloamweald pieces are made to order or finished to size before dispatch. Tracking details will be emailed once your order has been posted.</p>
           <p>Gloamweald is an online-only studio and does not currently offer local pickup as a standard checkout option. If you would like to discuss pickup, please contact Gloamweald by email or Instagram before placing your order.</p>
         </div>
@@ -57,6 +43,10 @@
       <div class="checkout-layout">
         <section class="cart-panel" aria-labelledby="cart-title">
           <h2 id="cart-title">Your cart</h2>
+          <div class="checkout-result" data-cart-unavailable hidden>
+            <p role="status"></p>
+            <button class="quiet-button" type="button" data-dismiss-cart-notice>Dismiss</button>
+          </div>
           <p data-cart-empty class="empty-state cart-empty">
             Your cart is empty. Return to the shop and gather something from the weald.
           </p>
@@ -151,10 +141,6 @@
     </section>
   </main>
 
-  <footer>
-    <a class="footer-brand" href="index.html">Gloamweald</a>
-    <p>Handmade chainmail jewellery &amp; accessories &middot; Brisbane, Australia</p>
-    <p>&copy; 2026 Gloamweald</p>
-  </footer>
+  {{footer}}
 </body>
 </html>

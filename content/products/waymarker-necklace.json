@@ -1,0 +1,12 @@
+{
+  "id": "waymarker-necklace",
+  "name": "Wayfinder Necklace",
+  "publication": "archived",
+  "orderable": false,
+  "slug": "waymarker-necklace",
+  "type": "necklaces",
+  "images": [],
+  "storyIds": [
+    "old-iron-waymarkers"
+  ]
+}

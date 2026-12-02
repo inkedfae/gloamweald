@@ -1,0 +1,67 @@
+{
+  "id": "half-persian-bracelet-heavy",
+  "name": "Half-Persian Bracelet - Heavy",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 57,
+    "17": 59,
+    "18": 60,
+    "19": 62,
+    "20": 64,
+    "21": 65,
+    "22": 67
+  },
+  "defaultLengthCm": 19,
+  "weave": "Half-Persian 4-in-1",
+  "weaveFamily": "Persian",
+  "productFamily": "half-persian-bracelet",
+  "profile": "heavy",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "Heavy-gauge steel woven into a broad, deeply textured Half-Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
+  "legacySlugs": [
+    "half-persian-bracelet-heavy-build"
+  ],
+  "images": [
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
+      "alt": "Heavy Half-Persian bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_bracelet_carabiner.jpg",
+      "alt": "Heavy Half-Persian bracelet with the carabiner in the foreground"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet.jpg",
+      "alt": "Heavy Half-Persian bracelet with its bayonet clasp fastened"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet2.jpg",
+      "alt": "Heavy Half-Persian bracelet with the two parts of its bayonet clasp separated"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_weightcomparison_bracelet.jpg",
+      "alt": "Light, standard and heavy Half-Persian bracelets laid side by side"
+    }
+  ],
+  "alternativeClasps": {
+    "bayonet": {
+      "priceDelta": 4,
+      "image": "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet.jpg"
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 11,
+    "finishedThicknessMm": 6,
+    "approximateDimensions": true,
+    "referenceRing": {
+      "internalDiameterMm": 10,
+      "wireDiameterMm": 2
+    }
+  },
+  "displayOrder": 3
+}

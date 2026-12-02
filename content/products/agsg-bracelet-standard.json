@@ -1,0 +1,36 @@
+{
+  "id": "agsg-bracelet-standard",
+  "name": "Alternating Great Southern Gathering Bracelet",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 86,
+    "17": 89,
+    "18": 93,
+    "19": 96,
+    "20": 100,
+    "21": 104,
+    "22": 107
+  },
+  "defaultLengthCm": 19,
+  "weave": "Alternating Great Southern Gathering (AGSG)",
+  "weaveFamily": "Persian",
+  "productFamily": "agsg-bracelet",
+  "profile": "standard",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "Interlocking steel rings alternate in direction to form a symmetrical, intricately layered chain. The repeating structure creates a distinctly sculptural surface, balancing the mechanical character of Persian chainmail with an ornamental, armour-inspired appearance.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/agsg_standard_bracelet_1.jpg",
+      "alt": "Alternating Great Southern Gathering bracelet with its carabiner fastened"
+    }
+  ],
+  "specifications": {
+    "construction": "Ring internal diameter 6.1 mm · Wire diameter 1.2 mm · Ring outer diameter 8.5 mm"
+  },
+  "displayOrder": 21
+}

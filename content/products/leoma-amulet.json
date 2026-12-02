@@ -1,0 +1,12 @@
+{
+  "id": "leoma-amulet",
+  "name": "Lēoma Amulet",
+  "publication": "archived",
+  "orderable": false,
+  "slug": "leoma-amulet",
+  "type": "bracelets",
+  "images": [],
+  "storyIds": [
+    "leoma"
+  ]
+}

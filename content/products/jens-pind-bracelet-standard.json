@@ -1,0 +1,49 @@
+{
+  "id": "jens-pind-bracelet-standard",
+  "name": "Jens Pind Bracelet - Standard",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 73,
+    "17": 76,
+    "18": 78,
+    "19": 81,
+    "20": 84,
+    "21": 86,
+    "22": 89
+  },
+  "defaultLengthCm": 19,
+  "weave": "Jens Pind Linkage (JPL)",
+  "weaveFamily": "Spiral",
+  "productFamily": "jens-pind-bracelet",
+  "profile": "standard",
+  "aesthetics": [
+    "minimal",
+    "industrial"
+  ],
+  "description": "A continuous spiral of closely interlocking steel rings. The compact, three-dimensional structure of Jens Pind Linkage creates a distinctive repeating texture while maintaining a clean, balanced profile.",
+  "legacySlugs": [
+    "jpl-bracelet-mid-build"
+  ],
+  "images": [
+    {
+      "src": "assets/images/catalogue/jpl_standard_bracelet_1.jpg",
+      "alt": "Standard Jens Pind bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/jpl_weightcomparison_bracelet.jpg",
+      "alt": "Light, standard and heavy Jens Pind bracelets laid side by side"
+    }
+  ],
+  "specifications": {
+    "finishedWidthMm": 5,
+    "finishedThicknessMm": 5,
+    "approximateDimensions": true,
+    "referenceRing": {
+      "internalDiameterMm": 4.2,
+      "wireDiameterMm": 1.4
+    }
+  },
+  "displayOrder": 12
+}

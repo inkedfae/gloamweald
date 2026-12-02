@@ -1,7 +1,9 @@
+import { recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
+import { ordersContext } from "../../src/order-http.js";
+import { reconcileOrder } from "../../src/order-providers.js";
+import { orderByProvider, paymentPending } from "../../src/orders.js";
 import {
-  assertStripeMode,
   json,
-  checkoutRequestMode,
   retrieveStripeCheckoutSession,
 } from "../../src/checkout-shared.js";
 
@@ -14,8 +16,7 @@ import {
 */
 export async function onRequestGet(context) {
   try {
-    const preview = checkoutRequestMode(context);
-    assertStripeMode(context.env, preview);
+    const { db, env, test: preview } = await ordersContext(context, "stripe");
     const sessionId = new URL(context.request.url).searchParams.get("session_id") || "";
     const session = await retrieveStripeCheckoutSession(context.env, sessionId);
 
@@ -28,6 +29,11 @@ export async function onRequestGet(context) {
       });
     }
 
+    const order = await orderByProvider(db, "stripe", sessionId) || await recoverLegacyStripeOrder(db, env, session);
+    if (!order || (await reconcileOrder(db, env, order)).state !== "paid") {
+      return json(409, { paid: false, error: paymentPending });
+    }
+
     return json(200, {
       paid: true,
       provider: "stripe",
@@ -36,7 +42,7 @@ export async function onRequestGet(context) {
       test: session.livemode === false,
     });
   } catch (error) {
-    return json(400, { paid: false, error: error.message });
+    return json(503, { paid: false, error: paymentPending });
   }
 }
 

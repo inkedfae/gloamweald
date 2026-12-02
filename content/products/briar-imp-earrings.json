@@ -1,0 +1,12 @@
+{
+  "id": "briar-imp-earrings",
+  "name": "Briar Imp Earrings",
+  "publication": "archived",
+  "orderable": false,
+  "slug": "briar-imp-earrings",
+  "type": "earrings",
+  "images": [],
+  "storyIds": [
+    "briar-imps"
+  ]
+}

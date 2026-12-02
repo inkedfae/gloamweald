@@ -107,7 +107,7 @@ export function normaliseOrder(input, { preview = false } = {}) {
   const shipping = checkoutShippingForOrder(shippingId, subtotal);
   assertAustralianAddress(customer, shipping);
 
-  const total = subtotal + shipping.amount;
+  const total = Math.round((subtotal + shipping.amount) * 100) / 100;
 
   return {
     reference: orderReference(),

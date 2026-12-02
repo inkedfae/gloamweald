@@ -1,29 +1,21 @@
-const FREE_STANDARD_THRESHOLD = 150;
+import data from "./catalogue-data.generated.js";
 
-export const CHECKOUT_SHIPPING_METHODS = Object.freeze({
-  "au-standard": {
-    label: "Australia Post standard tracked shipping",
-    baseAmount: 10.95,
-    freeAtSubtotal: FREE_STANDARD_THRESHOLD,
-    requiresAddress: true,
-    countries: ["AU"],
-  },
-  "au-express": {
-    label: "Australia Post express tracked shipping",
-    baseAmount: 13.95,
-    freeAtSubtotal: FREE_STANDARD_THRESHOLD,
-    upgradeAmountAtFreeStandard: 3,
-    requiresAddress: true,
-    countries: ["AU"],
-  },
-  "international-quote": {
-    label: "International shipping quote",
-    baseAmount: null,
-    requiresAddress: true,
-    countries: ["INTL"],
-    quoteRequired: true,
-  },
-});
+const { freeStandardThreshold: FREE_STANDARD_THRESHOLD, expressUpgrade, methods } = data.shipping;
+export const CHECKOUT_SHIPPING_METHODS = Object.freeze(Object.fromEntries(
+  Object.entries(methods).map(([id, method]) => [id, {
+    ...method,
+    ...(["au-standard", "au-express"].includes(id) ? { freeAtSubtotal: FREE_STANDARD_THRESHOLD } : {}),
+    ...(id === "au-express" ? { upgradeAmountAtFreeStandard: expressUpgrade } : {}),
+  }]),
+));
+
+export function shippingInformationHtml(escape) {
+  const amounts = Object.values(methods).filter((method) => method.displayLabel && Number.isFinite(method.baseAmount))
+    .map((method) => `<p>${escape(method.displayLabel)} &mdash; $${method.baseAmount.toFixed(2)}</p>`);
+  const format = (amount) => Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+  amounts.push(`<p>Standard tracked shipping is free on Australian orders of $${format(FREE_STANDARD_THRESHOLD)} or more. An express upgrade is available for an additional $${format(expressUpgrade)}.</p>`);
+  return amounts.join("\n          ");
+}
 
 export function checkoutShippingAmount(shippingId, subtotal) {
   if (!Object.hasOwn(CHECKOUT_SHIPPING_METHODS, shippingId)) return null;
@@ -52,5 +44,9 @@ export function checkoutShippingDescription(id) {
   if (id === "au-express") {
     return `Express tracked shipping is $${method.baseAmount.toFixed(2)}, or a $${method.upgradeAmountAtFreeStandard} upgrade on Australian orders of $${method.freeAtSubtotal} or more.`;
   }
-  return "International shipping needs a custom quote before payment. Contact Gloamweald before ordering.";
+  if (id === "international-quote" || method?.quoteRequired) {
+    return "International shipping needs a custom quote before payment. Contact Gloamweald before ordering.";
+  }
+  return method ? `${method.label} is $${method.baseAmount.toFixed(2)}.` : "Choose a shipping method.";
+
 }

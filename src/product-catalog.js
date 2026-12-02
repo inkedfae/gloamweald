@@ -1,231 +1,14 @@
-/*
-  Product catalogue source of truth.
+import data from "./catalogue-data.generated.js";
 
-  Edit launch products in LAUNCH_PRODUCT_DEFINITIONS. Keep IDs and slugs stable
-  when editing titles, and use lowercase, URL-safe values. Public purchase needs
-  a confirmed price, placeholderPrice: false, and orderable: true.
-  List photos in gallery order under images: [{ src, alt }]. On desktop shop
-  cards, the second photo also previews when the pointer is over the first.
+export const CATALOG_CURRENCY = data.settings.currency;
 
-  Every launch product can override its shared settings with product-specific
-  values. Verify provisional length and clasp settings before accepting orders.
-  Set publication: "archived" to remove a launch product from public listings
-  and checkout while preserving its record for existing lore and old links.
-*/
+export const CLASP_OPTIONS = Object.freeze(data.settings.clasps);
 
-export const CATALOG_CURRENCY = "AUD";
+export const PRODUCT_TYPE_CONFIG = Object.freeze(data.settings.types);
 
-export const CLASP_OPTIONS = Object.freeze({
-  carabiner: {
-    id: "carabiner",
-    name: "Carabiner",
-    priceDelta: 0,
-    supportsExtender: true,
-  },
-  bayonet: {
-    id: "bayonet",
-    name: "Bayonet clasp",
-    priceDelta: 0,
-    supportsExtender: false,
-  },
-  "swivel-hook": {
-    id: "swivel-hook",
-    name: "Swivel hook clasp",
-    priceDelta: 0,
-    supportsExtender: false,
-  },
-  lobster: {
-    id: "lobster",
-    name: "Lobster clasp",
-    priceDelta: 1,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A compact, conventional jewellery clasp.",
-  },
-  "ring-clasp": {
-    id: "ring-clasp",
-    name: "Ring clasp",
-    priceDelta: 0,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A ring-style closure used as the included clasp on selected bracelets.",
-  },
-  toggle: {
-    id: "toggle",
-    name: "Toggle clasp",
-    priceDelta: 3,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A decorative ring-and-bar closure.",
-  },
-  "small-carabiner": {
-    id: "small-carabiner",
-    name: "Small carabiner",
-    priceDelta: 3,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A sturdy clip with a compact profile.",
-  },
-  "medium-carabiner": {
-    id: "medium-carabiner",
-    name: "Medium carabiner",
-    priceDelta: 3,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A stronger visible clip suited to heavier pieces.",
-  },
-  "large-carabiner": {
-    id: "large-carabiner",
-    name: "Large carabiner",
-    priceDelta: 3,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A bolder clip for substantial pieces.",
-  },
-  "slide-lock": {
-    id: "slide-lock",
-    name: "Slide-lock clasp",
-    priceDelta: 3,
-    image: "",
-    dimensions: "Measurement to be added",
-    supportsExtender: true,
-    description: "A broad clasp for cuff-style chainmaille.",
-  },
-});
+export const PRODUCT_PROFILES = Object.freeze(data.settings.profiles);
 
-export const PRODUCT_TYPE_CONFIG = Object.freeze({
-  bracelets: {
-    slug: "bracelets",
-    label: "Bracelet",
-    title: "Bracelets",
-    description:
-      "Bracelet sizes refer to the finished end-to-end length, including the clasp. Each bracelet is sized before being added to the cart, and compatible clasp and extender options are shown on the individual product page.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: [
-      "Measure an existing bracelet end to end, including the clasp.",
-      "If you do not have a bracelet to measure, measure your wrist and add ease for comfort.",
-      "Wide or heavy bracelets may feel tighter than finer chains.",
-      "Many weaves are built in repeating sections, so the finished length may be up to 5 mm longer than requested rather than smaller.",
-      "Extenders are available with compatible clasp styles.",
-      "Clasp options vary by design.",
-    ],
-    fallbackUrl: "/types/bracelets",
-  },
-  necklaces: {
-    slug: "necklaces",
-    label: "Necklace",
-    title: "Necklaces",
-    description:
-      "Single-weave necklaces are offered at finished lengths of 41, 46, 51 and 56 cm, including the clasp and attachment hardware. The individual product page shows the options for that design.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: [
-      "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
-      "Measure the string against a ruler before choosing a length.",
-      "A compatible 5 cm or 7 cm extender adds adjustable wearing length.",
-      "Contact Gloamweald for a custom length before ordering.",
-      "Pendants may alter the visual drop even when the chain length is unchanged.",
-    ],
-    fallbackUrl: "/types/necklaces",
-  },
-  "wallet-chains": {
-    slug: "wallet-chains",
-    label: "Wallet Chain",
-    title: "Wallet chains",
-    description:
-      "Wallet-chain length is measured from one attachment point to the other along the chain. Use string to test the amount of drape you want between your belt loop and wallet, keys or other attachment point, then measure the string.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: [
-      "A longer chain creates a deeper drape.",
-      "Attachment hardware contributes to the total finished length.",
-      "The selected length refers to the complete end-to-end item, including hardware.",
-      "Extenders are not offered on wallet chains unless a specific product enables an equivalent option.",
-    ],
-    fallbackUrl: "/types/wallet-chains",
-  },
-  earrings: {
-    slug: "earrings",
-    label: "Earrings",
-    title: "Earrings",
-    description: "Earrings are listed with their relevant hardware and dimensions on each product page.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: ["Check the product page for dimensions, weight notes and available hardware."],
-    fallbackUrl: "/types/earrings",
-  },
-  cuffs: {
-    slug: "cuffs",
-    label: "Cuff",
-    title: "Cuffs",
-    description: "Check each cuff for its finished length, dimensions and closure options.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: ["Measure a cuff that fits you and check the length and closure details before ordering."],
-    fallbackUrl: "/types/cuffs",
-  },
-  other: {
-    slug: "other",
-    label: "Accessories",
-    title: "Accessories",
-    description: "Accessories and other pieces use product-specific notes and customisation where relevant.",
-    buyingGuideTitle: "Sizing & customisation guide",
-    buyingGuide: ["Check the product page for measurements and available options."],
-    fallbackUrl: "/types/other",
-  },
-});
-
-export const PRODUCT_PROFILES = Object.freeze({
-  micromaille: {
-    label: "Micromaille / Delicate",
-    description: "Fine-scale construction, intricate detailing, and delicate proportions",
-  },
-  light: {
-    label: "Light",
-    description: "Subtle, low-profile, and relatively lightweight",
-  },
-  standard: {
-    label: "Standard",
-    description: "Balanced proportions with a meaningful presence",
-  },
-  heavy: {
-    label: "Heavy",
-    description: "Bold, substantial, and visually prominent",
-  },
-});
-
-export const PRODUCT_AESTHETICS = Object.freeze({
-  minimal: {
-    label: "Minimal",
-    description: "Clean forms, restrained detailing, understated construction",
-  },
-  industrial: {
-    label: "Industrial",
-    description: "Mechanical structures, exposed hardware, utilitarian steelwork",
-  },
-  armoured: {
-    label: "Armoured",
-    description: "Dense interlocking structures, maille, and armour-inspired forms",
-  },
-  barbed: {
-    label: "Barbed",
-    description: "Sharp silhouettes, pointed forms, and aggressive textures",
-  },
-  "dark-romantic": {
-    label: "Dark Romantic",
-    description: "Flowing, intricate, ornamental, or elegant forms",
-  },
-  organic: {
-    label: "Organic",
-    description: "Natural materials or structures inspired by organic forms",
-  },
-  folkloric: {
-    label: "Folkloric",
-    description: "Mythological, otherworldly, historical, or folklore-inspired designs",
-  },
-});
+export const PRODUCT_AESTHETICS = Object.freeze(data.settings.aesthetics);
 
 export function createLengthOptions(ranges) {
   const options = [];
@@ -285,43 +68,10 @@ export const STANDARD_WALLET_CHAIN_LENGTHS = Object.freeze(
   ]),
 );
 
-export const WALLET_CHAIN_PENDANT_OPTIONS = Object.freeze({
-  sword: {
-    id: "sword",
-    label: "Sword pendant",
-    priceDelta: 0,
-  },
-  raven: {
-    id: "raven",
-    label: "Raven pendant",
-    priceDelta: 0,
-  },
-  "raven-skull": {
-    id: "raven-skull",
-    label: "Raven skull pendant",
-    priceDelta: 0,
-  },
-  none: {
-    id: "none",
-    label: "No pendant",
-    priceDelta: 0,
-  },
-});
+export const WALLET_CHAIN_PENDANT_OPTIONS = Object.freeze(data.settings.pendants);
 
-export const GLOAMWEALD_COLLECTIONS = Object.freeze({
-  morrigan: {
-    name: "The Morrigan",
-    url: "collection-morrigan.html",
-  },
-  tenebris: {
-    name: "Tenebris",
-    url: "collection-tenebris.html",
-  },
-  "wyrms-hoard": {
-    name: "The Wyrm's Hoard",
-    url: "collection-wyrms-hoard.html",
-  },
-});
+export const GLOAMWEALD_COLLECTIONS = Object.freeze(Object.fromEntries(data.collections.map((entry) => [entry.id, entry])));
+export const storiesById = new Map(data.stories.map((story) => [story.id, story]));
 
 const STANDARD_LENGTH_LABELS = Object.freeze({
   bracelets: "Finished bracelet length",
@@ -382,794 +132,6 @@ function standardLengthConfig(type, lengthPrices, defaultLengthCm, overrides) {
   };
 }
 
-const celticVisionsTogglePhoto = {
-  src: "assets/images/catalogue/cv_standard_bracelet_toggle.jpg",
-  alt: "Celtic Visions bracelet with its flared-bar toggle fastened",
-};
-
-const barbedCelticVisionsTogglePhoto = {
-  src: "assets/images/catalogue/b-cv_heavy_bracelet_toggle.jpg",
-  alt: "Barbed Celtic Visions bracelet with its flared-bar toggle fastened",
-};
-
-const dragonbackTogglePhoto = {
-  src: "assets/images/catalogue/dragonback_micro_bracelet_toggle.jpg",
-  alt: "Persian Dragonback micromaille bracelet with the straight toggle bar and ring unfastened",
-};
-
-const denseEuropeanMailleComparisonPhoto = {
-  src: "assets/images/catalogue/eu4-1_weightcomparison_bracelet.jpg",
-  alt: "Heavy and standard Dense European Maille bracelets side by side",
-};
-
-const halfPersianHeavyBayonetPhoto = {
-  src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet.jpg",
-  alt: "Heavy Half-Persian bracelet with its bayonet clasp fastened",
-};
-
-const halfPersianLightNecklaceRingClaspPhoto = {
-  src: "assets/images/catalogue/hp4-1_light_necklace_ringclasp.jpg",
-  alt: "Light Half-Persian necklace on a display bust with the ring clasp at the front",
-};
-
-const halfPersianBraceletComparisonPhoto = {
-  src: "assets/images/catalogue/hp4-1_weightcomparison_bracelet.jpg",
-  alt: "Light, standard and heavy Half-Persian bracelets laid side by side",
-};
-
-const halfPersianNecklaceComparisonPhoto = {
-  src: "assets/images/catalogue/hp4-1_weightcomparison_necklace.jpg",
-  alt: "Light, standard and heavy Half-Persian necklaces layered on the same display bust",
-};
-
-const fullFlatPersianBayonetPhoto = {
-  src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg",
-  alt: "Full Flat Persian bracelet with its bayonet clasp fastened",
-};
-
-const jensPindLightBraceletTogglePhoto = {
-  src: "assets/images/catalogue/jpl_light_bracelet_toggle.jpg",
-  alt: "Light Jens Pind bracelet with its straight-bar toggle fastened",
-};
-
-const jensPindBraceletComparisonPhoto = {
-  src: "assets/images/catalogue/jpl_weightcomparison_bracelet.jpg",
-  alt: "Light, standard and heavy Jens Pind bracelets laid side by side",
-};
-
-const jensPindNecklaceComparisonPhoto = {
-  src: "assets/images/catalogue/jpl_weightcomparison_necklace.jpg",
-  alt: "Standard and heavy Jens Pind necklaces layered on the same display bust",
-};
-
-const bonelinkLore = {
-  lore:
-    `Hundreds of years ago, a long-forgotten story lived out deep within the Gloamweald, telling of a young maiden who lived in a small village at the edge of the forest. She was a kind girl, very ordinary by all accounts, with a stubborn streak that often ruffled feathers and, some whispered, was why she had still not married, despite being well past the age many thought she should have.
-
-One evening, as the last of the day's light slipped behind the trees and villagers began closing shutters, lighting candles and calling their children indoors, she quietly walked into the Gloamweald alone, despite the warnings shouted after her, despite everybody knowing better than to wander beneath those trees after dark, and despite nobody understanding what could possibly have been important enough to draw her there.
-
-By morning she had not returned.
-
-The villagers gathered where the old road disappeared beneath the trees, waiting anxiously, certain that she would appear at any moment, but as the hours wore on and the sun climbed high above the forest before slowly beginning its descent once more, hope faded with the light. It was only as evening settled for a second time, the shadows growing long and twilight beginning to creep once more between the trunks, that somebody spotted movement deep amongst the trees.
-
-A figure.
-
-Then another cry rang out.
-
-It was her.
-
-Relief swept through the gathered villagers, and several of the braver souls hurried forward to meet her, laughing and calling her name, but their smiles quickly faded as she drew closer.
-
-Her feet were bare, bloodied and caked with mud, the hem of her pale dress hanging in shredded strips, stained with earth and torn on briars, her hair loose, wild and tangled as though she had spent days pushing through undergrowth, and her face, almost unrecognisable beneath the dirt, seemed strangely empty, her wide, glassy eyes fixed on nothing at all.
-\u0020\u0020
-She never answered their questions, never acknowledged the frightened voices calling after her, never even seemed to notice the hands reaching out to help.
-
-Instead, she walked silently through the crowd, clutching something so strange and gruesome that the villagers scarcely knew where to look.
-
-It was a chain, fashioned from dozens of little bones, each one carefully strung together with coarse twine woven from her own hair. No one recognised the bones, no one knew what creature they belonged to, and no one was brave enough to ask where she had found them.
-
-Ignoring the frightened whispers around her, she made her way back to the little cottage where she lived alone, disappearing inside and quietly closing the door behind her.
-
-Over the days that followed, several well-intentioned villagers knocked upon her door, bringing warm meals, fresh bread, flowers from their gardens and every excuse they could think of to check on her, but no matter how long they waited, or how softly they called her name, she never answered.
-
-Then, just as suddenly as she had vanished from the village, she returned to it.
-
-On the next market day, with merchants calling from their stalls and children weaving between crowded streets, the maiden simply walked into the village square as though nothing at all had happened.
-
-At first, nobody recognised her.
-
-Her features had hardly changed, and yet she seemed almost impossibly beautiful. Her once tangled hair now fell in soft, dark waves, woven back with delicate wildflowers that never seemed to wilt. She wore a finely made dress beneath a handsome travelling cloak, both of which looked far beyond anything she could ever have afforded, yet somehow suited her so perfectly that nobody questioned it for long.
-
-There was something else, too.
-
-People found themselves smiling as she passed, lingering in conversation longer than they had intended, laughing more easily than they usually would. She always seemed to know exactly the right thing to say, whether comforting a grieving widow, calming an anxious child, or settling some petty disagreement before it could become an argument, and to stand beside her, even for only a few moments, was simply... joyful.
-
-The villagers were confused, of course, and questions still lingered in the backs of their minds, but before long they found themselves simply happy for her, and, little by little, the strange events surrounding her return became something people spoke of less and less.
-
-The months that followed were unusually fortunate.
-
-The little garden beside her cottage flourished beyond anything the village had ever seen, producing vegetables larger than any before them, flowers brighter than seemed possible, and fruit so plentiful that she often gave much of it away to neighbours who had fallen on hard times. She never seemed to want for anything, though nobody could explain how she had come by the beautiful clothes she now wore, nor where the quiet prosperity that surrounded her had come from.
-
-In time, many young men sought her hand, though it was a handsome young blacksmith, hardworking, gentle, and well respected throughout the village, who eventually won her heart. Before long they were married, and together they raised three healthy children, living what anyone looking in from the outside would have called a long, peaceful and happy life.
-
-Only now and then, when the wind caught her cloak as she worked amongst her flowers, or she bent to gather herbs from the garden, would those nearby hear the gentle rattle of the little chain still hanging at her waist, or catch the briefest glimpse of pale white before it disappeared once more beneath the folds of cloth.
-
-Nobody ever asked to see it.
-
-Nobody ever asked where it had come from.
-
-Perhaps they feared the answer.
-
-Or perhaps they loved her too much to care.
-
-When she eventually passed away peacefully in old age, her husband was already an old man himself, long retired from the forge where he had spent almost his entire life. In the months that followed he quietly returned to his workshop one final time and, with hands that now trembled from age, carefully studied every little bone of the strange chain his wife had worn for almost the whole of her life before painstakingly forging three chains from steel in their likeness, one for each of their children.
-
-What became of the original bones has never been agreed upon.
-
-Some stories claim the old blacksmith buried them beside his wife, believing they belonged with her and nowhere else.
-
-Others insist he sealed them forever within the steel itself, so that a small part of the original chain would live on in every generation that followed.
-
-The blacksmith never revealed the truth.
-
-The three children treasured their chains throughout their lives, and before long other smiths were asked to forge similar ones for those wishing to honour the old story. As the generations passed, the names of the maiden, the blacksmith and even the village itself were slowly forgotten, but the tradition quietly endured.
-
-To this day, little chains of forged steel, shaped in memory of those forgotten bones, are given as gifts between loved ones, carried by travellers setting out on long journeys, and worn by those beginning a new chapter in their lives, in the hope that perhaps, just perhaps, a little of that old story still lingers within them.
-
-And it is still said, all these centuries later, that those with a stubborn, determined heart find the Gloamweald just a little kinder.`,
-  loreAccent: "#b9af9c",
-  loreGlow: "rgba(185, 175, 156, 0.34)",
-};
-
-const LAUNCH_PRODUCT_DEFINITIONS = [
-  {
-    id: "half-persian-bracelet-light",
-    name: "Half-Persian Bracelet - Light",
-    type: "bracelets",
-    lengthPrices: { 16: 67, 17: 69, 18: 71, 19: 74, 20: 76, 21: 78, 22: 80 },
-    defaultLengthCm: 19,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-bracelet",
-    profile: "light",
-    aesthetics: ["minimal", "industrial"],
-    description:
-      "A slender Half-Persian weave chainmail bracelet with a tightly interlocking yet flexible structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered with other jewellery.",
-    legacySlugs: ["half-persian-bracelet-light-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
-        alt: "Light Half-Persian bracelet laid in a circle with its carabiner fastened",
-      },
-      halfPersianBraceletComparisonPhoto,
-    ],
-    alternativeClasps: { "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75 } },
-    specifications: {
-      finishedWidthMm: 6,
-      finishedThicknessMm: 3,
-      approximateDimensions: true,
-      referenceRing: { internalDiameterMm: 5, wireDiameterMm: 1 },
-    },
-  },
-  {
-    id: "half-persian-bracelet-standard",
-    name: "Half-Persian Bracelet - Standard",
-    type: "bracelets",
-    lengthPrices: { 16: 54, 17: 55, 18: 56, 19: 58, 20: 59, 21: 61, 22: 62 },
-    defaultLengthCm: 19,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-bracelet",
-    profile: "standard",
-    aesthetics: ["industrial"],
-    description:
-      "Interlocking steel rings form a continuous flowing pattern with a pronounced ridged surface. A substantial everyday bracelet, balancing the mechanical character of Half-Persian chainmail with a clean, wearable silhouette.",
-    legacySlugs: ["half-persian-bracelet"],
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_standard_bracelet_1.jpg",
-        alt: "Standard Half-Persian bracelet laid in a circle with its carabiner fastened",
-      },
-      halfPersianBraceletComparisonPhoto,
-    ],
-    specifications: {
-      finishedWidthMm: 8,
-      finishedThicknessMm: 4,
-      referenceRing: { internalDiameterMm: 7.5, wireDiameterMm: 1.5 },
-    },
-  },
-  {
-    id: "half-persian-bracelet-heavy",
-    name: "Half-Persian Bracelet - Heavy",
-    type: "bracelets",
-    lengthPrices: { 16: 57, 17: 59, 18: 60, 19: 62, 20: 64, 21: 65, 22: 67 },
-    defaultLengthCm: 19,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-bracelet",
-    profile: "heavy",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "Heavy-gauge steel woven into a broad, deeply textured Half-Persian chain. Its pronounced ridges, substantial links, and imposing silhouette give this bracelet a distinctly industrial character.",
-    legacySlugs: ["half-persian-bracelet-heavy-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_bracelet_1.jpg",
-        alt: "Heavy Half-Persian bracelet laid in a circle with its carabiner fastened",
-      },
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_bracelet_carabiner.jpg",
-        alt: "Heavy Half-Persian bracelet with the carabiner in the foreground",
-      },
-      halfPersianHeavyBayonetPhoto,
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_bracelet_bayonet2.jpg",
-        alt: "Heavy Half-Persian bracelet with the two parts of its bayonet clasp separated",
-      },
-      halfPersianBraceletComparisonPhoto,
-    ],
-    alternativeClasps: { bayonet: { priceDelta: 4, image: halfPersianHeavyBayonetPhoto.src } },
-    specifications: {
-      finishedWidthMm: 11,
-      finishedThicknessMm: 6,
-      approximateDimensions: true,
-      referenceRing: { internalDiameterMm: 10, wireDiameterMm: 2 },
-    },
-  },
-  {
-    id: "half-persian-necklace-light",
-    name: "Half-Persian Necklace - Light",
-    type: "necklaces",
-    lengthPrices: { 41: 123, 46: 134, 51: 145, 56: 156 },
-    defaultLengthCm: 51,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-necklace",
-    profile: "light",
-    aesthetics: ["minimal", "industrial"],
-    description:
-      "A fine Half-Persian chainmail necklace with a continuous, directional pattern. Its slender profile provides subtle texture and structure, making it suitable for everyday wear and ideal for layering with other chains and pendants.",
-    legacySlugs: ["half-persian-necklace-light-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_light_necklace_1.jpg",
-        alt: "Light Half-Persian necklace draped over a black display bust",
-      },
-      halfPersianLightNecklaceRingClaspPhoto,
-      halfPersianNecklaceComparisonPhoto,
-    ],
-    alternativeClasps: {
-      "ring-clasp": { dimensions: "12 mm", priceDelta: 2.75, image: halfPersianLightNecklaceRingClaspPhoto.src },
-    },
-    specifications: {
-      finishedWidthMm: 5,
-      finishedThicknessMm: 3,
-      approximateDimensions: true,
-      referenceRing: { internalDiameterMm: 5, wireDiameterMm: 1 },
-    },
-  },
-  {
-    id: "half-persian-necklace-standard",
-    name: "Half-Persian Necklace - Standard",
-    type: "necklaces",
-    lengthPrices: { 41: 88, 46: 94, 51: 101, 56: 108 },
-    defaultLengthCm: 51,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-necklace",
-    profile: "standard",
-    aesthetics: ["industrial"],
-    description:
-      "A textured steel necklace built from interlocking Half-Persian links. Its distinctive ridged construction creates a continuous, mechanical pattern with enough visual weight to stand alone, and enough simplicity to compliment layered necklaces.",
-    legacySlugs: ["small-half-persian-necklace"],
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_standard_necklace_1.jpg",
-        alt: "Standard Half-Persian necklace draped over a black display bust",
-      },
-      halfPersianNecklaceComparisonPhoto,
-    ],
-    specifications: {
-      finishedWidthMm: 6,
-      finishedThicknessMm: 3.5,
-      referenceRing: { internalDiameterMm: 7.5, wireDiameterMm: 1.5 },
-    },
-  },
-  {
-    id: "half-persian-necklace-heavy",
-    name: "Half-Persian Necklace - Heavy",
-    type: "necklaces",
-    lengthPrices: { 41: 97, 46: 105, 51: 112, 56: 120 },
-    defaultLengthCm: 51,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-necklace",
-    profile: "heavy",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "Heavy-gauge steel rings interlock into a continuous Half-Persian chain, forming a pronounced, ridged surface. Substantial proportions and dense steelwork give this necklace a bold, industrial silhouette with a distinctly armoured character.",
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_necklace_1.jpg",
-        alt: "Heavy Half-Persian necklace draped over a black display bust",
-      },
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_necklace_2.jpg",
-        alt: "Heavy Half-Persian necklace on a display bust with the carabiner visible",
-      },
-      halfPersianNecklaceComparisonPhoto,
-    ],
-    alternativeClasps: { bayonet: { priceDelta: 4 } },
-  },
-  {
-    id: "half-persian-wallet-chain",
-    name: "Half-Persian Wallet Chain",
-    type: "wallet-chains",
-    lengthPrices: { 45: 88, 55: 101, 65: 114, 75: 127 },
-    defaultLengthCm: 55,
-    weave: "Half-Persian 4-in-1",
-    weaveFamily: "Persian",
-    productFamily: "half-persian-wallet-chain",
-    profile: "heavy",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "A substantial Half-Persian wallet chain constructed from interlocking steel rings and finished with oversized hardware. Its directional structure creates a pronounced industrial texture, with an optional sword pendant adding a distinctive medieval detail.",
-    legacySlugs: ["half-persian-wallet-chain-pendant"],
-    includedClaspId: "medium-carabiner",
-    pendantId: "sword",
-    pendantAesthetics: { sword: ["folkloric"] },
-    specifications: {
-      finishedWidthMm: 15,
-      finishedThicknessMm: 8,
-    },
-    images: [
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_walletchain_1.jpg",
-        alt: "Half-Persian wallet chain with two carabiners and a sword pendant",
-      },
-      {
-        src: "assets/images/catalogue/hp4-1_heavy_walletchain_2.jpg",
-        alt: "Close-up of the sword pendant and carabiner on the Half-Persian wallet chain",
-      },
-    ],
-  },
-  {
-    id: "full-flat-persian-bracelet",
-    name: "Full Flat Persian Bracelet",
-    type: "bracelets",
-    lengthPrices: { 16: 71, 17: 74, 18: 77, 19: 80, 20: 82, 21: 85, 22: 88 },
-    defaultLengthCm: 19,
-    weave: "Full Flat Persian 5-in-1",
-    weaveFamily: "Persian",
-    productFamily: "full-flat-persian-bracelet",
-    profile: "heavy",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial presence.",
-    images: [
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_1.jpg",
-        alt: "Full Flat Persian bracelet laid in a circle with its carabiner fastened",
-      },
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_carabiner.jpg",
-        alt: "Full Flat Persian bracelet with the carabiner in the foreground",
-      },
-      fullFlatPersianBayonetPhoto,
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet2.jpg",
-        alt: "Full Flat Persian bracelet shown with the two parts of a bayonet clasp separated",
-      },
-    ],
-    alternativeClasps: { bayonet: { priceDelta: 4, image: fullFlatPersianBayonetPhoto.src } },
-  },
-  {
-    id: "full-flat-persian-wallet-chain",
-    name: "Full Flat Persian Wallet Chain",
-    type: "wallet-chains",
-    lengthPrices: { 45: 137, 55: 164, 65: 191, 75: 218 },
-    defaultLengthCm: 55,
-    weave: "Full Flat Persian 5-in-1",
-    weaveFamily: "Persian",
-    productFamily: "full-flat-persian-wallet-chain",
-    profile: "heavy",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "A heavy steel wallet chain woven in Full Flat Persian, creating a broad, layered structure reminiscent of interlocking armour. Finished with durable, marine-grade hardware and featuring an optional raven skull pendant.",
-    images: [
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_walletchain_1.jpg",
-        alt: "Full Flat Persian wallet chain with a carabiner at each end and a raven skull pendant",
-      },
-      {
-        src: "assets/images/catalogue/ffp5-1_heavy_walletchain_2.jpg",
-        alt: "Close-up of the raven skull pendant and carabiner on the Full Flat Persian wallet chain",
-      },
-    ],
-    pendantId: "raven-skull",
-    pendantAesthetics: { "raven-skull": ["folkloric"] },
-  },
-  {
-    id: "functional-wallet-chain-product",
-    name: "Functional Wallet Chain Product",
-    type: "wallet-chains",
-    lengthPrices: { 45: 1, 55: 2, 65: 3, 75: 4 },
-    defaultLengthCm: 55,
-    weave: "Byzantine and double links",
-    productFamily: "functional-wallet-chain",
-    profile: "heavy",
-    aesthetics: ["industrial"],
-    description:
-      "Thick Byzantine sections join weighty double links in a repeating, bone-like pattern. Its thick, articulated structure brings the imagery of a chain of bones to a substantial everyday piece.",
-    ...bonelinkLore,
-    pendantId: "raven",
-    pendantAesthetics: { raven: ["folkloric"] },
-    specifications: { finishedWidthMm: 12, finishedThicknessMm: 12 },
-    includedClaspId: "medium-carabiner",
-    alternativeClasps: {
-      "swivel-hook": { name: "Swivel hook clasp and carabiner", priceDelta: 1 },
-    },
-  },
-  {
-    id: "jens-pind-bracelet-light",
-    name: "Jens Pind Bracelet - Light",
-    type: "bracelets",
-    lengthPrices: { 16: 108, 17: 112, 18: 117, 19: 122, 20: 127, 21: 132, 22: 137 },
-    defaultLengthCm: 19,
-    weave: "Jens Pind Linkage (JPL)",
-    weaveFamily: "Spiral",
-    productFamily: "jens-pind-bracelet",
-    profile: "light",
-    aesthetics: ["minimal"],
-    description:
-      "Fine steel rings interlock into a continuous spiral, creating a slender chain with subtle, repeating detail. A restrained and versatile bracelet with a compact silhouette.",
-    legacySlugs: ["jpl-bracelet-light-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/jpl_light_bracelet_1.jpg",
-        alt: "Light Jens Pind bracelet laid in a circle with its carabiner fastened",
-      },
-      jensPindLightBraceletTogglePhoto,
-      jensPindBraceletComparisonPhoto,
-    ],
-    alternativeClasps: {
-      toggle: { name: "Toggle (Straight bar)", priceDelta: 1, image: jensPindLightBraceletTogglePhoto.src },
-      "ring-clasp": { dimensions: "12 mm", priceDelta: 3 },
-    },
-    specifications: {
-      finishedWidthMm: 4,
-      finishedThicknessMm: 4,
-      approximateDimensions: true,
-    },
-  },
-  {
-    id: "jens-pind-bracelet-standard",
-    name: "Jens Pind Bracelet - Standard",
-    type: "bracelets",
-    lengthPrices: { 16: 73, 17: 76, 18: 78, 19: 81, 20: 84, 21: 86, 22: 89 },
-    defaultLengthCm: 19,
-    weave: "Jens Pind Linkage (JPL)",
-    weaveFamily: "Spiral",
-    productFamily: "jens-pind-bracelet",
-    profile: "standard",
-    aesthetics: ["minimal", "industrial"],
-    description:
-      "A continuous spiral of closely interlocking steel rings. The compact, three-dimensional structure of Jens Pind Linkage creates a distinctive repeating texture while maintaining a clean, balanced profile.",
-    legacySlugs: ["jpl-bracelet-mid-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/jpl_standard_bracelet_1.jpg",
-        alt: "Standard Jens Pind bracelet laid in a circle with its carabiner fastened",
-      },
-      jensPindBraceletComparisonPhoto,
-    ],
-    specifications: {
-      finishedWidthMm: 5,
-      finishedThicknessMm: 5,
-      approximateDimensions: true,
-      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
-    },
-  },
-  {
-    id: "jens-pind-bracelet-heavy",
-    name: "Jens Pind Bracelet - Heavy",
-    type: "bracelets",
-    lengthPrices: { 16: 74, 17: 77, 18: 80, 19: 82, 20: 85, 21: 88, 22: 90 },
-    defaultLengthCm: 19,
-    weave: "Jens Pind Linkage (JPL)",
-    weaveFamily: "Spiral",
-    productFamily: "jens-pind-bracelet",
-    profile: "heavy",
-    aesthetics: ["industrial"],
-    description:
-      "A substantial steel bracelet formed from thick rings interlocked into a continuous spiral. Its rounded, densely packed structure gives the piece a pronounced mechanical character and considerable visual weight.",
-    legacySlugs: ["jpl-bracelet-heavy-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/jpl_heavy_bracelet_1.jpg",
-        alt: "Heavy Jens Pind bracelet laid in a circle with its carabiner fastened",
-      },
-      jensPindBraceletComparisonPhoto,
-    ],
-    specifications: {
-      finishedWidthMm: 7,
-      finishedThicknessMm: 7,
-      approximateDimensions: true,
-    },
-  },
-  {
-    id: "jens-pind-necklace-standard",
-    name: "Jens Pind Necklace - Standard",
-    type: "necklaces",
-    lengthPrices: { 41: 139, 46: 153, 51: 166, 56: 179 },
-    defaultLengthCm: 51,
-    weave: "Jens Pind Linkage (JPL)",
-    weaveFamily: "Spiral",
-    productFamily: "jens-pind-necklace",
-    profile: "standard",
-    aesthetics: ["minimal", "industrial"],
-    description:
-      "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
-    legacySlugs: ["jpl-necklace-mid-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/jpl_standard_necklace_1.jpg",
-        alt: "Standard Jens Pind necklace draped over a black display bust",
-      },
-      {
-        src: "assets/images/catalogue/jpl_standard_necklace_2.jpg",
-        alt: "Standard Jens Pind necklace on a display bust with the carabiner visible",
-      },
-      jensPindNecklaceComparisonPhoto,
-    ],
-    specifications: {
-      finishedWidthMm: 5,
-      finishedThicknessMm: 5,
-      approximateDimensions: true,
-      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
-    },
-  },
-  {
-    id: "jens-pind-necklace-heavy",
-    name: "Jens Pind Necklace - Heavy",
-    type: "necklaces",
-    lengthPrices: { 41: 140, 46: 153, 51: 167, 56: 180 },
-    defaultLengthCm: 51,
-    weave: "Jens Pind Linkage (JPL)",
-    weaveFamily: "Spiral",
-    productFamily: "jens-pind-necklace",
-    profile: "heavy",
-    aesthetics: ["industrial"],
-    description:
-      "Heavy-gauge steel rings woven into a dense, continuous spiral. The rounded construction and substantial proportions create a bold statement chain with a distinctly mechanical appearance.",
-    images: [
-      {
-        src: "assets/images/catalogue/jpl_heavy_necklace_1.jpg",
-        alt: "Heavy Jens Pind necklace draped over a black display bust",
-      },
-      {
-        src: "assets/images/catalogue/jpl_heavy_necklace_2.jpg",
-        alt: "Closer view of the Heavy Jens Pind necklace on a black display bust",
-      },
-      jensPindNecklaceComparisonPhoto,
-    ],
-    legacySlugs: ["jpl-necklace-heavy-build"],
-    specifications: {
-      finishedWidthMm: 7,
-      finishedThicknessMm: 7,
-      approximateDimensions: true,
-    },
-  },
-  {
-    id: "celtic-visions-bracelet-standard",
-    name: "Celtic Visions Bracelet",
-    type: "bracelets",
-    lengthPrices: { 16: 88, 17: 93, 18: 97, 19: 101, 20: 106, 21: 106, 22: 110 },
-    defaultLengthCm: 19,
-    weave: "Celtic Visions",
-    weaveFamily: "Celtic",
-    productFamily: "celtic-visions-bracelet",
-    profile: "standard",
-    aesthetics: ["armoured", "folkloric"],
-    description:
-      "Repeating units of interlocking steel rings form an intricate, geometric chain. The open spaces and layered circular forms of Celtic Visions give this bracelet an ornamental character reminiscent of old metalwork.",
-    images: [
-      {
-        src: "assets/images/catalogue/cv_standard_bracelet_1.jpg",
-        alt: "Celtic Visions bracelet laid in a circle with its carabiner fastened",
-      },
-      celticVisionsTogglePhoto,
-    ],
-    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1, image: celticVisionsTogglePhoto.src } },
-  },
-  {
-    id: "barbed-celtic-visions-bracelet",
-    name: "Barbed Celtic Visions Bracelet",
-    type: "bracelets",
-    lengthPrices: { 16: 76, 17: 81, 18: 86, 19: 86, 20: 91, 21: 96, 22: 96 },
-    defaultLengthCm: 19,
-    weave: "Modified Celtic Visions - Barbed",
-    weaveFamily: "Celtic",
-    productFamily: "barbed-celtic-visions-bracelet",
-    profile: "heavy",
-    aesthetics: ["barbed", "industrial", "armoured"],
-    description:
-      "Heavy steel chainmail wristband with a shadow of barbed-wire structure. Repeating, angular forms interrupt the chain's geometric pattern, creating a bold and aggressive silhouette. Dense, tactile, and made to be worn hard.",
-    legacySlugs: ["barbed-wire-bracelet-heavy-build"],
-    images: [
-      {
-        src: "assets/images/catalogue/b-cv_heavy_bracelet_1.jpg",
-        alt: "Barbed Celtic Visions bracelet laid in a circle with its carabiner fastened",
-      },
-      {
-        src: "assets/images/catalogue/b-cv_heavy_bracelet_2.jpg",
-        alt: "Close-up of the repeating angular links of the Barbed Celtic Visions bracelet",
-      },
-      barbedCelticVisionsTogglePhoto,
-    ],
-    alternativeClasps: { toggle: { name: "Toggle (Flared bar)", priceDelta: 1, image: barbedCelticVisionsTogglePhoto.src } },
-    specifications: {
-      finishedWidthMm: 20,
-      finishedThicknessMm: 9,
-      approximateDimensions: true,
-    },
-  },
-  {
-    id: "dense-european-maille-bracelet-standard",
-    name: "Dense European Maille Bracelet - Standard",
-    type: "bracelets",
-    lengthPrices: { 16: 100, 17: 104, 18: 108, 19: 113, 20: 117, 21: 121, 22: 126 },
-    defaultLengthCm: 19,
-    weave: "European 4-in-1 - Dense",
-    weaveFamily: "European",
-    productFamily: "dense-european-maille-bracelet",
-    profile: "standard",
-    aesthetics: ["armoured", "industrial"],
-    description:
-      "A narrow band of densely interlocking European chainmail. Its compact construction draws on traditional maille armour, creating a layered steel surface with a close, repeating texture.",
-    images: [
-      {
-        src: "assets/images/catalogue/eu4-1_standard_bracelet_1.jpg",
-        alt: "Standard Dense European Maille bracelet with its carabiner fastened",
-      },
-      denseEuropeanMailleComparisonPhoto,
-    ],
-    specifications: {
-      referenceRing: { internalDiameterMm: 4.2, wireDiameterMm: 1.4 },
-    },
-  },
-  {
-    id: "dense-european-maille-bracelet-heavy",
-    name: "Dense European Maille Bracelet - Heavy",
-    type: "bracelets",
-    lengthPrices: { 16: 83, 17: 86, 18: 89, 19: 92, 20: 96, 21: 99, 22: 102 },
-    defaultLengthCm: 19,
-    weave: "European 4-in-1 - Dense",
-    weaveFamily: "European",
-    productFamily: "dense-european-maille-bracelet",
-    profile: "heavy",
-    aesthetics: ["armoured", "industrial"],
-    description:
-      "Substantial steel rings woven into a dense band of European maille. Overlapping links create a heavily textured, armour-inspired surface with a bold and imposing silhouette.",
-    images: [
-      {
-        src: "assets/images/catalogue/eu4-1_heavy_bracelet_1.jpg",
-        alt: "Heavy Dense European Maille bracelet with its carabiner fastened",
-      },
-      denseEuropeanMailleComparisonPhoto,
-    ],
-  },
-  {
-    id: "persian-dragonback-bracelet-micromaille",
-    name: "Persian Dragonback Bracelet - Micromaille",
-    type: "bracelets",
-    lengthPrices: { 16: 245, 17: 258, 18: 272, 19: 285, 20: 298, 21: 311, 22: 325 },
-    defaultLengthCm: 19,
-    weave: "Persian Dragonback",
-    weaveFamily: "Persian",
-    productFamily: "persian-dragonback-bracelet",
-    profile: "micromaille",
-    aesthetics: ["armoured", "dark-romantic"],
-    description:
-      "Intricate Persian chainmail woven on a miniature scale. Tiny interlocking steel rings form a finely articulated, ridged structure reminiscent of overlapping scales, bringing the complexity of heavier maille into a delicate silhouette.",
-    images: [
-      {
-        src: "assets/images/catalogue/dragonback_micro_bracelet_1.jpg",
-        alt: "Persian Dragonback micromaille bracelet laid in a circle",
-      },
-      {
-        src: "assets/images/catalogue/dragonback_micro_bracelet_2.jpg",
-        alt: "Persian Dragonback micromaille bracelet held in a hand for scale",
-      },
-      {
-        src: "assets/images/catalogue/dragonback_micro_bracelet_3.jpg",
-        alt: "Persian Dragonback micromaille bracelet angled to show its fine weave",
-      },
-      {
-        src: "assets/images/catalogue/dragonback_micro_bracelet_carabiner.jpg",
-        alt: "Persian Dragonback micromaille bracelet with the carabiner in the foreground",
-      },
-      dragonbackTogglePhoto,
-      {
-        src: "assets/images/catalogue/dragonback_micro_bracelet_toggle2.jpg",
-        alt: "Persian Dragonback micromaille bracelet with its straight-bar toggle fastened",
-      },
-    ],
-    alternativeClasps: { toggle: { name: "Toggle (Straight bar)", priceDelta: 1, image: dragonbackTogglePhoto.src } },
-    specifications: {
-      referenceRing: { internalDiameterMm: 3.6, wireDiameterMm: 0.7 },
-    },
-  },
-  {
-    id: "agsg-bracelet-standard",
-    name: "Alternating Great Southern Gathering Bracelet",
-    type: "bracelets",
-    lengthPrices: { 16: 86, 17: 89, 18: 93, 19: 96, 20: 100, 21: 104, 22: 107 },
-    defaultLengthCm: 19,
-    weave: "Alternating Great Southern Gathering (AGSG)",
-    weaveFamily: "Persian",
-    productFamily: "agsg-bracelet",
-    profile: "standard",
-    aesthetics: ["industrial", "armoured"],
-    description:
-      "Interlocking steel rings alternate in direction to form a symmetrical, intricately layered chain. The repeating structure creates a distinctly sculptural surface, balancing the mechanical character of Persian chainmail with an ornamental, armour-inspired appearance.",
-    images: [
-      {
-        src: "assets/images/catalogue/agsg_standard_bracelet_1.jpg",
-        alt: "Alternating Great Southern Gathering bracelet with its carabiner fastened",
-      },
-    ],
-    specifications: {
-      construction: "Ring internal diameter 6.1 mm · Wire diameter 1.2 mm · Ring outer diameter 8.5 mm",
-    },
-  },
-];
-
-// The Weald looks up these stories by their original product IDs.
-const HISTORICAL_PRODUCTS = Object.freeze([
-  {
-    id: "leoma-amulet",
-    slug: "leoma-amulet",
-    name: "Lēoma Amulet",
-    type: "bracelets",
-    lore:
-      "Lēoma: an old word, once referring to radiance, or light. In a nearby village, folk gave this name to the wandering lights sometimes seen between the thick trees of the Gloamweald, dancing just beyond the path, vanishing whenever pursued. The healers and elders, those of the old ways, possessed a certain skill that enabled them to occasionally gently coax a lēoma into certain stones, where it would remain safe and hidden. Only at the right angle does the captive light reveal itself, and when worn close to the skin, it is said to ward away the unnerving shadows that seem to watch from between the trees.",
-    loreAccent: "#6f8fa5",
-    loreGlow: "rgba(111, 143, 165, 0.4)",
-    images: [],
-  },
-  {
-    id: "bonelink-wallet-chain",
-    slug: "bonelink-wallet-chain",
-    name: "Bonelink Wallet Chain",
-    type: "wallet-chains",
-    ...bonelinkLore,
-    images: [],
-  },
-  {
-    id: "waymarker-necklace",
-    slug: "waymarker-necklace",
-    name: "Wayfinder Necklace",
-    type: "necklaces",
-    lore:
-      "The oldest paths through the Gloamweald were never marked with signs. Travellers instead followed rings of iron hung from branches or hammered into trunks, each one pointing towards the next before the forest swallowed it from view.",
-    loreAccent: "#8f9a8a",
-    loreGlow: "rgba(143, 154, 138, 0.36)",
-    images: [],
-  },
-  {
-    id: "briar-imp-earrings",
-    slug: "briar-imp-earrings",
-    name: "Briar Imp Earrings",
-    type: "earrings",
-    lore:
-      "Briar imps make their nests where the undergrowth grows too thick for larger creatures to follow. Their horns resemble thorns, their bodies curl into tight, spined knots, and they are easily mistaken for burrs caught among the branches. They are troublesome little things, but not entirely cruel. Leave one a bright scrap of metal and it may guard your path from biting insects and painful flora. Refuse payment, and you may find that every briar finds your sock, and that biting insects are far kinder than a spiteful imp carrying sharp teeth and a grudge.",
-    loreAccent: "#a13945",
-    loreGlow: "rgba(161, 57, 69, 0.42)",
-    images: [],
-  },
-].map((product) => ({ ...product, publication: "archived" })));
-
 const PROVISIONAL_LENGTHS = Object.freeze({
   bracelets: {
     enabled: true,
@@ -1229,14 +191,14 @@ function launchProduct({
   defaultLengthCm,
   placeholderPrice = false,
   price = { currency: CATALOG_CURRENCY },
-  orderable = true,
+  orderable = false,
   ...details
 }) {
   const isWalletChain = details.type === "wallet-chains";
   const length = lengthPrices
     ? standardLengthConfig(details.type, lengthPrices, defaultLengthCm, details.customisation?.length)
-    : details.customisation?.length;
-  const provisionalLength = !length?.enabled && Boolean(PROVISIONAL_LENGTHS[details.type]);
+    : details.customisation?.length ?? (details.useStandardLengths ? PROVISIONAL_LENGTHS[details.type] : undefined);
+  const provisionalLength = Boolean(details.useStandardLengths && !lengthPrices);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
   let dimensions;
   if (lengthPrices || isWalletChain) {
@@ -1259,42 +221,49 @@ function launchProduct({
     collection: null,
     price,
     placeholderPrice,
+    description: "",
     material: "Stainless steel",
     constructionStyle: "Chainmail",
-    clasp: isWalletChain ? "Carabiner at each end" : "Carabiner",
+    clasp: (length?.enabled || alternativeClasps || includedClaspId) ? (isWalletChain ? "Carabiner at each end" : "Carabiner") : undefined,
     dimensions,
     status,
-    publication: "published",
-    orderable,
+    publication: "draft",
+    orderable: details.publication === "published" && orderable,
     provisionalLength,
     images: [],
     ...details,
     customisation: {
       ...(isWalletChain ? { hardwareNote: WALLET_HARDWARE_NOTE } : {}),
       ...details.customisation,
-      length: length ?? PROVISIONAL_LENGTHS[details.type],
-      clasp: details.customisation?.clasp ?? launchClasp(
+      length,
+      clasp: details.customisation?.clasp ?? ((length?.enabled || alternativeClasps || includedClaspId) ? launchClasp(
         alternativeClasps,
         isWalletChain,
         includedClaspId,
-      ),
+      ) : undefined),
       pendant: details.customisation?.pendant ?? (pendantId
         ? removablePendant(pendantId, { none: { images: [] } })
         : undefined),
-      extender: details.customisation?.extender ?? LAUNCH_EXTENDERS[details.type],
+      extender: details.customisation?.extender ?? (length?.enabled ? LAUNCH_EXTENDERS[details.type] : undefined),
     },
   };
 }
 
-const LAUNCH_PRODUCTS = LAUNCH_PRODUCT_DEFINITIONS.map(launchProduct);
+const products = data.products.map((record) => {
+  const product = launchProduct(record);
+  const stories = (record.storyIds || []).map((id) => storiesById.get(id)).filter(Boolean);
+  const featured = stories[0];
+  if (!featured) return product;
+  return { ...product, lore: featured.lore, loreAccent: featured.loreAccent, loreGlow: featured.loreGlow,
+    loreAccentPale: featured.loreAccentPale, stories };
+});
 
 export const GLOAMWEALD_PRODUCTS = Object.freeze(
-  LAUNCH_PRODUCTS.filter((product) => product.publication === "published"),
+  products.filter((product) => product.publication === "published"),
 );
 
 export const GLOAMWEALD_ARCHIVED_PRODUCTS = Object.freeze([
-  ...HISTORICAL_PRODUCTS,
-  ...LAUNCH_PRODUCTS.filter((product) => product.publication === "archived"),
+  ...products.filter((product) => product.publication === "archived"),
 ]);
 
 export function productById(id) {
@@ -1312,7 +281,7 @@ export function archivedProductById(id) {
 
 export function isArchivedProductSlug(slug) {
   const value = String(slug || "").trim();
-  return GLOAMWEALD_ARCHIVED_PRODUCTS.some((product) => productSlug(product) === value);
+  return GLOAMWEALD_ARCHIVED_PRODUCTS.some((product) => productSlug(product) === value || product.legacySlugs?.includes(value));
 }
 
 export function publishedProductForLegacySlug(slug) {
@@ -1431,6 +400,16 @@ export function lengthOptionsForProduct(product) {
   return Array.isArray(length?.options) ? length.options : [];
 }
 
+function productClasp(product, id) {
+  if (Object.hasOwn(product.claspOptions || {}, id)) return { ...product.claspOptions[id], id };
+  return Object.hasOwn(CLASP_OPTIONS, id) ? CLASP_OPTIONS[id] : null;
+}
+
+function productPendant(product, id) {
+  if (Object.hasOwn(product.pendantOptions || {}, id)) return { ...product.pendantOptions[id], id };
+  return Object.hasOwn(WALLET_CHAIN_PENDANT_OPTIONS, id) ? WALLET_CHAIN_PENDANT_OPTIONS[id] : null;
+}
+
 export function claspOptionsForProduct(product) {
   const config = customisationForProduct(product).clasp;
   if (!config?.enabled) return [];
@@ -1443,7 +422,7 @@ export function claspOptionsForProduct(product) {
   ].filter(Boolean);
 
   return ids
-    .map((id) => CLASP_OPTIONS[id])
+    .map((id) => productClasp(product, id))
     .filter(Boolean)
     .map((option) => {
       const overrides = config.optionOverrides?.[option.id];
@@ -1491,7 +470,7 @@ export function pendantOptionsForProduct(product) {
   ].filter(Boolean);
 
   return ids
-    .map((id) => WALLET_CHAIN_PENDANT_OPTIONS[id])
+    .map((id) => productPendant(product, id))
     .filter(Boolean)
     .map((option) => {
       const overrides = config.optionOverrides?.[option.id];
@@ -1756,12 +735,12 @@ export function checkoutProductById(id, options = {}) {
   };
 }
 
-export function validateProductCatalogue() {
+export function validateProductCatalogue(drafts = []) {
   const issues = [];
   const ids = new Set();
   const slugs = new Set();
 
-  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS].forEach((product) => {
+  [...GLOAMWEALD_PRODUCTS, ...GLOAMWEALD_ARCHIVED_PRODUCTS, ...drafts.map(launchProduct)].forEach((product) => {
     const label = product?.id || product?.name || "Unnamed product";
 
     if (!product?.id) issues.push("A product is missing an id.");
@@ -1826,15 +805,15 @@ export function validateProductCatalogue() {
       const allowed = Array.isArray(config.clasp.allowedOptionIds) ? config.clasp.allowedOptionIds : [];
       if (!config.clasp.includedOptionId) {
         issues.push(`${label} needs an included clasp option.`);
-      } else if (!CLASP_OPTIONS[config.clasp.includedOptionId]) {
+      } else if (!productClasp(product, config.clasp.includedOptionId)) {
         issues.push(`${label} includes unknown clasp option ${config.clasp.includedOptionId}.`);
       } else if (!allowed.includes(config.clasp.includedOptionId)) {
         issues.push(`${label} included clasp must also be in allowedOptionIds.`);
       }
 
       allowed.forEach((id) => {
-        if (!CLASP_OPTIONS[id]) issues.push(`${label} allows unknown clasp option ${id}.`);
-        if (!Number.isFinite(Number(config.clasp.optionOverrides?.[id]?.priceDelta ?? CLASP_OPTIONS[id]?.priceDelta ?? 0))) {
+        if (!productClasp(product, id)) issues.push(`${label} allows unknown clasp option ${id}.`);
+        if (!Number.isFinite(Number(config.clasp.optionOverrides?.[id]?.priceDelta ?? productClasp(product, id)?.priceDelta ?? 0))) {
           issues.push(`${label} clasp option ${id} has an invalid price modifier.`);
         }
       });
@@ -1864,15 +843,15 @@ export function validateProductCatalogue() {
 
       if (!config.pendant.includedOptionId) {
         issues.push(`${label} needs an included pendant option.`);
-      } else if (!WALLET_CHAIN_PENDANT_OPTIONS[config.pendant.includedOptionId]) {
+      } else if (!productPendant(product, config.pendant.includedOptionId)) {
         issues.push(`${label} includes unknown pendant option ${config.pendant.includedOptionId}.`);
       } else if (!allowed.includes(config.pendant.includedOptionId)) {
         issues.push(`${label} included pendant must also be in allowedOptionIds.`);
       }
 
       allowed.forEach((id) => {
-        if (!WALLET_CHAIN_PENDANT_OPTIONS[id]) issues.push(`${label} allows unknown pendant option ${id}.`);
-        if (!Number.isFinite(Number(config.pendant.optionOverrides?.[id]?.priceDelta ?? WALLET_CHAIN_PENDANT_OPTIONS[id]?.priceDelta ?? 0))) {
+        if (!productPendant(product, id)) issues.push(`${label} allows unknown pendant option ${id}.`);
+        if (!Number.isFinite(Number(config.pendant.optionOverrides?.[id]?.priceDelta ?? productPendant(product, id)?.priceDelta ?? 0))) {
           issues.push(`${label} pendant option ${id} has an invalid price modifier.`);
         }
       });

@@ -1,0 +1,37 @@
+{
+  "id": "dense-european-maille-bracelet-heavy",
+  "name": "Dense European Maille Bracelet - Heavy",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 83,
+    "17": 86,
+    "18": 89,
+    "19": 92,
+    "20": 96,
+    "21": 99,
+    "22": 102
+  },
+  "defaultLengthCm": 19,
+  "weave": "European 4-in-1 - Dense",
+  "weaveFamily": "European",
+  "productFamily": "dense-european-maille-bracelet",
+  "profile": "heavy",
+  "aesthetics": [
+    "armoured",
+    "industrial"
+  ],
+  "description": "Substantial steel rings woven into a dense band of European maille. Overlapping links create a heavily textured, armour-inspired surface with a bold and imposing silhouette.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/eu4-1_heavy_bracelet_1.jpg",
+      "alt": "Heavy Dense European Maille bracelet with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/eu4-1_weightcomparison_bracelet.jpg",
+      "alt": "Heavy and standard Dense European Maille bracelets side by side"
+    }
+  ],
+  "displayOrder": 19
+}

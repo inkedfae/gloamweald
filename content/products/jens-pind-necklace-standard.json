@@ -1,0 +1,50 @@
+{
+  "id": "jens-pind-necklace-standard",
+  "name": "Jens Pind Necklace - Standard",
+  "publication": "published",
+  "orderable": true,
+  "type": "necklaces",
+  "lengthPrices": {
+    "41": 139,
+    "46": 153,
+    "51": 166,
+    "56": 179
+  },
+  "defaultLengthCm": 51,
+  "weave": "Jens Pind Linkage (JPL)",
+  "weaveFamily": "Spiral",
+  "productFamily": "jens-pind-necklace",
+  "profile": "standard",
+  "aesthetics": [
+    "minimal",
+    "industrial"
+  ],
+  "description": "Closely interlocking steel rings form a continuous, three-dimensional spiral. The compact construction and repeating texture give this necklace a clean, structured appearance suitable for wearing alone or alongside other pieces.",
+  "legacySlugs": [
+    "jpl-necklace-mid-build"
+  ],
+  "images": [
+    {
+      "src": "assets/images/catalogue/jpl_standard_necklace_1.jpg",
+      "alt": "Standard Jens Pind necklace draped over a black display bust"
+    },
+    {
+      "src": "assets/images/catalogue/jpl_standard_necklace_2.jpg",
+      "alt": "Standard Jens Pind necklace on a display bust with the carabiner visible"
+    },
+    {
+      "src": "assets/images/catalogue/jpl_weightcomparison_necklace.jpg",
+      "alt": "Standard and heavy Jens Pind necklaces layered on the same display bust"
+    }
+  ],
+  "specifications": {
+    "finishedWidthMm": 5,
+    "finishedThicknessMm": 5,
+    "approximateDimensions": true,
+    "referenceRing": {
+      "internalDiameterMm": 4.2,
+      "wireDiameterMm": 1.4
+    }
+  },
+  "displayOrder": 14
+}

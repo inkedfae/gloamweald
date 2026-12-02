@@ -1,0 +1,2 @@
+# Preserve intentional Markdown story line breaks.
+content/stories/*.md whitespace=-blank-at-eol

@@ -34,3 +34,9 @@
   Cache-Control: no-cache
 /checkout.css
   Cache-Control: no-cache
+/site-shell.js
+  Cache-Control: no-cache
+/src/storefront-*
+  Cache-Control: no-cache
+/src/catalogue-data.generated.js
+  Cache-Control: no-cache

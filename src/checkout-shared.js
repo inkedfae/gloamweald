@@ -83,43 +83,6 @@ export function checkoutRequestMode(context) {
   return preview;
 }
 
-function assertOrderEmailsConfigured(env, preview) {
-  if (preview && !String(env.CHECKOUT_TEST_EMAIL || "").trim()) return;
-  requireEnv(env, "RESEND_API_KEY");
-  requireEnv(env, "CONTACT_EMAIL");
-}
-
-export function assertCheckoutConfigured(env, preview = false) {
-  requireEnv(env, "PAYPAL_CLIENT_ID");
-  requireEnv(env, "PAYPAL_CLIENT_SECRET");
-  assertOrderEmailsConfigured(env, preview);
-  if (preview && env.PAYPAL_ENV === "live") {
-    throw new Error("Preview checkout requires PayPal sandbox credentials.");
-  }
-}
-
-export function assertStripeMode(env, preview) {
-  const key = requireEnv(env, "STRIPE_SECRET_KEY");
-  if (preview && !/^(sk|rk)_test_/.test(key)) {
-    throw new Error("Preview checkout requires a Stripe test key.");
-  }
-}
-
-export function assertStripeCheckoutConfigured(env, preview = false) {
-  assertStripeMode(env, preview);
-  requireEnv(env, "STRIPE_WEBHOOK_SECRET");
-  assertOrderEmailsConfigured(env, preview);
-}
-
-export function stripeCheckoutConfigured(env, preview = false) {
-  try {
-    assertStripeCheckoutConfigured(env, preview);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function paypalEnvironment(env) {
   return env.PAYPAL_ENV === "live" ? "live" : "sandbox";
 }
@@ -308,7 +271,7 @@ function splitMetadataValue(text, prefix, metadata) {
   }
 }
 
-function stripeMetadataForOrder(order) {
+export function stripeMetadataForOrder(order) {
   const metadata = {
     reference: order.reference,
     customer_name: order.customer.name,
@@ -345,7 +308,7 @@ function stripeMetadataForOrder(order) {
   return safeMetadata;
 }
 
-export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
+export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl, durable = false }) {
   const form = new URLSearchParams();
 
   appendStripeField(form, "mode", "payment");
@@ -368,7 +331,7 @@ export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
     });
   }
 
-  Object.entries(stripeMetadataForOrder(order)).forEach(([key, value]) => {
+  Object.entries(durable ? { reference: order.reference } : stripeMetadataForOrder(order)).forEach(([key, value]) => {
     appendStripeField(form, `metadata[${key}]`, value);
     appendStripeField(form, `payment_intent_data[metadata][${key}]`, value);
   });
@@ -376,7 +339,7 @@ export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
   return form;
 }
 
-async function stripeApiRequest(env, path, options = {}) {
+export async function stripeApiRequest(env, path, options = {}) {
   const headers = {
     Authorization: `Bearer ${requireEnv(env, "STRIPE_SECRET_KEY")}`,
     ...options.headers,
@@ -421,24 +384,6 @@ export async function retrieveStripeCheckoutLineItems(env, sessionId) {
     throw new Error("Stripe did not return the complete order.");
   }
   return items.data;
-}
-
-export async function updateStripeCheckoutSessionMetadata(env, sessionId, metadata) {
-  const id = safeText(sessionId, 200);
-  if (!id.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is missing.");
-
-  const form = new URLSearchParams();
-  Object.entries(metadata).forEach(([key, value]) => {
-    appendStripeField(form, `metadata[${key}]`, value);
-  });
-
-  return stripeApiRequest(env, `checkout/sessions/${encodeURIComponent(id)}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: form,
-  });
 }
 
 export async function verifyStripeWebhookSignature(env, rawBody, signatureHeader) {

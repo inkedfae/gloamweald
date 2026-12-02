@@ -1,0 +1,51 @@
+{
+  "id": "full-flat-persian-bracelet",
+  "name": "Full Flat Persian Bracelet",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 71,
+    "17": 74,
+    "18": 77,
+    "19": 80,
+    "20": 82,
+    "21": 85,
+    "22": 88
+  },
+  "defaultLengthCm": 19,
+  "weave": "Full Flat Persian 5-in-1",
+  "weaveFamily": "Persian",
+  "productFamily": "full-flat-persian-bracelet",
+  "profile": "heavy",
+  "aesthetics": [
+    "industrial",
+    "armoured"
+  ],
+  "description": "A broad, flattened weave of densely interlocking steel rings. Full Flat Persian creates a layered, armour-like surface with pronounced texture and substantial presence.",
+  "images": [
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_bracelet_1.jpg",
+      "alt": "Full Flat Persian bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_bracelet_carabiner.jpg",
+      "alt": "Full Flat Persian bracelet with the carabiner in the foreground"
+    },
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg",
+      "alt": "Full Flat Persian bracelet with its bayonet clasp fastened"
+    },
+    {
+      "src": "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet2.jpg",
+      "alt": "Full Flat Persian bracelet shown with the two parts of a bayonet clasp separated"
+    }
+  ],
+  "alternativeClasps": {
+    "bayonet": {
+      "priceDelta": 4,
+      "image": "assets/images/catalogue/ffp5-1_heavy_bracelet_bayonet.jpg"
+    }
+  },
+  "displayOrder": 8
+}

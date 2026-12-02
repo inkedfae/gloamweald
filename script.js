@@ -1,5 +1,11 @@
+import "./site-shell.js";
+import { initialiseShopFilters, productAestheticList, productComponentList, productHasLore, SHOP_COMPONENTS } from "./src/storefront-filters.js";
+import { renderCustomisationForm } from "./src/storefront-product-options.js";
+import { continueShoppingUrl } from "./src/storefront-return.js";
 import * as catalog from "./src/product-catalog.js?v=2";
-import { previewConfig } from "./preview-config.js?v=2";
+import { addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, productUrl, productTypeUrl } from "./src/storefront-links.js";
+import { addConfiguredToCart, readCart } from "./src/storefront-cart.js";
+import { cardImageAttributes } from "./src/storefront-media.js";
 
 (() => {
   const {
@@ -14,59 +20,14 @@ import { previewConfig } from "./preview-config.js?v=2";
     productBySlug,
     productSlug,
   } = catalog;
-  const allowPlaceholderPrice = previewConfig?.previewCheckout === true;
-  const localStaticPreview = !previewConfig &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  const CART_STORAGE_KEY = allowPlaceholderPrice ? "gloamweald-preview-cart" : "gloamweald-cart";
-  const RETURN_STORAGE_KEY = "gloamweald-catalog-return";
-  const CONTACT_EMAIL = "gloamweald@gmail.com";
-  const SHOP_COMPONENTS = { gemstone: "Gemstone", bone: "Bone", glass: "Glass", lore: "Lore" };
   const LORE_MIN_SCALE = 0.85;
   const LORE_MAX_SCALE = 1.45;
   const LORE_SCALE_STEP = 0.08;
-
-  const money = new Intl.NumberFormat("en-AU", {
-    style: "currency",
-    currency: "AUD",
-  });
-
-  function escapeHtml(value) {
-    return String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
-  }
-
-  function moneyValue(amount) {
-    return Number(amount || 0).toFixed(2);
-  }
 
   function productPriceLabel(product) {
     const price = productDisplayPrice(product);
     if (!product.placeholderPrice || productPrice(product) === null) return price;
     return allowPlaceholderPrice ? `Preview price ${price}` : `${price} · Placeholder price`;
-  }
-
-  function productUrl(product) {
-    const slug = encodeURIComponent(productSlug(product));
-    if (!slug) return "shop.html";
-    return localStaticPreview ? `product.html?product=${slug}` : `/products/${slug}`;
-  }
-
-  function productTypeUrl(type) {
-    if (type && localStaticPreview) return `type.html?type=${encodeURIComponent(type)}`;
-    const config = productTypes[type];
-    return config?.fallbackUrl || (type ? `/types/${encodeURIComponent(type)}` : "shop.html");
-  }
-
-  function contactPageLink(label, className = "quiet-button") {
-    return `<a class="${className}" href="contact.html" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
-  }
-
-  function productHasLore(product) {
-    return typeof product?.lore === "string" && product.lore.trim().length > 0;
   }
 
   function productLoreButton(product) {
@@ -84,18 +45,12 @@ import { previewConfig } from "./preview-config.js?v=2";
     `;
   }
 
-  function productComponentList(product) {
-    const components = [...(product?.components || [])];
-    if (productHasLore(product) && !components.includes("lore")) components.push("lore");
-    return components;
-  }
-
   function loreTextHtml(lore) {
     return String(lore)
       .split(/\n{2,}/)
       .map((paragraph) => paragraph.trim())
       .filter(Boolean)
-      .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+      .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>")}</p>`)
       .join("");
   }
 
@@ -126,185 +81,6 @@ import { previewConfig } from "./preview-config.js?v=2";
     `;
   }
 
-  function readCart() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-      if (!Array.isArray(parsed)) return [];
-
-      return parsed
-        .map((item) => {
-          try {
-            return catalog.configuredCartLine({
-              productId: item.productId || item.id,
-              quantity: item.quantity,
-              selections: item.selections || {},
-            }, { allowPlaceholderPrice });
-          } catch (error) {
-            console.warn("Removed invalid cart item.", error);
-            return null;
-          }
-        })
-        .filter(Boolean);
-    } catch {
-      return [];
-    }
-  }
-
-  function updateCartCount() {
-    const count = readCart().reduce((total, item) => total + item.quantity, 0);
-    document.querySelectorAll("[data-cart-count]").forEach((badge) => {
-      badge.textContent = String(count);
-      badge.hidden = count === 0;
-      badge.setAttribute("aria-label", `${count} item${count === 1 ? "" : "s"} in cart`);
-    });
-  }
-
-  function refreshCartUi() {
-    updateCartCount();
-    window.GloamwealdCheckout?.renderCartPage?.();
-  }
-
-  function writeCart(cart) {
-    const stored = cart.map((item) => ({
-      key: item.key || item.id,
-      id: item.productId || item.id,
-      productId: item.productId || item.id,
-      productName: item.productName,
-      quantity: Math.max(1, Number(item.quantity) || 1),
-      basePrice: item.basePrice,
-      finalUnitPrice: item.finalUnitPrice || item.price,
-      selections: item.selections || {},
-      lineSummary: item.lineSummary || "",
-    }));
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(stored));
-    refreshCartUi();
-  }
-
-  function clearCart() {
-    localStorage.removeItem(CART_STORAGE_KEY);
-    refreshCartUi();
-  }
-
-  function cartLineItems() {
-    return readCart()
-      .map((item) => ({
-        ...item,
-        product: item.product || productById(item.productId || item.id),
-        price: item.finalUnitPrice || item.price,
-        lineTotal: Math.round((item.finalUnitPrice || item.price) * item.quantity * 100) / 100,
-      }))
-      .filter((item) => item.product && item.price !== null);
-  }
-
-  function cartSubtotal() {
-    return cartLineItems().reduce((total, item) => total + item.lineTotal, 0);
-  }
-
-  function addConfiguredToCart(line, replaceKey = "") {
-    const cart = readCart().filter((item) => !replaceKey || (item.key || item.id) !== replaceKey);
-    const existing = cart.find((item) => (item.key || item.id) === (line.key || line.id));
-    if (existing) {
-      existing.quantity = Math.min(10, existing.quantity + line.quantity);
-    } else {
-      cart.push(line);
-    }
-
-    writeCart(cart);
-    announceCart(`${line.productName} ${replaceKey ? "updated in" : "added to"} cart.`);
-  }
-
-  function updateCartItem(cartKey, quantity) {
-    const cart = readCart()
-      .map((item) =>
-        (item.key || item.id) === cartKey
-          ? { ...item, quantity: Math.max(0, quantity) }
-          : item,
-      )
-      .filter((item) => item.quantity > 0);
-    writeCart(cart);
-  }
-
-  function removeCartItem(cartKey) {
-    writeCart(readCart().filter((item) => (item.key || item.id) !== cartKey));
-  }
-
-  function installCartLink() {
-    document.querySelectorAll(".site-header nav").forEach((nav) => {
-      if (nav.querySelector("[data-cart-link]")) return;
-
-      const link = document.createElement("a");
-      link.href = "cart.html";
-      link.className = "cart-nav-link";
-      link.dataset.cartLink = "";
-      link.innerHTML = 'Cart <span class="cart-count" data-cart-count>0</span>';
-
-      if (location.pathname.endsWith("/cart.html") || location.pathname.endsWith("cart.html")) {
-        link.setAttribute("aria-current", "page");
-      }
-
-      nav.append(link);
-    });
-  }
-
-  function announceCart(message) {
-    let announcer = document.querySelector("[data-cart-announcer]");
-    if (!announcer) {
-      announcer = document.createElement("p");
-      announcer.className = "visually-hidden";
-      announcer.dataset.cartAnnouncer = "";
-      announcer.setAttribute("aria-live", "polite");
-      document.body.append(announcer);
-    }
-    announcer.textContent = message;
-  }
-
-  function catalogueReturnState() {
-    return {
-      url: `${location.pathname}${location.search}${location.hash}`,
-      scrollX: window.scrollX,
-      scrollY: window.scrollY,
-      timestamp: Date.now(),
-    };
-  }
-
-  function saveCatalogueReturnState() {
-    try {
-      sessionStorage.setItem(RETURN_STORAGE_KEY, JSON.stringify(catalogueReturnState()));
-    } catch {
-      /* Continue without return-state persistence if storage is unavailable. */
-    }
-  }
-
-  function savedReturnState() {
-    try {
-      return JSON.parse(sessionStorage.getItem(RETURN_STORAGE_KEY) || "null");
-    } catch {
-      return null;
-    }
-  }
-
-  function continueShoppingUrl(product) {
-    const state = savedReturnState();
-    if (state?.url && Date.now() - Number(state.timestamp || 0) < 1000 * 60 * 60) {
-      return state.url;
-    }
-    return productTypeUrl(product?.type);
-  }
-
-  function restoreCatalogueScrollWhenReady() {
-    const state = savedReturnState();
-    const current = `${location.pathname}${location.search}${location.hash}`;
-    if (!state?.url || state.url !== current) return;
-
-    window.setTimeout(() => {
-      window.scrollTo({
-        left: Number(state.scrollX) || 0,
-        top: Number(state.scrollY) || 0,
-        behavior: "auto",
-      });
-    }, 80);
-  }
-
   function productMedia(product, context) {
     if (product.images?.length) {
       // The second catalogue photo is the hover preview for the first slide on desktop shop cards.
@@ -322,13 +98,13 @@ import { previewConfig } from "./preview-config.js?v=2";
               aria-label="Open image ${index + 1} of ${product.images.length} for ${escapeHtml(product.name)} full-screen"
             >
               <img
-                src="${escapeHtml(image.src)}"
+                ${cardImageAttributes(image)}
                 alt="${escapeHtml(image.alt)}"
-                ${index === 0 ? "" : 'loading="lazy"'}
+                loading="lazy"
               />
               ${index === 0 && hoverPhoto
                 ? `<span class="shop-photo-hover" aria-hidden="true">
-                    <img src="${escapeHtml(hoverPhoto.src)}" alt="" loading="lazy" />
+                    <img ${cardImageAttributes(hoverPhoto)} alt="" loading="lazy" />
                   </span>`
                 : ""}
             </button>
@@ -785,9 +561,8 @@ import { previewConfig } from "./preview-config.js?v=2";
   }
 
   function openLore(productId, opener) {
-    const product = opener?.hasAttribute("data-archived-lore")
-      ? catalog.archivedProductById(productId)
-      : productById(productId);
+    const story = opener?.hasAttribute("data-story-id") && catalog.storiesById.get(opener.dataset.storyId);
+    const product = story ? { ...story, name: story.dialogTitle || story.title } : productById(productId);
     if (!productHasLore(product)) return;
 
     const { dialog, title, copy, scroll, close } = loreElements();
@@ -951,240 +726,6 @@ import { previewConfig } from "./preview-config.js?v=2";
     );
   }
 
-  function initialiseShopFilters() {
-    const panel = document.querySelector("[data-shop-filters]");
-    const grid = document.querySelector("[data-shop-grid]");
-    if (!panel || !grid) return;
-
-    const search = panel.querySelector("#shop-search");
-    const clearSearch = panel.querySelector(".shop-search-clear");
-    const sort = panel.querySelector("#shop-sort");
-    const status = panel.querySelector("#filter-status");
-    const clear = panel.querySelector("#clear-filters");
-    const empty = document.querySelector("#empty-state");
-    const scrollTopButton = document.querySelector(".shop-scroll-top");
-    const profiles = productProfiles || {};
-    const aesthetics = productAesthetics || {};
-    const profileOrder = Object.keys(profiles);
-    const searchable = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const productsById = new Map(products.map((product) => [product.id, product]));
-
-    const cards = [...grid.querySelectorAll("[data-product]")].map((card, index) => {
-      const product = productsById.get(card.dataset.productId);
-      return {
-        card,
-        index,
-        price: card.dataset.priceValue === "" ? null : Number(card.dataset.priceValue),
-        profile: profileOrder.indexOf(product.profile),
-        searchText: searchable([
-          product.name,
-          product.description,
-          product.material,
-          product.weave,
-          productTypes[product.type]?.label,
-          profiles[product.profile]?.label,
-        ].join(" ")),
-        facets: {
-          type: [product.type],
-          profile: product.profile ? [product.profile] : [],
-          aesthetic: productAestheticList(product),
-          component: productComponentList(product),
-        },
-      };
-    });
-
-    // Preserve old component URLs even if their pieces are currently archived.
-    const groupLabels = {
-      type: Object.fromEntries(Object.entries(productTypes).map(([id, config]) => [id, config.label || config.title])),
-      profile: Object.fromEntries(Object.entries(profiles).map(([id, profile]) => [id, profile.label])),
-      aesthetic: Object.fromEntries(Object.entries(aesthetics).map(([id, aesthetic]) => [id, aesthetic.label])),
-      component: { ...SHOP_COMPONENTS, fossil: "Fossil" },
-    };
-
-    const groups = [...panel.querySelectorAll("[data-shop-filter]")].map((fieldset) => {
-      const name = fieldset.dataset.shopFilter;
-      const labels = groupLabels[name];
-      const isComponent = name === "component";
-      const shown = new Set(cards.flatMap((card) => card.facets[name]));
-      if (isComponent) {
-        for (const value of Object.keys(SHOP_COMPONENTS)) shown.add(value);
-        shown.delete("fossil");
-      }
-      const values = [...new Set([...Object.keys(labels), ...shown])];
-      return {
-        name,
-        labels,
-        values,
-        shown,
-        isComponent,
-        fieldset,
-        options: fieldset.querySelector(".filter-options"),
-        selected: new Set(),
-      };
-    });
-    const profileGroup = groups.find((group) => group.name === "profile");
-    for (const option of sort.options) {
-      if (option.value.startsWith("profile-")) option.hidden = profileGroup.shown.size < 2;
-    }
-
-    function renderFilterOptions(group) {
-      const visibleValues = group.values.filter((value) => group.shown.has(value) || group.selected.has(value));
-      group.fieldset.hidden = visibleValues.length === 0;
-      group.options.replaceChildren(...visibleValues.map((value) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.dataset.filterValue = value;
-        button.textContent = group.labels[value] || value;
-        if (group.isComponent && value === "fossil") button.textContent = "Remove Fossil filter";
-        button.setAttribute("aria-pressed", String(group.selected.has(value)));
-        return button;
-      }));
-    }
-
-    function updateShopUrl() {
-      const params = new URLSearchParams(location.search);
-      params.delete("availability");
-      for (const group of groups) {
-        const values = group.values.filter((value) => group.selected.has(value));
-        values.length ? params.set(group.name, values.join(",")) : params.delete(group.name);
-      }
-      const query = search.value.trim();
-      query ? params.set("q", query) : params.delete("q");
-      sort.value === "default" ? params.delete("sort") : params.set("sort", sort.value);
-      const serialized = params.toString();
-      history.replaceState(history.state, "", `${location.pathname}${serialized ? `?${serialized}` : ""}${location.hash}`);
-    }
-
-    function sortProducts() {
-      const [field, direction] = sort.value.split("-");
-      const sorted = [...cards];
-      if (field === "profile" || field === "price") {
-        sorted.sort((a, b) => {
-          const first = a[field];
-          const second = b[field];
-          if (first === second) return a.index - b.index;
-          if (first === null || first === -1) return 1;
-          if (second === null || second === -1) return -1;
-          return direction === "ascending" ? first - second : second - first;
-        });
-      }
-      grid.append(...sorted.map(({ card }) => card));
-    }
-
-    function updateScrollTopButton() {
-      scrollTopButton.hidden = panel.getBoundingClientRect().bottom > 0;
-    }
-
-    function updateProducts() {
-      const activeGroups = groups.filter((group) => group.selected.size > 0);
-      const terms = searchable(search.value.trim()).split(/\s+/).filter(Boolean);
-      let visibleCount = 0;
-
-      for (const entry of cards) {
-        const matchesFilters = activeGroups.every(({ name, selected }) =>
-          entry.facets[name].some((value) => selected.has(value)),
-        );
-        const matchesSearch = terms.every((term) => entry.searchText.includes(term));
-        entry.card.hidden = !matchesFilters || !matchesSearch;
-        if (!entry.card.hidden) visibleCount += 1;
-      }
-
-      clearSearch.hidden = search.value === "";
-      clear.hidden = activeGroups.length === 0 && terms.length === 0;
-      empty.hidden = visibleCount !== 0;
-      const noun = cards.length === 1 ? "piece" : "pieces";
-      status.textContent = clear.hidden
-        ? `Showing all ${cards.length} ${noun}.`
-        : `Showing ${visibleCount} of ${cards.length} ${noun}.`;
-      updateScrollTopButton();
-    }
-
-    function restoreShopState() {
-      const params = new URLSearchParams(location.search);
-      for (const group of groups) {
-        const values = params.getAll(group.name).flatMap((value) => value.split(",").map((part) => part.trim()));
-        group.selected = new Set(values.filter((value) => group.values.includes(value)));
-        renderFilterOptions(group);
-      }
-      search.value = params.get("q") || "";
-      const requestedSort = params.get("sort");
-      sort.value = [...sort.options].some((option) => option.value === requestedSort && !option.hidden)
-        ? requestedSort
-        : "default";
-      if (params.has("availability") || requestedSort === "made-to-order") updateShopUrl();
-      sortProducts();
-      updateProducts();
-    }
-
-    for (const group of groups) {
-      group.options.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-filter-value]");
-        if (!button) return;
-
-        const { filterValue } = button.dataset;
-        if (group.selected.has(filterValue)) {
-          group.selected.delete(filterValue);
-        } else {
-          group.selected.add(filterValue);
-        }
-        if (!group.shown.has(filterValue)) {
-          renderFilterOptions(group);
-          (group.options.querySelector("button") || search).focus({ preventScroll: true });
-        } else {
-          button.setAttribute("aria-pressed", String(group.selected.has(filterValue)));
-        }
-        updateShopUrl();
-        updateProducts();
-      });
-    }
-
-    clear.addEventListener("click", () => {
-      search.value = "";
-      for (const group of groups) {
-        group.selected.clear();
-        renderFilterOptions(group);
-      }
-      updateShopUrl();
-      updateProducts();
-      search.focus();
-    });
-
-    search.addEventListener("input", () => {
-      updateShopUrl();
-      updateProducts();
-    });
-    clearSearch.addEventListener("click", () => {
-      search.value = "";
-      search.focus();
-      search.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    sort.addEventListener("change", () => {
-      sortProducts();
-      updateShopUrl();
-    });
-
-    scrollTopButton.addEventListener("click", () => {
-      document.querySelector(".page-hero--shop h1")?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0 });
-    });
-    window.addEventListener("scroll", updateScrollTopButton, { passive: true });
-    window.addEventListener("resize", updateScrollTopButton);
-    window.addEventListener("popstate", restoreShopState);
-    restoreShopState();
-  }
-
-  function priceDeltaLabel(amount) {
-    const value = Number(amount || 0);
-    if (!value) return "Included";
-    return value < 0 ? money.format(value) : `+${money.format(value)}`;
-  }
-
-  function addOnPriceLabel(amount) {
-    const value = Number(amount || 0);
-    if (!value) return "$0";
-    return value < 0 ? money.format(value) : `+${money.format(value)}`;
-  }
-
   function productSlugFromLocation() {
     const parts = location.pathname.split("/").filter(Boolean);
     const productIndex = parts.indexOf("products");
@@ -1275,14 +816,6 @@ import { previewConfig } from "./preview-config.js?v=2";
 
   function productProfileLabel(product) {
     return productProfiles?.[product.profile]?.label || "";
-  }
-
-  function productAestheticList(product) {
-    const defaultPendant = catalog.pendantOptionsForProduct(product).find((option) => option.isDefault);
-    return [...new Set([
-      ...(product.aesthetics || []),
-      ...(product.pendantAesthetics?.[defaultPendant?.id] || []),
-    ])];
   }
 
   function renderProductSpecs(product, context = "card") {
@@ -1389,6 +922,8 @@ import { previewConfig } from "./preview-config.js?v=2";
         <p class="eyebrow">From the Gloamweald</p>
         <h2 id="product-page-lore-title">Lore</h2>
         <div class="product-page-lore__copy">${loreTextHtml(product.lore)}</div>
+        ${product.stories?.slice(1).map((story) => `<button type="button" class="quiet-button"
+          data-lore-open="${escapeHtml(story.id)}" data-story-id="${escapeHtml(story.id)}">${escapeHtml(story.title)}</button>`).join("") || ""}
       </section>
     `;
   }
@@ -1397,244 +932,6 @@ import { previewConfig } from "./preview-config.js?v=2";
     const url = new URL(location.href);
     url.hash = id;
     return url.href;
-  }
-
-  function measuringGuideHtml(product) {
-    if (product.type !== "bracelets") return "";
-
-    return `
-      <details class="measuring-guide">
-        <summary aria-expanded="false">How do I choose my bracelet length?</summary>
-        <div>
-          <h4>How to choose your bracelet length</h4>
-          <p>If you do not already own a bracelet to measure:</p>
-          <ol>
-            <li>Wrap a flexible measuring tape around your wrist where you want the bracelet to sit.</li>
-            <li>Keep the tape against your skin without pulling it tight.</li>
-            <li>Record your wrist measurement, then add:</li>
-          </ol>
-          <ul>
-            <li><strong>1-1.5 cm</strong> for a close fit</li>
-            <li><strong>1.5-2 cm</strong> for a comfortable fit</li>
-            <li><strong>2-2.5 cm</strong> for a loose fit</li>
-          </ul>
-          <p>For example, if your wrist measures 17 cm, choose approximately 18.5-19 cm for a comfortable fit.</p>
-          <p>No measuring tape? Wrap a piece of string around your wrist, mark where the ends meet, then measure the string against a ruler.</p>
-          <p>Wider or heavier bracelets can feel tighter than finer chains, so choose the larger option if you are between sizes. An extender can add more adjustment points for fit.</p>
-        </div>
-      </details>
-    `;
-  }
-
-  function renderLengthSelector(product) {
-    const config = product.customisation?.length;
-    if (!config?.enabled) return "";
-
-    const options = catalog.lengthOptionsForProduct(product);
-    if (!options.length) return "";
-
-    const descriptionId = `length-help-${escapeHtml(product.id)}`;
-    const label = config.label || (product.type === "necklaces" ? "Finished necklace length" : "Finished bracelet length");
-    const requiredMark = config.required ? " *" : "";
-    const helper =
-      config.helperText ||
-      (product.type === "wallet-chains"
-        ? "Choose the complete end-to-end length, including attachment hardware."
-        : "Choose the completed end-to-end length of the bracelet, including the clasp.");
-
-    const isDefault = (option) => String(option.value) === String(config.defaultValue);
-    const useSelect = config.inputType === "select" || options.length > 8;
-    const optionPrice = (option) => Number.isFinite(option.retailPrice)
-      ? money.format(option.retailPrice)
-      : priceDeltaLabel(option.priceDelta);
-    const control =
-      useSelect
-        ? `
-          <label class="custom-select">
-            <span class="visually-hidden">${escapeHtml(label)}</span>
-            <select name="length" ${config.required ? "required" : ""} aria-describedby="${descriptionId}">
-              ${config.defaultValue == null ? '<option value="">Choose a length</option>' : ""}
-              ${options
-                .map(
-                  (option) => `
-                    <option value="${escapeHtml(option.value)}" ${isDefault(option) ? "selected" : ""}>
-                      ${escapeHtml(option.label)}${Number.isFinite(option.retailPrice) || option.priceDelta ? ` - ${escapeHtml(optionPrice(option))}` : ""}
-                    </option>
-                  `,
-                )
-                .join("")}
-            </select>
-          </label>
-        `
-        : `
-          <div class="size-options">
-            ${options
-              .map(
-                (option) => `
-                  <label class="size-option">
-                    <input type="radio" name="length" value="${escapeHtml(option.value)}" ${isDefault(option) ? "checked" : ""} ${config.required ? "required" : ""} aria-describedby="${descriptionId}" />
-                    <span>${escapeHtml(option.label)}</span>
-                    <small>${escapeHtml(optionPrice(option))}</small>
-                  </label>
-                `,
-              )
-              .join("")}
-          </div>
-        `;
-
-    return `
-      <fieldset class="customisation-field customisation-field--length">
-        <legend>${escapeHtml(label)}${requiredMark}</legend>
-        <p id="${descriptionId}">${escapeHtml(helper)}</p>
-        ${control}
-        ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
-        ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
-        ${config.customOrder ? `<p><a href="contact.html">Request a custom length</a></p>` : ""}
-        ${measuringGuideHtml(product)}
-      </fieldset>
-    `;
-  }
-
-  function renderClaspSelector(options, hasWalletSwivelHook) {
-    if (options.length < 2) return "";
-
-    return `
-      <fieldset class="customisation-field customisation-field--clasp">
-        <legend>Choose your clasp</legend>
-        <p>Keep the included clasp or choose another compatible style.</p>
-        <div class="clasp-options">
-          ${options
-            .map((option, index) => {
-              const image = option.image
-                ? `<img src="${escapeHtml(option.image)}" alt="${escapeHtml(option.label || option.name)}" loading="lazy" />`
-                : `<span class="clasp-placeholder" aria-hidden="true">?</span>`;
-              return `
-                <label class="clasp-option">
-                  <input type="radio" name="clasp" value="${escapeHtml(option.id)}" ${index === 0 ? "checked" : ""} />
-                  <span class="clasp-option__image">${image}</span>
-                  <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
-                  ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
-                  <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
-                </label>
-              `;
-            })
-            .join("")}
-        </div>
-        ${hasWalletSwivelHook ? '<p class="field-note">The swivel hook replaces one carabiner. The finished length includes both attachments.</p>' : ""}
-      </fieldset>
-    `;
-  }
-
-  function renderPendantSelector(product) {
-    const config = product.customisation?.pendant;
-    if (!config?.enabled) return "";
-
-    const options = catalog.pendantOptionsForProduct(product);
-    if (!options.length) return "";
-
-    return `
-      <fieldset class="customisation-field customisation-field--pendant">
-        <legend>Choose your pendant</legend>
-        <p>The default pendant is selected. Choose no pendant if you prefer the chain without it.</p>
-        <div class="size-options">
-          ${options
-            .map(
-              (option, index) => `
-                <label class="size-option">
-                  <input type="radio" name="pendant" value="${escapeHtml(option.id)}" ${index === 0 ? "checked" : ""} />
-                  <span>${escapeHtml(option.label || option.name)}</span>
-                  <small>${escapeHtml(option.isDefault ? "Default" : addOnPriceLabel(option.priceDelta))}</small>
-                </label>
-              `,
-            )
-            .join("")}
-        </div>
-      </fieldset>
-    `;
-  }
-
-  function renderExtenderSelector(product) {
-    const config = product.customisation?.extender;
-    if (!config?.enabled) return "";
-
-    const options = catalog.extenderOptionsForProduct(product);
-    if (!options.length) return "";
-
-    return `
-      <fieldset class="customisation-field customisation-field--extender" data-extender-field>
-        <legend>Add an extender</legend>
-        <p>Extenders are permanently attached. They add adjustable wearing length beyond the selected finished length.</p>
-        ${config.helperText ? `<p>${escapeHtml(config.helperText)}</p>` : ""}
-        <label class="custom-select">
-          <span class="visually-hidden">Extender length</span>
-          <select name="extender" data-extender-control>
-            <option value="no">No extender</option>
-            ${options
-              .map(
-                (option) => `
-                  <option value="${escapeHtml(option.value)}">
-                    ${escapeHtml(option.name || `${option.label} extender`)} - ${escapeHtml(addOnPriceLabel(option.priceDelta))}
-                  </option>
-                `,
-              )
-              .join("")}
-          </select>
-        </label>
-        ${options.some((option) => option.image || option.images?.length || option.material || option.dimensions || option.description)
-          ? '<div class="extender-option-details" data-extender-details hidden></div>'
-          : ""}
-        <p class="field-note" data-wearing-length role="status"></p>
-        <p class="field-note" data-extender-note></p>
-      </fieldset>
-    `;
-  }
-
-  function renderInquiryPanel(product) {
-    return `
-      <div class="product-purchase-panel product-purchase-panel--inquiry">
-        <p>${escapeHtml(product.placeholderPrice ? "Online ordering will open once pricing is confirmed." : product.status || "This piece is not currently available to order.")}</p>
-        ${contactPageLink("Send an inquiry", "button button--solid")}
-      </div>
-    `;
-  }
-
-  function renderCustomisationForm(product) {
-    const purchasable = catalog.canPurchaseProduct(product, { allowPlaceholderPrice });
-    const showPrice = purchasable || (product.placeholderPrice && product.orderable && productPrice(product) !== null);
-    const claspOptions = catalog.claspOptionsForProduct(product);
-    const hasWalletSwivelHook = product.type === "wallet-chains" &&
-      claspOptions.some((option) => option.id === "swivel-hook" && !option.isIncluded);
-    const customisationFields = `
-      ${renderLengthSelector(product)}
-      ${renderClaspSelector(claspOptions, hasWalletSwivelHook)}
-      ${renderPendantSelector(product)}
-      ${renderExtenderSelector(product)}
-    `;
-    const hasCustomisationFields = customisationFields.trim().length > 0;
-    const note = !hasWalletSwivelHook && product.customisation?.hardwareNote
-      ? `<p class="field-note">${escapeHtml(product.customisation.hardwareNote)}</p>`
-      : "";
-
-    if (!showPrice && !hasCustomisationFields) {
-      return renderInquiryPanel(product);
-    }
-
-    return `
-      <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form ${purchasable ? "" : "data-product-preview-form"} data-product-id="${escapeHtml(product.id)}">
-        ${customisationFields}
-        ${note}
-        ${showPrice ? `
-          <section class="price-summary" aria-live="polite" data-price-summary></section>
-          <p class="form-error" data-product-form-error role="alert"></p>
-        ` : ""}
-        ${purchasable ? `
-          <div class="product-page-actions">
-            ${contactPageLink("Send an inquiry")}
-            <button class="button button--solid" type="submit" data-product-add-button>Add to cart</button>
-          </div>
-        ` : renderInquiryPanel(product)}
-      </form>
-    `;
   }
 
   function productPageSelections(form) {
@@ -2082,18 +1379,7 @@ import { previewConfig } from "./preview-config.js?v=2";
     sortCards();
   }
 
-  window.GloamwealdCart = {
-    cartLineItems,
-    cartSubtotal,
-    clearCart,
-    escapeHtml,
-    money,
-    moneyValue,
-    productUrl,
-    CONTACT_EMAIL,
-  };
 
-  installCartLink();
   installAddToCartDialog();
   renderProductGrids();
   renderProductPage();
@@ -2102,16 +1388,8 @@ import { previewConfig } from "./preview-config.js?v=2";
   initialiseLightbox();
   initialiseLoreDialog();
   initialiseShopFilters();
-  updateCartCount();
-  restoreCatalogueScrollWhenReady();
 
   document.addEventListener("click", (event) => {
-    const productLink = event.target.closest("[data-product-link]");
-    if (productLink) {
-      saveCatalogueReturnState();
-      return;
-    }
-
     if (event.target.closest("[data-lore-card-link]")) {
       return;
     }
@@ -2119,21 +1397,6 @@ import { previewConfig } from "./preview-config.js?v=2";
     const loreButton = event.target.closest("[data-lore-open]");
     if (loreButton) {
       openLore(loreButton.dataset.loreOpen, loreButton);
-      return;
-    }
-
-    const changeButton = event.target.closest("[data-cart-change]");
-    if (changeButton) {
-      const cartKey = changeButton.dataset.cartChange;
-      const delta = Number(changeButton.dataset.cartDelta);
-      const item = readCart().find((cartItem) => (cartItem.key || cartItem.id) === cartKey);
-      if (item) updateCartItem(cartKey, item.quantity + delta);
-      return;
-    }
-
-    const removeButton = event.target.closest("[data-cart-remove]");
-    if (removeButton) {
-      removeCartItem(removeButton.dataset.cartRemove);
       return;
     }
 

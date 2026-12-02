@@ -1,0 +1,55 @@
+{
+  "id": "half-persian-bracelet-light",
+  "name": "Half-Persian Bracelet - Light",
+  "publication": "published",
+  "orderable": true,
+  "type": "bracelets",
+  "lengthPrices": {
+    "16": 67,
+    "17": 69,
+    "18": 71,
+    "19": 74,
+    "20": 76,
+    "21": 78,
+    "22": 80
+  },
+  "defaultLengthCm": 19,
+  "weave": "Half-Persian 4-in-1",
+  "weaveFamily": "Persian",
+  "productFamily": "half-persian-bracelet",
+  "profile": "light",
+  "aesthetics": [
+    "minimal",
+    "industrial"
+  ],
+  "description": "A slender Half-Persian weave chainmail bracelet with a tightly interlocking yet flexible structure. Fine steelwork and a low-profile silhouette make this an understated piece for everyday wear, worn alone or layered with other jewellery.",
+  "legacySlugs": [
+    "half-persian-bracelet-light-build"
+  ],
+  "images": [
+    {
+      "src": "assets/images/catalogue/hp4-1_light_bracelet_1.jpg",
+      "alt": "Light Half-Persian bracelet laid in a circle with its carabiner fastened"
+    },
+    {
+      "src": "assets/images/catalogue/hp4-1_weightcomparison_bracelet.jpg",
+      "alt": "Light, standard and heavy Half-Persian bracelets laid side by side"
+    }
+  ],
+  "alternativeClasps": {
+    "ring-clasp": {
+      "dimensions": "12 mm",
+      "priceDelta": 2.75
+    }
+  },
+  "specifications": {
+    "finishedWidthMm": 6,
+    "finishedThicknessMm": 3,
+    "approximateDimensions": true,
+    "referenceRing": {
+      "internalDiameterMm": 5,
+      "wireDiameterMm": 1
+    }
+  },
+  "displayOrder": 1
+}

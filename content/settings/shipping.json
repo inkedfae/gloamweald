@@ -1,0 +1,27 @@
+{
+  "methods": {
+    "au-standard": {
+      "label": "Australia Post standard tracked shipping",
+      "displayLabel": "Standard tracked shipping within Australia",
+      "baseAmount": 10.95,
+      "requiresAddress": true,
+      "countries": ["AU"]
+    },
+    "au-express": {
+      "label": "Australia Post express tracked shipping",
+      "displayLabel": "Express tracked shipping within Australia",
+      "baseAmount": 13.95,
+      "requiresAddress": true,
+      "countries": ["AU"]
+    },
+    "international-quote": {
+      "label": "International shipping quote",
+      "baseAmount": null,
+      "requiresAddress": true,
+      "countries": ["INTL"],
+      "quoteRequired": true
+    }
+  },
+  "freeStandardThreshold": 150,
+  "expressUpgrade": 3
+}

@@ -1,0 +1,12 @@
+{
+  "id": "example-earrings",
+  "name": "Example Earrings",
+  "publication": "draft",
+  "orderable": true,
+  "type": "earrings",
+  "material": "Stainless steel",
+  "description": "Replace this with a description of your piece.",
+  "price": { "amount": 39 },
+  "images": [],
+  "storyIds": []
+}

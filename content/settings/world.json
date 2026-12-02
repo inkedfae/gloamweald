@@ -1,0 +1,18 @@
+{
+  "hero": {
+    "eyebrow": "The world behind the work",
+    "title": "Enter the Gloamweald.",
+    "intro": "The Gloamweald is a huge, ancient dark forest, older than the towns and cities that press against its borders. Modern development keeps clearing at the edges, but the forest does not behave like ordinary woodland: strange creatures adapt, spread, and survive in the newly opened places, while the deep wild heart endures beyond certainty."
+  },
+  "book": {
+    "eyebrow": "The World",
+    "title": "Begin here."
+  },
+  "categories": [
+    "Being",
+    "Place",
+    "Phenomenon",
+    "Omen",
+    "Relic"
+  ]
+}

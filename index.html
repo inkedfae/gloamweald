@@ -6,28 +6,16 @@
   <title>Gloamweald | Handmade Chainmail Jewellery & Accessories</title>
   <meta name="description" content="Handmade stainless steel chainmail jewellery and accessories, built ring by ring in Brisbane." />
   <meta name="theme-color" content="#090b0a" />
-  <link rel="icon" href="assets/images/many-eyed-raven-logo.jpg" type="image/jpeg" />
+  <link rel="icon" href="{{logo}}" type="image/jpeg" />
   <link rel="stylesheet" href="style.css?v=2" />
   <link rel="stylesheet" href="layout.css" />
   <link rel="stylesheet" href="home.css?v=2" />
-  <script type="module" src="script.js?v=2"></script>
+  <script type="module" src="site-shell.js"></script>
 </head>
 <body class="home-body">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="Gloamweald home" aria-current="page">
-      <img class="brand-mark" src="assets/images/many-eyed-raven-logo.jpg" alt="" width="48" height="48" />
-      <span><strong>Gloamweald</strong><small>Chainmail for the contemporary changeling</small></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="shop.html">Shop</a>
-      <a href="weald.html">The Weald</a>
-      <a href="about.html">The maker</a>
-      <a href="care.html">Care</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-  </header>
+  {{header}}
 
   <main id="main-content" class="home-page">
     <section class="hero home-hero">
@@ -73,10 +61,6 @@
     </section>
   </main>
 
-  <footer>
-    <a class="footer-brand" href="index.html">Gloamweald</a>
-    <p>Handmade chainmail jewellery &amp; accessories · Brisbane, Australia</p>
-    <p>© 2026 Gloamweald</p>
-  </footer>
+  {{footer}}
 </body>
 </html>

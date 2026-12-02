@@ -1,42 +1,34 @@
-# Gloamweald checkout and payments
+# Checkout, paid orders, and recovery
 
-## Edit prices and shipping
+The storefront stores a private order snapshot before PayPal or Stripe can accept payment. The dashboard shows verified paid orders independently of email. Merchant and customer notifications have separate queues and delivery statuses. The scheduled Worker checks payments and retries mail every five minutes.
 
-- Change product prices in [the catalogue](src/product-catalog.js). `lengthPrices` contains each full AUD base price. The server adds the selected clasp, extender and pendant modifiers from that same catalogue.
-- Change delivery prices in [shipping.js](src/shipping.js). Edit the Australian standard and express `baseAmount` values, `FREE_STANDARD_THRESHOLD`, or the express `upgradeAmountAtFreeStandard`. Test an order below the threshold and one exactly at the threshold. The cart estimate and payment server both use this file.
-- International addresses use the quote enquiry. The server requires an Australian shipping address for paid Australian shipping and validates the shipping option, product IDs, and selected options before creating a payment.
+## One-time setup on free plans
 
-## Configure payment providers
+1. In Cloudflare, create Free D1 databases for live and test orders. Set the Pages build command to `npm run build`, output directory to `dist`, and build variable `NODE_VERSION=24`. Apply [0001_orders.sql](migrations/0001_orders.sql) to each database, then bind each as `ORDER_DB` in its corresponding Pages environment. After applying the migration, use the SQL console to run `INSERT INTO order_environment VALUES (1, 'live');` in the production database. Run `INSERT INTO order_environment VALUES (1, 'test');` in the preview database. This prevents an accidentally swapped binding from accepting checkout. The same live database binds to the scheduled Worker. Keep database IDs and provider credentials for Preview and Production separate.
+2. In Pages Preview, set `ORDER_MODE=test`, `CATALOG_PREVIEW_CHECKOUT=true`, and `PAYPAL_ENV=sandbox`. In Production, set `ORDER_MODE=live`, `PAYPAL_ENV=live`, and leave `CATALOG_PREVIEW_CHECKOUT` unset. Set the matching PayPal app credentials and Stripe credentials per environment. See [.env.example](.env.example). Preview emails are skipped unless a dedicated test recipient and test mail configuration are supplied.
+3. Register the webhook endpoints on the corresponding live or preview hostname. PayPal uses `/api/paypal-webhook`. Subscribe to `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED`, and `PAYMENT.CAPTURE.REVERSED`. Put the webhook ID in `PAYPAL_WEBHOOK_ID`. Stripe uses `/api/stripe-webhook`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, and `charge.dispute.created`. Put the signing secret in `STRIPE_WEBHOOK_SECRET`.
+4. Keep the existing Resend sender. On the live Resend account, add `/api/resend-webhook` for delivery, delay, bounced, failed and suppressed events. Set `RESEND_WEBHOOK_SECRET` in Pages. The Free plan has one webhook endpoint. If it is already in use, retain that integration and route its authenticated order delivery events to this handler before relying on dashboard delivery status.
+5. In Cloudflare Access, protect `gloamweald.com/orders-admin*` with an identity provider with MFA and a policy allowing only your account. Set `ORDER_ADMIN_HOST`, `ORDER_ADMIN_EMAIL`, `ACCESS_TEAM_HOST`, and `ACCESS_AUDIENCE` in Production. Only the specified host and a valid token for that identity and audience can access application data.
+6. Copy [the Worker configuration](workers/wrangler.example.toml) to `workers/wrangler.local.toml`. Enter the live database ID. Set the matching PayPal and Stripe credentials, `RESEND_API_KEY` and `CONTACT_EMAIL`, and optionally the verified `RESEND_FROM` and `PAYPAL_MERCHANT_ID` on the Worker using Cloudflare secrets or dashboard settings. The Worker uses authenticated provider APIs and requires no public route. Set `ORDER_RECONCILE_FROM` to a UTC timestamp around cutover if reconciling older sessions. Deploy with `npx wrangler deploy --config workers/wrangler.local.toml` once the bindings are ready.
+7. Set up an independent heartbeat check on the [Healthchecks.io Free tier](https://healthchecks.io/pricing/) or an existing compatible monitor. Use a five-minute interval with enough grace for a late invocation. Put the private ping URL in the Worker secret `ORDER_HEARTBEAT_URL`. A failed check or outstanding case triggers an alert through the monitor’s own delivery channel. Pick a channel you check independently of Resend. Watch the first few successful runs before switching live traffic.
 
-In Cloudflare, open **Workers & Pages → Gloamweald → Settings → Variables and Secrets**. Choose **Preview** for test credentials or **Production** for live credentials before saving. Rebuild the corresponding deployment after changes.
+Apply D1 migrations using your configured database and migration file. The Worker config supports `npx wrangler d1 migrations apply ORDER_DB --config workers/wrangler.local.toml --remote` after you verify the bound database name and ID. Use `--local` for local testing.
 
-| Setting | Preview | Production |
-| --- | --- | --- |
-| `CATALOG_PREVIEW_CHECKOUT` | Set to `true` | Leave unset |
-| `PAYPAL_ENV` | `sandbox` | `live` |
-| `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` | Sandbox REST app values from one PayPal app | Live REST app values from one PayPal app |
-| `STRIPE_SECRET_KEY` | Stripe test key | Stripe live key |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret for the test webhook endpoint | Signing secret for the live webhook endpoint |
-| `RESEND_API_KEY` | Needed when testing order email delivery | Key with permission to send order emails |
-| `CONTACT_EMAIL` | Order notification address. Required when testing email delivery | Inbox that receives orders and customer replies |
-| `RESEND_FROM` | Sender on a verified Resend domain for delivery tests | Sender on the verified sending domain |
-| `CHECKOUT_TEST_EMAIL` | Dedicated inbox to receive both test order emails. Leave unset to skip them | Leave unset |
+## Test and cut over
 
-Store PayPal and Stripe secrets and the Resend key as **Secrets**. Keep credentials out of GitHub, product files, frontend code and screenshots. The PayPal Client ID is public and is the only provider credential the browser needs. [The environment template](.env.example) lists the variable names.
+- Use distinct Stripe test keys, a PayPal sandbox app, and the test D1 database in Preview. Deploy a separate test Worker set to `ORDER_MODE=test`, with its own credentials and test recipient, to exercise the periodic jobs end to end.
+- Place a sandbox order and watch its provider event, dashboard row, and queued notifications. Test again with mail unavailable and verify that the row still appears. See both providers’ webhook deliveries and compare references before moving traffic.
+- During cutover, allow existing PayPal sessions to finish through the signed-token compatibility path. Paid legacy Stripe sessions can be recovered from provider records and paid line descriptions. Checkout details absent from historic provider records may require manual review.
+- Keep the database and Worker running when rolling back display/content changes. For payment incidents, pause payments rather than switching back to a checkout that creates no durable order record. Use the provider dashboards and D1 Time Travel if recovery is needed. Free D1 retains seven days of point-in-time history.
 
-For Stripe, register `/api/stripe-webhook` on the corresponding Cloudflare hostname in Stripe Dashboard. The live endpoint is `https://gloamweald.com/api/stripe-webhook`. Subscribe to `checkout.session.completed` and, if delayed payment methods are enabled, `checkout.session.async_payment_succeeded`. Each webhook destination has its own signing secret. Save the secret from that specific destination in the matching Cloudflare environment.
+## Fulfil an order
 
-## Verify a change safely
+Open `/orders-admin` on the configured live host. Use the default view for orders awaiting fulfilment and payment or email issues. The order page includes the purchased options, prices, address, notes, separate emails, fulfilment status and optional tracking. Verify refunds or disputed payments in the provider dashboard before dispatch. Open the detail page to resend just the failed email.
 
-1. Run the two commands in the [README](README.md). The tests use mocked providers.
-2. Use a Cloudflare Preview URL with sandbox checkout enabled. For a local test with Wrangler, put preview credentials in a root `.dev.vars` file and run `npx wrangler pages dev . --binding CATALOG_PREVIEW_CHECKOUT=true`. Git ignores `.dev.vars`.
-3. Add a piece with options, adjust it in the cart, and confirm the price and selection summary. Try Australian standard and express delivery and the international quote path.
-4. Complete a PayPal sandbox payment and a Stripe test payment. Confirm each provider’s payment state and the order details. If you enabled email testing, verify both emails arrive in the test inbox and show the correct options, payment reference, and shipping address.
-5. After publishing, check that the live cart shows the expected providers and rates. A live purchase uses real money and should be placed only when you intend to place an order.
+If a request may have been accepted by Resend and the idempotency window has elapsed, check Resend activity before using resend. For an unresolved payment event, match the reference in the provider dashboard and mark it checked after investigating. During a Cloudflare or database outage, use the provider dashboards to identify settled payments and reconcile against the order dashboard when service returns.
 
-## Payment and order records
+## Free limits and private data
 
-- PayPal capture checks the signed order, its PayPal ID and environment, and the provider’s completed capture amount and currency before sending order emails.
-- Stripe’s success page checks the Checkout Session with Stripe. The signed webhook sends order emails for paid sessions. For a large order, it retrieves the paid items from Stripe to preserve the full order in both emails. Email idempotency keys and Stripe delivery markers help protect against duplicate sends on retries.
-- If payment succeeded but an email is missing, confirm the payment and order reference in the provider dashboard before retrying fulfilment or asking the customer to pay. Check the Cloudflare function logs, Stripe webhook deliveries, and Resend activity for that order. Keep customer addresses, payment references and order tokens out of public support threads.
-- If you replace a credential, update the matching Cloudflare environment and verify it before revoking the previous one. Rotating the PayPal client secret invalidates outstanding signed PayPal checkout tokens. Schedule that change when there are no PayPal checkouts in progress.
+This setup requires no paid plans. Free Cloudflare quotas can temporarily stop requests or database work when exhausted. Keep usage alerts and the external heartbeat active. Resend Free allows 100 emails daily and 3,000 monthly. Each successful order normally uses two emails. A send failure or limit does not remove its order. Persistent or uncertain email failures remain in the dashboard for review.
+
+Keep order data and exports private. Do not put real orders, tokens, provider payloads, secrets, or customer screenshots in GitHub. Choose an appropriate retention policy for paid orders and monitor D1 storage. The Worker prunes old uncharged expired attempts and email-event details on its schedule.

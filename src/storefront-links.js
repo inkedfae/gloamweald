@@ -1,0 +1,45 @@
+import { previewConfig } from "../preview-config.js?v=2";
+import { productSlug, PRODUCT_TYPE_CONFIG as productTypes } from "./product-catalog.js?v=2";
+import data from "./catalogue-data.generated.js";
+
+export const CONTACT_EMAIL = data.site.contactEmail;
+export const allowPlaceholderPrice = previewConfig?.previewCheckout === true;
+const localStaticPreview = !previewConfig &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+export const money = new Intl.NumberFormat("en-AU", {
+  style: "currency",
+  currency: "AUD",
+});
+
+export function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+export function productUrl(product) {
+  const slug = encodeURIComponent(productSlug(product));
+  if (!slug) return "shop.html";
+  return localStaticPreview ? `product.html?product=${slug}` : `/products/${slug}`;
+}
+
+export function productTypeUrl(type) {
+  if (type && localStaticPreview) return `type.html?type=${encodeURIComponent(type)}`;
+  const config = productTypes[type];
+  return config?.fallbackUrl || (type ? `/types/${encodeURIComponent(type)}` : "shop.html");
+}
+
+
+export function priceDeltaLabel(amount, zero = "Included") {
+  const value = Number(amount || 0);
+  if (!value) return zero;
+  return value < 0 ? money.format(value) : `+${money.format(value)}`;
+}
+
+export function addOnPriceLabel(amount) {
+  return priceDeltaLabel(amount, "$0");
+}

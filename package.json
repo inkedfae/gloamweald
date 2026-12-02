@@ -1,0 +1,14 @@
+{
+  "name": "gloamweald",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/build.mjs --validate",
+    "test": "npm run validate && node --test scripts/*.test.mjs",
+    "dev": "npm run build && wrangler pages dev dist"
+  },
+  "dependencies": {"sharp": "0.35.6", "yaml": "2.9.0"},
+  "devDependencies": {"wrangler": "^4.0.0"}
+}
