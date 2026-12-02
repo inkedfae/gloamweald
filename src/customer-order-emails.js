@@ -468,6 +468,7 @@ async function sendResendEmail(env, { to, replyTo, subject, text, html, idempote
   if (html) body.html = html;
 
   const response = await fetch("https://api.resend.com/emails", {
+    signal: AbortSignal.timeout(10_000),
     method: "POST",
     headers,
     body: JSON.stringify(body),

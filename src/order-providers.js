@@ -5,12 +5,13 @@ import {
 } from "./checkout-shared.js";
 import {
   bindProviderOrder, cancelOrder, DAY, eventRecord, orderByProvider, orderByReference,
-  paymentPending, query, recordPayment, recordPaymentAdjustment, requireCapture, OrderError,
+  paymentPending, query, recordPayment, recordPaymentAdjustment, recordPaymentAdjustments, requireCapture, OrderError,
 } from "./orders.js";
 
 export async function paypalRequest(env, path, options = {}) {
   const token = await paypalAccessToken(env);
   const response = await fetch(paypalBaseUrl(env) + path, {
+    signal: AbortSignal.timeout(10_000),
     method: options.method || "GET",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -153,8 +154,8 @@ export async function recheckOrder(db, env, order, missingProviderId) {
         (env.PAYPAL_MERCHANT_ID && unit.payee?.merchant_id !== env.PAYPAL_MERCHANT_ID)) throw new OrderError(paymentPending, 409);
     paymentId = unit.payments?.captures?.find(({ status }) => ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status))?.id;
   }
-  if (!order.provider_id) await bindProviderOrder(db, order, providerId, providerData.url);
   if (!paymentId) {
+    if (!order.provider_id) await bindProviderOrder(db, order, providerId, providerData.url);
     if (order.provider === "stripe" && providerData.status === "expired") await cancelOrder(db, order);
     return orderByReference(db, order.reference);
   }
@@ -198,14 +199,16 @@ export async function recheckOrder(db, env, order, missingProviderId) {
   if (observations.some((item) => item.disputeId && ["won", "lost"].includes(item.disputeOutcome))) {
     observations.push({ status: "dispute-resolved", disputeOutcome: "legacy-verified", occurred: now });
   }
-  for (const item of observations) {
-    await recordPaymentAdjustment(db, order.provider, {
+  await recordPaymentAdjustments(db, order.provider, observations.map((item) => ({
+    event: {
       id: ["verified", paymentId, item.disputeId, item.status, item.disputeOutcome, item.refundedMinor,
-        item.disputeId || item.disputeOutcome === "legacy-verified" ? item.occurred || now : null]
+        (item.disputeId || item.disputeOutcome === "legacy-verified") ? item.occurred || now : null]
         .filter((part) => part != null).join("-"),
       type: "provider.financial-review",
-    }, { ...item, paymentId, providerOrderId: providerId, reference: order.reference, occurred: item.occurred || now });
-  }
+    },
+    adjustment: { ...item, paymentId, providerOrderId: providerId, reference: order.reference, occurred: item.occurred || now },
+  })));
+  if (!order.provider_id) await bindProviderOrder(db, order, providerId, providerData.url);
   const bound = { ...order, provider_id: providerId };
   if (order.provider === "stripe") return recordStripeSession(db, env, bound, providerData);
   return reconcilePayPal(db, env, bound, undefined, false, providerData);

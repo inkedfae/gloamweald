@@ -243,3 +243,26 @@ test("session storage survives navigation and confirmations preserve the cart wh
   await visit("/cart.html");
   assert.equal(await page.locator(".quantity-control span").innerText(), "1");
 });
+
+test("cart edits use the current quantity and do not recreate an item another tab removed", async (t) => {
+  const { page, context, visit } = await setup(t);
+  await visit(product);
+  await page.locator("[data-product-add-button]").click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.locator(".cart-line").waitFor();
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await page.getByRole("link", { name: "Adjust" }).click();
+  await page.getByRole("button", { name: "Update cart" }).waitFor();
+  await other.getByRole("button", { name: /Add one Fixture Chain/ }).click();
+  await other.locator(".quantity-control span").filter({ hasText: /^2$/ }).waitFor();
+  await page.getByRole("button", { name: "Update cart" }).click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.locator(".quantity-control span").filter({ hasText: /^2$/ }).waitFor();
+  await page.getByRole("link", { name: "Adjust" }).click();
+  await page.getByRole("button", { name: "Update cart" }).waitFor();
+  await other.getByRole("button", { name: "Remove", exact: true }).click();
+  await other.locator("[data-cart-empty]").waitFor();
+  await page.getByRole("button", { name: "Update cart" }).click();
+  await page.getByText(/This item is no longer in your cart/).waitFor();
+});

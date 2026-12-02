@@ -40,7 +40,7 @@ Cloudflare Pages should use `npm run build` and publish `dist` from the reposito
 
 ## Developer checks
 
-- `npm test` runs catalogue, maintenance and checkout simulations.
+- `npm test` runs catalogue, maintenance and checkout simulations. `npm run test:routes` checks aliases, canonical links and error statuses in local Wrangler.
 - `npm run build` generates the deployable site. `npx playwright install chromium` installs the browser for `npm run test:browser`.
 - Capture comparable screenshots with `npm run visual -- capture dist visual-results/after`. Save the before build and capture it into `visual-results/before`, using the same Chromium version and environment. Run `npm run visual -- compare visual-results/before visual-results/after`. Review differences and missing pages before accepting them.
 

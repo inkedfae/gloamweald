@@ -449,6 +449,7 @@ test("a missed Stripe refund is recovered across pages, and overlapping workers 
   assert.equal((await stripeEvent(db, full.data.object, full)).status, 200);
   assert.equal(rows(db, "orders")[0].state, "refunded");
   assert.equal(rows(db, "orders")[0].refunded_minor, 6095);
+  assert.equal(rows(db, "orders")[0].issue, null, "a final outcome on an unfulfilled order does not need an unresolved alert");
   assert.equal(rows(db, "payment_adjustments").length, 3);
 });
 
@@ -537,6 +538,7 @@ test("manual payment verification requires financial facts and can resolve a his
   const current = () => rows(db, "orders")[0];
   assert.equal(current().state, "review");
   let providerDown = true;
+  let otherDisputeOpen = false;
   t.mock.method(globalThis, "fetch", async (value) => {
     const url = new URL(value);
     if (url.pathname.endsWith(orderId)) return Response.json({
@@ -547,7 +549,9 @@ test("manual payment verification requires financial facts and can resolve a his
       Response.json({ id: paymentId, livemode: false, latest_charge: { amount_refunded: 0 } });
     if (url.pathname === "/v1/disputes") {
       assert.equal(url.searchParams.get("payment_intent"), paymentId);
-      return Response.json({ data: [{ id: "dp_resolved", status: "won", payment_intent: paymentId }], has_more: false });
+      const data = [{ id: "dp_resolved", status: "won", payment_intent: paymentId }];
+      if (otherDisputeOpen) data.push({ id: "dp_other", status: "under_review", payment_intent: paymentId });
+      return Response.json({ data, has_more: false });
     }
     assert.fail("Unexpected provider request");
   });
@@ -562,6 +566,18 @@ test("manual payment verification requires financial facts and can resolve a his
   assert.equal(verified.financial_status, "dispute-won");
   assert.equal(verified.state, "paid");
   assert.ok(rows(db, "payment_adjustments").some(({ event_id }) => event_id === "old-unkeyed-dispute"));
+  db.sql.exec("DELETE FROM payment_adjustments WHERE dispute_id = 'dp_resolved'");
+  await recordPaymentAdjustment(db, "stripe", { id: "new-open-recheck", type: "charge.dispute.created" },
+    { paymentId, disputeId: "dp_resolved", disputeOutcome: "open", status: "disputed", occurred: Date.now() - 1000 });
+  otherDisputeOpen = true;
+  const runBatch = db.batch.bind(db);
+  t.mock.method(db, "batch", async (operations) => {
+    const result = await runBatch(operations);
+    assert.notEqual(current().state, "paid", "an incomplete set of observations must never be visible");
+    return result;
+  });
+  assert.equal((await recheckOrder(db, context(db).env, current())).state, "review");
+
 });
 
 test("ordinary PayPal reconciliation never queues a refunded capture for fulfilment, even without the refund event", async (t) => {
@@ -604,4 +620,24 @@ test("a failed record remains visible without stalling later paid sessions in th
   assert.deepEqual(rows(db, "orders").map(({ state }) => state), ["review", "paid"]);
   assert.match(rows(db, "provider_events")[0].issue, /Recheck/);
   assert.equal(rows(db, "notifications").length, 2);
+});
+
+test("the Worker heartbeat reports unresolved records independently of email", async (t) => {
+  const db = sqlite();
+  const { scheduled } = (await import("../workers/orders-worker.js")).default;
+  db.sql.prepare("INSERT INTO provider_events (provider, event_id, event_type, provider_id, issue, received) VALUES (?, ?, ?, ?, ?, ?)")
+    .run("stripe", "evt_unmatched", "charge.dispute.created", "pi_unknown", "Awaiting matching order", Date.now());
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push([url, options.body]);
+    return new Response(null, { status: 204 });
+  });
+  const env = { ORDER_MODE: "test", ORDER_DB: db, ORDER_HEARTBEAT_URL: "https://heartbeat.example.test/synthetic" };
+  await scheduled(null, env);
+  db.sql.exec("UPDATE provider_events SET issue = NULL");
+  await scheduled(null, env);
+  assert.deepEqual(requests, [
+    ["https://heartbeat.example.test/synthetic/fail", "1 order or notification issues. Failed jobs: none."],
+    ["https://heartbeat.example.test/synthetic", ""],
+  ]);
 });

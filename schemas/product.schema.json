@@ -59,6 +59,7 @@
       "description": "Full AUD price by finished length in centimetres."
     },
     "defaultLengthCm": {
+      "description": "Default selected length in centimetres. Must be a key in lengthPrices.",
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 1000
@@ -206,6 +207,7 @@
       }
     },
     "useStandardLengths": {
+      "description": "Use the named preset's length ranges. Choose this, lengthPrices, or customisation.length.",
       "type": "boolean"
     },
     "customisation": {

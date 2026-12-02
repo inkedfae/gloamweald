@@ -190,8 +190,9 @@ export function clearPurchasedCart(reference) {
       const units = line.units.filter((unit) => !paid.has(unit));
       return units.length ? [{ ...line, units, quantity: units.length }] : [];
     });
-    if (writeCart(remaining)) storeList(CHECKOUT_CART_KEY, attempts.filter((snapshot) => snapshot !== attempt));
-    return { empty: remaining.length === 0, checkoutKey: attempt.checkoutKey };
+    const persisted = writeCart(remaining);
+    if (persisted) storeList(CHECKOUT_CART_KEY, attempts.filter((snapshot) => snapshot !== attempt));
+    return { empty: (persisted ? remaining : current).length === 0, checkoutKey: attempt.checkoutKey };
   });
 }
 
@@ -220,13 +221,15 @@ export function addConfiguredToCart(line, replaceKey = "") {
   return withCartLock(() => {
     const cart = readCart(true);
     const replaced = cart.find((item) => item.key === replaceKey);
+    if (replaceKey && !replaced) throw new Error("This item is no longer in your cart. Open your current cart before editing it.");
+    const quantity = replaced?.quantity ?? line.quantity;
     const other = cart.filter((item) => item !== replaced);
     const existing = other.find((item) => item.key === line.key);
     if (existing) {
-      Object.assign(existing, addUnits(existing, Math.min(10, existing.quantity + line.quantity)));
+      Object.assign(existing, addUnits(existing, Math.min(10, existing.quantity + quantity)));
     } else {
       const sameOptions = replaced?.key === line.key;
-      other.push(addUnits(sameOptions ? replaced : line, line.quantity));
+      other.push(addUnits(sameOptions ? replaced : line, quantity));
     }
     const persisted = writeCart(other);
     announceCart(persisted

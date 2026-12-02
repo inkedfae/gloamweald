@@ -100,9 +100,21 @@ test("resolved option combinations, shipping roles and interrupted publication a
     customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", priceDelta: 0 }] } },
   };
   await write(product, ordinary);
+  await write("content/products/fixture-sized.json", {
+    id: "fixture-sized", name: "Fixture sized", publication: "published", orderable: true, type: "bracelets",
+    preset: "standard-bracelet", lengthPrices: { "19": 23, "21": 24 }, defaultLengthCm: 19,
+  });
+  await edit("content/settings/product-presets.json", (data) => {
+    data.products["standard-bracelet"].extender.options[0].priceDelta = 0.75;
+    return data;
+  });
   let result = run("--original-images");
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /fixture-pricing.json · images/);
+  const catalogue = await import(pathToFileURL(path.join(root, "dist/src/product-catalog.js")));
+  const sized = catalogue.productById("fixture-sized");
+  assert.equal(catalogue.configuredUnitAmount(sized,
+    catalogue.normaliseProductConfiguration(sized, { length: 21, extender: 3 })), 24.75);
   const previousOutput = await output("index.html");
   await fs.rename(path.join(root, "dist"), path.join(root, ".gloamweald-build-previous"));
   await write(".gloamweald-build-lock", "2147483646");

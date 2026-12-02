@@ -35,7 +35,7 @@ async function sweepStripe(db, env, start, end, cursor) {
       await acceptPaymentEvent(db, env, "stripe", event, session.id, session.client_reference_id);
     });
   }
-  return response.has_more ? response.data.at(-1)?.id : null;
+  return stripeNextPage(response, cursor);
 }
 
 export async function acceptPayPalEvent(db, env, payload) {
@@ -82,8 +82,14 @@ async function sweepStripeAdjustments(db, env, start, end, cursor) {
     if (adjustment) await recoverListedEvent(db, "stripe", event, adjustment.paymentId, () =>
       acceptPaymentEvent(db, env, "stripe", event, null, adjustment.reference, adjustment));
   }
-  if (response.has_more && !response.data.at(-1)?.id) throw new Error("Stripe returned an unusable adjustment cursor.");
-  return response.has_more ? response.data.at(-1).id : null;
+  return stripeNextPage(response, cursor);
+}
+
+function stripeNextPage(response, cursor) {
+  if (!response.has_more) return null;
+  const next = response.data.at(-1)?.id;
+  if (!next || next === cursor) throw new Error("Stripe returned an unusable next-page cursor.");
+  return next;
 }
 
 async function sweepPayPal(db, env, start, end, cursor) {
@@ -101,7 +107,7 @@ async function sweepPayPal(db, env, start, end, cursor) {
   const next = response.links?.find((link) => link.rel === "next");
   if (!next) return null;
   const url = new URL(next.href);
-  if (url.origin !== paypalBaseUrl(env) || url.pathname !== paypalPath || !url.search) {
+  if (url.origin !== paypalBaseUrl(env) || url.pathname !== paypalPath || !url.search || url.search === cursor) {
     throw new Error("Unexpected PayPal pagination URL.");
   }
   return url.search;

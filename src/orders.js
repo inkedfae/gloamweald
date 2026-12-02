@@ -171,7 +171,9 @@ function financialStatements(db, scope, bindings) {
         WHEN decision.held THEN 'review'
         WHEN orders.payment_id IS NOT NULL AND (orders.issue IS NULL OR orders.issue = ?) THEN 'paid'
         WHEN orders.state = 'expired' OR orders.payment_id IS NULL THEN orders.state ELSE 'review' END,
-      issue = CASE WHEN decision.held THEN ? WHEN orders.issue = ? THEN NULL ELSE orders.issue END
+      issue = CASE
+        WHEN decision.held AND (decision.outcome NOT IN ('refunded', 'reversed', 'dispute-lost') OR orders.fulfilment != 'unfulfilled') THEN ?
+        WHEN orders.issue = ? THEN NULL ELSE orders.issue END
     FROM decision WHERE orders.reference = decision.order_ref`,
     ...bindings, adjustmentIssue, adjustmentIssue, adjustmentIssue),
     query(db, `UPDATE notifications SET status = 'held', held_from = status
@@ -180,8 +182,8 @@ function financialStatements(db, scope, bindings) {
     ...bindings),
     query(db, `UPDATE notifications SET status = CASE WHEN message_id IS NOT NULL THEN COALESCE((SELECT status FROM email_events WHERE message_id = notifications.message_id
         ORDER BY CASE WHEN status = 'delayed' THEN 0 ELSE 1 END DESC, occurred DESC, event_id DESC LIMIT 1), 'sent')
-        ELSE COALESCE(held_from, 'review') END,
-      issue = CASE WHEN message_id IS NULL AND COALESCE(held_from, 'review') = 'review' THEN
+        ELSE COALESCE(held_from, CASE WHEN attempts = 0 THEN 'pending' ELSE 'review' END) END,
+      issue = CASE WHEN message_id IS NULL AND (held_from = 'review' OR (held_from IS NULL AND attempts > 0)) THEN
         'Check Resend before resending. The previous request could have been accepted.' ELSE NULL END,
       held_from = NULL
       WHERE reference IN (${affected}) AND status = 'held'
@@ -194,21 +196,30 @@ function financialStatements(db, scope, bindings) {
   ];
 }
 
-export async function recordPaymentAdjustment(db, provider, event, adjustment) {
-  const { paymentId, providerOrderId, reference, status, occurred, disputeId, disputeOutcome, refundedMinor } = adjustment;
+export function recordPaymentAdjustment(db, provider, event, adjustment) {
+  return recordPaymentAdjustments(db, provider, [{ event, adjustment }]);
+}
+
+export async function recordPaymentAdjustments(db, provider, entries) {
+  if (!entries.length) return;
+  const ids = entries.map(({ event }) => event.id);
   const scope = `EXISTS (SELECT 1 FROM payment_adjustments a
-    WHERE a.provider = ? AND a.event_id = ? AND (${adjustmentMatchesOrder}))`;
+    WHERE a.provider = ? AND a.event_id IN (${ids.map(() => "?").join(", ")}) AND (${adjustmentMatchesOrder}))`;
   await db.batch([
-    query(db, `INSERT INTO payment_adjustments (provider, event_id, payment_id, provider_order_id, reference,
-      status, occurred, dispute_id, dispute_outcome, refunded_minor)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, event_id) DO NOTHING`,
-    provider, event.id, paymentId || null, providerOrderId || null, reference || null, status, occurred || Date.now(),
-    disputeId || null, disputeOutcome || null, refundedMinor ?? null),
-    eventRecord(db, provider, event, providerOrderId || paymentId,
-      "Verified payment adjustment awaits a matching order."),
-    ...financialStatements(db, scope, [provider, event.id]),
+    ...entries.flatMap(({ event, adjustment }) => {
+      const { paymentId, providerOrderId, reference, status, occurred, disputeId, disputeOutcome, refundedMinor } = adjustment;
+      return [
+        query(db, `INSERT INTO payment_adjustments (provider, event_id, payment_id, provider_order_id, reference,
+          status, occurred, dispute_id, dispute_outcome, refunded_minor)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, event_id) DO NOTHING`,
+        provider, event.id, paymentId || null, providerOrderId || null, reference || null, status, occurred || Date.now(),
+        disputeId || null, disputeOutcome || null, refundedMinor ?? null),
+        eventRecord(db, provider, event, providerOrderId || paymentId, "Verified payment adjustment awaits a matching order."),
+      ];
+    }),
+    ...financialStatements(db, scope, [provider, ...ids]),
     ...["merchant", "customer"].map((recipient) => query(db, `INSERT INTO notifications (reference, recipient, next_attempt)
       SELECT orders.reference, ?, ? FROM orders WHERE orders.state = 'paid' AND orders.payment_id IS NOT NULL
-        AND ${scope} ON CONFLICT (reference, recipient) DO NOTHING`, recipient, Date.now(), provider, event.id)),
+        AND ${scope} ON CONFLICT (reference, recipient) DO NOTHING`, recipient, Date.now(), provider, ...ids)),
   ]);
 }

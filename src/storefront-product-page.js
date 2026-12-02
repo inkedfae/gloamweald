@@ -472,8 +472,8 @@ export function initialiseProductPage() {
       updateProductPurchaseForm(form);
       openAddToCartDialog(line, product, addButton, editCartKey ? "updated" : "added", persisted);
     } catch (validationError) {
-      if (error) error.textContent = validationError.message;
       updateProductPurchaseForm(form);
+      if (error) error.textContent = validationError.message;
     }
   });
 

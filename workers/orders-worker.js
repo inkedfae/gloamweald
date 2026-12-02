@@ -37,7 +37,9 @@ export default {
     // A provider failure must never prevent sending an already recorded order.
     await process("order-notifications", () => deliverDueNotifications(db, env));
     await process("order-cleanup", () => db.batch([
-      query(db, "DELETE FROM email_events WHERE occurred < ?", Date.now() - 14 * DAY),
+      query(db, `DELETE FROM email_events WHERE occurred < ? AND NOT EXISTS (
+        SELECT 1 FROM notifications WHERE notifications.message_id = email_events.message_id
+      )`, Date.now() - 14 * DAY),
       query(db, "DELETE FROM orders WHERE mode = ? AND state = 'expired' AND created < ? AND payment_id IS NULL", env.ORDER_MODE, Date.now() - 30 * DAY),
     ]));
 
@@ -52,7 +54,7 @@ export default {
     if (env.ORDER_HEARTBEAT_URL) {
       const issue = count || failures.length;
       const response = await fetch(env.ORDER_HEARTBEAT_URL.replace(/\/$/, "") + (issue ? "/fail" : ""), {
-        method: "POST", body: issue ? `${count} order or notification issues. Failed jobs: ${failures.join(", ") || "none"}.` : "",
+        signal: AbortSignal.timeout(10_000), method: "POST", body: issue ? `${count} order or notification issues. Failed jobs: ${failures.join(", ") || "none"}.` : "",
       });
       if (!response.ok) throw new Error("External order monitor did not acknowledge this run.");
     }

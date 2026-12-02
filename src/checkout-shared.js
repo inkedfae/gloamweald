@@ -200,6 +200,7 @@ export async function paypalAccessToken(env) {
   const credentials = btoa(`${requireEnv(env, "PAYPAL_CLIENT_ID")}:${requireEnv(env, "PAYPAL_CLIENT_SECRET")}`);
 
   const response = await fetch(`${paypalBaseUrl(env)}/v1/oauth2/token`, {
+    signal: AbortSignal.timeout(10_000),
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -372,6 +373,7 @@ export async function stripeApiRequest(env, path, options = {}) {
   };
 
   const response = await fetch(`https://api.stripe.com/v1/${path.replace(/^\/+/, "")}`, {
+    signal: AbortSignal.timeout(10_000),
     method: options.method || "GET",
     headers,
     body: options.body,

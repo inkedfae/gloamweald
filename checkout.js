@@ -363,11 +363,12 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   const checkoutKeyStorage = () => `gloamweald-${allowPlaceholderPrice ? "test-" : ""}checkout-key`;
   let temporaryCheckoutKey;
   function savedCheckoutKey() {
+    if (temporaryCheckoutKey !== undefined) return temporaryCheckoutKey || undefined;
     try {
-      const saved = localStorage.getItem(checkoutKeyStorage());
-      if (saved) return saved;
+      const session = sessionStorage.getItem(checkoutKeyStorage());
+      if (session !== null) return session || undefined;
     } catch {}
-    try { return sessionStorage.getItem(checkoutKeyStorage()) || temporaryCheckoutKey; } catch { return temporaryCheckoutKey; }
+    try { return localStorage.getItem(checkoutKeyStorage()) || undefined; } catch { return undefined; }
   }
 
   function withCheckoutLock(change) {
@@ -378,8 +379,12 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     return withCheckoutLock(() => {
       if (savedCheckoutKey() !== expected) return;
       temporaryCheckoutKey = undefined;
-      try { localStorage.removeItem(checkoutKeyStorage()); } catch {}
-      try { sessionStorage.removeItem(checkoutKeyStorage()); } catch {}
+      try {
+        localStorage.removeItem(checkoutKeyStorage());
+        try { sessionStorage.removeItem(checkoutKeyStorage()); } catch { temporaryCheckoutKey = null; }
+      } catch {
+        try { sessionStorage.setItem(checkoutKeyStorage(), ""); } catch { temporaryCheckoutKey = null; }
+      }
     });
   }
 
@@ -401,8 +406,13 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     const saved = savedCheckoutKey();
     if (saved) return saved;
     const key = crypto.randomUUID();
-    try { localStorage.setItem(checkoutKeyStorage(), key); }
-    catch { try { sessionStorage.setItem(checkoutKeyStorage(), key); } catch { temporaryCheckoutKey = key; } }
+    temporaryCheckoutKey = undefined;
+    try {
+      localStorage.setItem(checkoutKeyStorage(), key);
+      try { sessionStorage.removeItem(checkoutKeyStorage()); } catch { temporaryCheckoutKey = key; }
+    } catch {
+      try { sessionStorage.setItem(checkoutKeyStorage(), key); } catch { temporaryCheckoutKey = key; }
+    }
     return key;
   }
 
