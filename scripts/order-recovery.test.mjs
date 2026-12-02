@@ -13,7 +13,8 @@ import { deliverDueNotifications, resendNotification } from "../src/order-notifi
 import { sweepProviderActivity } from "../src/order-reconciliation.js";
 import { reconcileDueOrders } from "../src/order-providers.js";
 
-const migration = fs.readFileSync(new URL("../migrations/0001_orders.sql", import.meta.url), "utf8");
+const migration = ["0001_orders.sql", "0002_payment_adjustments.sql"].map((name) =>
+  fs.readFileSync(new URL("../migrations/" + name, import.meta.url), "utf8")).join("\n");
 function sqlite(mode = "test") {
   const sql = new DatabaseSync(":memory:");
   sql.exec(migration);
@@ -254,4 +255,63 @@ test("an unsigned dashboard request and a stale Stripe signature expose no priva
   assert.equal(response.status, 403);
   assert.equal((await stripeEvent(db, {}, { timestamp: 1 })).status, 400);
   assert.equal(rows(db, "orders").length, 0);
+});
+
+test("an early refund is held atomically when the paid event eventually arrives", async (t) => {
+  const db = sqlite("live");
+  const checkoutKey = randomUUID();
+  let paid;
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    if (options?.method === "POST") {
+      paid = {
+        id: "cs_live_refunded", livemode: true, url: "https://checkout.stripe.com/test",
+        client_reference_id: options.body.get("client_reference_id"), status: "complete",
+        payment_status: "paid", amount_total: 6095, currency: "aud", payment_intent: "pi_refunded",
+      };
+    }
+    return Response.json(paid);
+  });
+  assert.equal((await createStripe(context(db, { checkoutKey }, undefined, { live: true }))).status, 200);
+  const refund = { id: "ch_refunded", payment_intent: paid.payment_intent, refunded: true };
+  assert.equal((await stripeEvent(db, refund, { id: "refund-first", type: "charge.refunded", live: true })).status, 200);
+  assert.match(rows(db, "provider_events")[0].issue, /awaits a matching/);
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await stripeEvent(db, paid, { live: true })).status, 200);
+  }
+  assert.equal(rows(db, "orders")[0].state, "refunded");
+  assert.equal(rows(db, "orders")[0].payment_id, "pi_refunded");
+  assert.equal(rows(db, "notifications").length, 0);
+  assert.equal(rows(db, "provider_events").find((row) => row.event_id === "refund-first").issue, null);
+});
+
+test("a missing Stripe credential does not stop sending notifications for recorded orders", async (t) => {
+  const { default: worker } = await import("../workers/orders-worker.js");
+  const db = sqlite("live");
+  const ref = "worker-order";
+  const snapshot = { ...fixture(), reference: ref };
+  db.sql.prepare("INSERT INTO orders (reference, checkout_key, mode, provider, provider_id, payment_id, snapshot, state, created, next_check) VALUES (?, ?, 'live', 'paypal', 'P-123', 'CAP-123', ?, 'paid', 0, 0)").run(ref, randomUUID(), JSON.stringify(snapshot));
+  db.sql.prepare("INSERT INTO notifications (reference, recipient, next_attempt) VALUES (?, 'customer', 0)").run(ref);
+  const env = { ...context(db, {}, undefined, {live:true}).env, CONTACT_EMAIL: "merchant@example.test", RESEND_API_KEY: "test-only" };
+  delete env.STRIPE_SECRET_KEY;
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    calls.push(url);
+    if (url.includes("/v1/oauth2/token")) return Response.json({ access_token: "test-token" });
+    if (url.includes("/v1/notifications/webhooks-events")) return Response.json({ events: [] });
+    if (url === "https://api.resend.com/emails") return Response.json({id:"message-test"});
+    assert.fail("Unexpected provider");
+  });
+  await worker.scheduled(null, env);
+  assert.ok(calls.includes("https://api.resend.com/emails"));
+  assert.equal(rows(db,"notifications")[0].status,"sent");
+});
+
+test("request limits run before creating durable orders or calling the provider", async (t) => {
+  const db = sqlite("live");
+  const provider = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected provider request"));
+  const response = await createStripe(context(db, {checkoutKey:randomUUID(), notes:"x".repeat(65535)}, undefined, {live:true}));
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /too large/i);
+  assert.equal(rows(db,"orders").length, 0);
+  assert.equal(provider.mock.callCount(), 0);
 });

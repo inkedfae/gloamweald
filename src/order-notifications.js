@@ -5,9 +5,9 @@ const minute = 60_000;
 
 export async function applyDeliveryEvents(db, messageId) {
   await query(db, `UPDATE notifications SET status = (
-      SELECT status FROM email_events WHERE message_id = ? ORDER BY occurred DESC LIMIT 1
+      SELECT status FROM email_events WHERE message_id = ? ORDER BY CASE WHEN status = 'delayed' THEN 0 ELSE 1 END DESC, occurred DESC, event_id DESC LIMIT 1
     ), issue = NULL
-    WHERE message_id = ? AND EXISTS (SELECT 1 FROM email_events WHERE message_id = ?)`,
+    WHERE message_id = ? AND status != 'held' AND EXISTS (SELECT 1 FROM email_events WHERE message_id = ?)`,
   messageId, messageId, messageId).run();
 }
 
@@ -33,6 +33,9 @@ export async function deliverDueNotifications(db, env, send = sendSavedOrderNoti
         AND status IN ('pending', 'retry') AND EXISTS (SELECT 1 FROM orders WHERE reference = ? AND state = 'paid')`,
     lease, now, ...key, now, job.reference).run();
     if (!claim.meta.changes) continue;
+
+    const stillPaid = await query(db, "SELECT 1 FROM orders WHERE reference = ? AND state = 'paid'", job.reference).first();
+    if (!stillPaid) continue;
 
     let result;
     try {

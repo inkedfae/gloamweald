@@ -93,8 +93,9 @@ export async function recordPayment(db, order, { paymentId, amount, currency }, 
   }
   const now = Date.now();
   const operations = [
-    query(db, `UPDATE orders SET payment_id = ?, state = 'paid', paid_at = ?, issue = NULL
-      WHERE reference = ? AND state IN ('pending', 'expired') AND payment_id IS NULL`, paymentId, now, order.reference),
+    query(db, `UPDATE orders SET payment_id = ?, state = 'paid', paid_at = ?, issue = NULL, financial_status = 'paid'
+      WHERE reference = ? AND state IN ('pending', 'expired', 'review', 'refunded') AND payment_id IS NULL`, paymentId, now, order.reference),
+    ...paymentHoldStatements(db, order.reference),
     ...["merchant", "customer"].map((recipient) => query(db, `INSERT INTO notifications (reference, recipient, next_attempt)
       SELECT reference, ?, ? FROM orders WHERE reference = ? AND state = 'paid' AND payment_id = ?
       ON CONFLICT (reference, recipient) DO NOTHING`, recipient, now, order.reference, paymentId)),
@@ -102,7 +103,7 @@ export async function recordPayment(db, order, { paymentId, amount, currency }, 
   if (event) operations.push(eventRecord(db, order.provider, event, order.provider_id));
   await db.batch(operations);
   const saved = await orderByReference(db, order.reference);
-  if (saved.payment_id !== paymentId || saved.state !== "paid") throw new OrderError(paymentPending, 409);
+  if (saved.payment_id !== paymentId) throw new OrderError(paymentPending, 409);
   return saved;
 }
 
@@ -113,11 +114,43 @@ export function eventRecord(db, provider, event, providerId, issue = null) {
   provider, event.id, event.type, providerId || "", issue, Date.now());
 }
 
-export async function recordReversal(db, order, event) {
+// Check durable adjustments in the same transaction that records payment and queues mail.
+const adjustmentMatchesOrder = `a.provider = orders.provider AND (
+  a.payment_id = orders.payment_id OR a.provider_order_id = orders.provider_id OR a.reference = orders.reference
+)`;
+
+function paymentHoldStatements(db, reference) {
+  return [
+    query(db, `WITH adjustment AS (
+      SELECT a.status FROM payment_adjustments a JOIN orders ON (${adjustmentMatchesOrder})
+      WHERE orders.reference = ? ORDER BY CASE a.status
+        WHEN 'reversed' THEN 3 WHEN 'refunded' THEN 2 WHEN 'partially-refunded' THEN 1 ELSE 0
+      END DESC, a.occurred DESC, a.event_id DESC LIMIT 1
+    )
+    UPDATE orders SET financial_status = (SELECT status FROM adjustment),
+      state = CASE (SELECT status FROM adjustment) WHEN 'refunded' THEN 'refunded' ELSE 'review' END,
+      issue = 'Provider reported a payment adjustment. Verify the payment before fulfilling.'
+    WHERE reference = ? AND EXISTS (SELECT 1 FROM adjustment)`, reference, reference),
+    query(db, `UPDATE notifications SET status = 'held'
+      WHERE reference = ? AND status IN ('pending', 'retry')
+      AND EXISTS (SELECT 1 FROM orders WHERE reference = ? AND financial_status IN (
+        'refunded', 'partially-refunded', 'refund-review', 'reversed', 'disputed', 'dispute-resolved'
+      ))`, reference, reference),
+    query(db, `UPDATE provider_events SET issue = NULL WHERE issue IS NOT NULL AND EXISTS (
+      SELECT 1 FROM payment_adjustments a JOIN orders ON (${adjustmentMatchesOrder})
+      WHERE orders.reference = ? AND a.provider = provider_events.provider AND a.event_id = provider_events.event_id
+    )`, reference),
+  ];
+}
+
+export async function recordPaymentAdjustment(db, provider, order, event, adjustment) {
+  const { paymentId, providerOrderId, reference, status, occurred } = adjustment;
   await db.batch([
-    query(db, "UPDATE orders SET state = 'refunded', issue = ? WHERE reference = ?",
-      "Provider reported a refund, reversal or dispute. Review the payment before fulfilling.", order.reference),
-    query(db, "UPDATE notifications SET status = 'held' WHERE reference = ? AND status IN ('pending', 'retry')", order.reference),
-    eventRecord(db, order.provider, event, order.provider_id),
+    query(db, `INSERT INTO payment_adjustments (provider, event_id, payment_id, provider_order_id, reference, status, occurred)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, event_id) DO NOTHING`,
+    provider, event.id, paymentId || null, providerOrderId || null, reference || null, status, occurred || Date.now()),
+    eventRecord(db, provider, event, providerOrderId || paymentId,
+      order ? null : "Verified payment adjustment awaits a matching order."),
+    ...(order ? paymentHoldStatements(db, order.reference) : []),
   ]);
 }

@@ -719,6 +719,9 @@ export function checkoutConfiguredLineItem(input = {}, options = {}) {
     lineTotal: line.lineTotal,
     selections: line.selections,
     selectionSummary: line.lineSummary,
+    specifications: line.product.specifications,
+    material: line.product.material,
+    weave: line.product.weave,
   };
 }
 

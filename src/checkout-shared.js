@@ -37,12 +37,39 @@ export function json(status, payload) {
   });
 }
 
-export async function parseJsonBody(request) {
+export async function readRequestText(request, maxBytes = 64 * 1024) {
+  if (Number(request.headers.get("Content-Length")) > maxBytes) throw new Error("Request body is too large.");
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let body = "";
+  let bytes = 0;
   try {
-    return await request.json();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return body + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("Request body is too large.");
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function parseJsonBody(request, maxBytes) {
+  const body = await readRequestText(request, maxBytes);
+  let value;
+  try {
+    value = JSON.parse(body);
   } catch {
     throw new Error("Request body must be valid JSON.");
   }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object.");
+  return value;
 }
 
 function safeText(value, maxLength = 400) {
@@ -77,7 +104,7 @@ function isPagesPreview(context) {
 
 export function checkoutRequestMode(context) {
   const preview = previewCheckoutEnabled(context);
-  if (isPagesPreview(context) && !preview) {
+  if (!preview && (isPagesPreview(context) || ["localhost", "127.0.0.1", "[::1]"].includes(new URL(context.request.url).hostname))) {
     throw new Error("To test checkout on this preview, enable sandbox checkout in Cloudflare Preview.");
   }
   return preview;

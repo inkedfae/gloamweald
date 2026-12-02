@@ -1,3 +1,4 @@
+import { reconcileOrder } from "../../src/order-providers.js";
 import { adminIdentity } from "../../src/order-admin-auth.js";
 import { resendNotification } from "../../src/order-notifications.js";
 import { assertDatabaseMode, orderByReference, query } from "../../src/orders.js";
@@ -30,7 +31,7 @@ function detail(row, notifications, activity) {
   const order = JSON.parse(row.snapshot);
   const id = esc(row.reference);
   return `<p><a href="/orders-admin">All orders</a></p>
-    <h2>${id}</h2><p>${esc(row.state)} · ${esc(row.provider)} · ${esc(date(row.paid_at))}</p>
+    <h2>${id}</h2><p>${esc(row.financial_status || row.state)} · ${esc(row.provider)} · ${esc(date(row.paid_at))}</p>
     <p>Provider order ${esc(row.provider_id)} · Payment ${esc(row.payment_id)}</p>
     <p>${esc(row.issue)}</p>
     <h3>Purchased pieces</h3>
@@ -46,6 +47,10 @@ function detail(row, notifications, activity) {
     ${order.notes ? `<p>Notes <br>${esc(order.notes)}</p>` : ""}
     ${order.legacy ? `<p>${esc(order.legacy)}</p>` : ""}
     <details><summary>Full saved record</summary><pre>${esc(JSON.stringify(order, null, 2))}</pre></details>
+    ${row.provider_id && row.state !== "refunded" ? `<form method="post">
+      <input type="hidden" name="id" value="${id}">
+      <button name="action" value="recheck-payment">Verify with payment provider</button>
+    </form>` : ""}
     <h3>Fulfilment</h3>
     ${row.state === "paid" ? `<form method="post"><input type="hidden" name="id" value="${id}">
       <label>Status <select name="fulfilment">${fulfilment.map((value) => `<option${value === row.fulfilment ? " selected" : ""}>${value}</option>`).join("")}</select></label>
@@ -81,8 +86,19 @@ export async function onRequest({ request, env }) {
       }
       const id = String(form.get("id") || "");
       const row = await orderByReference(db, id);
-      if (row?.mode !== env.ORDER_MODE || row.state !== "paid") return page(409, "<p>Order cannot be updated.</p>", test);
+      if (row?.mode !== env.ORDER_MODE) return page(409, "<p>Order cannot be updated.</p>", test);
       const action = form.get("action");
+      if (action === "recheck-payment" && row.provider_id && row.state !== "refunded") {
+        let outcome = "Provider could not verify the payment. Review the provider dashboard.";
+        try {
+          const verified = await reconcileOrder(db, env, row, undefined, { force: true, allowCapture: false });
+          outcome = "Provider recheck recorded: " + (verified.financial_status || verified.state);
+        } finally {
+          await query(db, "INSERT INTO order_activity (reference, actor, action, created) VALUES (?, ?, ?, ?)", id, actor, outcome, Date.now()).run();
+        }
+        return new Response(null, {status: 303, headers: {...headers, Location: `/orders-admin?id=${encodeURIComponent(id)}`}});
+      }
+      if (row.state !== "paid") return page(409, "<p>Order cannot be updated.</p>", test);
       const status = form.get("fulfilment");
       const recipient = form.get("recipient");
       if (action === "fulfilment" && fulfilment.includes(status)) {
@@ -112,13 +128,13 @@ export async function onRequest({ request, env }) {
     const show = url.searchParams.get("show");
     const filter = show === "all" ? "state IN ('paid', 'review', 'refunded')" : "(state = 'paid' AND fulfilment != 'fulfilled') OR issue IS NOT NULL";
     const offset = Math.max(0, Math.min(100_000, Math.floor(Number(url.searchParams.get("offset"))) || 0));
-    const { results: orders } = await query(db, `SELECT reference, state, provider, fulfilment, paid_at, issue FROM orders
+    const { results: orders } = await query(db, `SELECT reference, state, financial_status, provider, fulfilment, paid_at, issue FROM orders
        WHERE mode = ? AND ((${filter}) OR reference IN (SELECT reference FROM notifications WHERE status IN ('retry','review','bounced','failed','suppressed')))
        ORDER BY paid_at DESC, created DESC LIMIT 51 OFFSET ?`, env.ORDER_MODE, offset).all();
     const { results: issues } = await query(db, "SELECT * FROM provider_events WHERE issue IS NOT NULL ORDER BY received DESC LIMIT 50").all();
     return page(200, `<p><a href="/orders-admin">Awaiting fulfilment and issues</a> · <a href="?show=all">All paid orders</a></p>
       <table><thead><tr><th>Order</th><th>Payment</th><th>Fulfilment</th><th>Issue</th></tr></thead><tbody>
-      ${orders.slice(0, 50).map((row) => `<tr><td><a href="?id=${encodeURIComponent(row.reference)}">${esc(row.reference)}</a></td><td>${esc(row.state)} · ${esc(row.provider)}<br>${esc(date(row.paid_at))}</td>
+      ${orders.slice(0, 50).map((row) => `<tr><td><a href="?id=${encodeURIComponent(row.reference)}">${esc(row.reference)}</a></td><td>${esc(row.financial_status || row.state)} · ${esc(row.provider)}<br>${esc(date(row.paid_at))}</td>
       <td>${esc(row.fulfilment)}</td><td>${esc(row.issue)}</td></tr>`).join("")}
       </tbody></table>${orders.length > 50 ? `<p><a href="?show=${show === "all" ? "all" : ""}&amp;offset=${offset + 50}">Next page</a></p>` : ""}
       <h2>Payment events needing review</h2><ul>${issues.map((event) => `<li>${esc(date(event.received))} · ${esc(event.provider)} · ${esc(event.provider_id)} · ${esc(event.event_id)} · ${esc(event.issue)}

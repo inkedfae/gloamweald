@@ -1,4 +1,4 @@
-import { json, checkoutRequestMode } from "../../src/checkout-shared.js";
+import { readRequestText, json, checkoutRequestMode } from "../../src/checkout-shared.js";
 import { assertDatabaseMode, query } from "../../src/orders.js";
 import { applyDeliveryEvents } from "../../src/order-notifications.js";
 
@@ -35,7 +35,7 @@ export async function onRequestPost({ env, request }) {
   try {
     if (checkoutRequestMode({env, request})) return json(404, { error: "Endpoint unavailable." });
     await assertDatabaseMode(env.ORDER_DB, env.ORDER_MODE);
-    const body = await request.text();
+    const body = await readRequestText(request, 512 * 1024);
     if (!await validSignature(request, body, env.RESEND_WEBHOOK_SECRET)) return json(400, { error: "Invalid email event signature." });
     const event = JSON.parse(body);
     const status = Object.hasOwn(statuses, event.type) && statuses[event.type];

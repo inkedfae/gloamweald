@@ -4,7 +4,7 @@ import {
 } from "./checkout-shared.js";
 import {
   bindProviderOrder, cancelOrder, DAY, eventRecord, orderByProvider, orderByReference,
-  paymentPending, query, recordPayment, recordReversal, requireCapture, OrderError,
+  paymentPending, query, recordPayment, recordPaymentAdjustment, requireCapture, OrderError,
 } from "./orders.js";
 
 export async function paypalRequest(env, path, options = {}) {
@@ -65,7 +65,7 @@ export async function verifyPayPalWebhook(env, request, event) {
   return verification.verification_status === "SUCCESS";
 }
 
-async function reconcilePayPal(db, env, order, event) {
+async function reconcilePayPal(db, env, order, event, allowCapture = true) {
   let data = await paypalRequest(env, `/v2/checkout/orders/${encodeURIComponent(order.provider_id)}`);
   const beforeCapture = data.purchase_units?.[0];
   const snapshot = JSON.parse(order.snapshot);
@@ -73,7 +73,7 @@ async function reconcilePayPal(db, env, order, event) {
       (env.PAYPAL_MERCHANT_ID && beforeCapture.payee?.merchant_id !== env.PAYPAL_MERCHANT_ID)) {
     throw new OrderError(paymentPending, 409);
   }
-  if (order.capture_requested && data.status === "APPROVED" && order.state === "pending") {
+  if (allowCapture && order.capture_requested && data.status === "APPROVED" && order.state === "pending") {
     if (beforeCapture.amount?.currency_code !== snapshot.currency ||
         Math.round(Number(beforeCapture.amount?.value) * 100) !== Math.round(snapshot.total * 100)) {
       throw new OrderError(paymentPending, 409);
@@ -101,13 +101,13 @@ async function reconcilePayPal(db, env, order, event) {
   }, event);
 }
 
-export async function reconcileOrder(db, env, order, event) {
-  if (order.state === "paid" || order.state === "review" || order.state === "refunded") {
+export async function reconcileOrder(db, env, order, event, { force = false, allowCapture = true } = {}) {
+  if ((!force && order.state === "paid") || (order.payment_id && order.state !== "paid")) {
     if (event) await eventRecord(db, order.provider, event, order.provider_id).run();
     return order;
   }
   if (!order.provider_id) return order;
-  if (order.provider === "paypal") return reconcilePayPal(db, env, order, event);
+  if (order.provider === "paypal") return reconcilePayPal(db, env, order, event, allowCapture);
 
   const session = await retrieveStripeCheckoutSession(env, order.provider_id);
   if (session.id !== order.provider_id || session.client_reference_id !== order.reference ||
@@ -149,8 +149,20 @@ export async function cancelProviderCheckout(db, env, key) {
   return cancelOrder(db, stored);
 }
 
-export async function acceptPaymentEvent(db, env, provider, event, providerId, reference, reversal = false) {
+export async function acceptPaymentEvent(db, env, provider, event, providerId, reference, adjustment = null) {
   let order = providerId && await orderByProvider(db, provider, providerId);
+  if (adjustment) {
+    if (!order && adjustment.paymentId) {
+      order = await query(db, "SELECT * FROM orders WHERE provider = ? AND payment_id = ?", provider, adjustment.paymentId).first();
+    }
+    if (!order && reference) {
+      const candidate = await orderByReference(db, reference);
+      if (candidate?.provider === provider) order = candidate;
+    }
+    if (order && order.mode !== env.ORDER_MODE) throw new OrderError("Payment does not match this environment.", 409);
+    await recordPaymentAdjustment(db, provider, order, event, { ...adjustment, reference });
+    return;
+  }
   if (!order && reference) {
     const candidate = await orderByReference(db, reference);
     if (candidate?.provider === provider && !candidate.provider_id && providerId) {
@@ -158,18 +170,11 @@ export async function acceptPaymentEvent(db, env, provider, event, providerId, r
       order = { ...candidate, provider_id: providerId };
     }
   }
-  if (!order && reversal && providerId) {
-    order = await query(db, "SELECT * FROM orders WHERE provider = ? AND payment_id = ?", provider, providerId).first();
-  }
   if (!order) {
     await eventRecord(db, provider, event, providerId, "Verified event could not be matched to an order.").run();
     return;
   }
   if (order.mode !== env.ORDER_MODE) throw new OrderError("Payment does not match this environment.", 409);
-  if (reversal) {
-    await recordReversal(db, order, event);
-    return;
-  }
   try {
     await reconcileOrder(db, env, order, event);
     await eventRecord(db, provider, event, providerId).run();
@@ -179,10 +184,10 @@ export async function acceptPaymentEvent(db, env, provider, event, providerId, r
   }
 }
 
-export async function reconcileDueOrders(db, env) {
+export async function reconcileDueOrders(db, env, provider = null) {
   const now = Date.now();
   const { results } = await query(db, `SELECT * FROM orders
-    WHERE mode = ? AND state = 'pending' AND next_check <= ? ORDER BY next_check LIMIT 3`, env.ORDER_MODE, now).all();
+    WHERE mode = ? AND state = 'pending' AND next_check <= ? AND (? IS NULL OR provider = ?) ORDER BY next_check LIMIT 3`, env.ORDER_MODE, now, provider, provider).all();
   for (const order of results) {
     if (!order.provider_id && now - order.created >= DAY) {
       await query(db, "UPDATE orders SET state = 'review', issue = ? WHERE reference = ? AND state = 'pending'",

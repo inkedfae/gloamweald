@@ -6,30 +6,50 @@ import { deliverDueNotifications } from "../src/order-notifications.js";
 export default {
   async scheduled(_event, env) {
     if (!["live", "test"].includes(env.ORDER_MODE) || !env.ORDER_DB) throw new Error("Order Worker is missing its environment binding.");
-    const live = env.ORDER_MODE === "live";
-    if (env.PAYPAL_ENV !== (live ? "live" : "sandbox") ||
-        !new RegExp(`^(sk|rk)_${live ? "live" : "test"}_`).test(env.STRIPE_SECRET_KEY || "")) {
-      throw new Error("Order Worker payment credentials do not match this environment.");
-    }
     const db = env.ORDER_DB;
     await assertDatabaseMode(db, env.ORDER_MODE);
-    await reconcileDueOrders(db, env);
-    await deliverDueNotifications(db, env);
-    const provider = Math.floor(Date.now() / (5 * 60_000)) % 2 ? "stripe" : "paypal";
-    await sweepProviderActivity(db, env, provider);
+
+    const live = env.ORDER_MODE === "live";
+    const providers = [
+      ...(env.PAYPAL_ENV === (live ? "live" : "sandbox") && env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET ? ["paypal"] : []),
+      ...(new RegExp(`^(sk|rk)_${live ? "live" : "test"}_`).test(env.STRIPE_SECRET_KEY || "") ? ["stripe"] : []),
+    ];
+    const failures = [];
+    async function process(operation, work) {
+      try {
+        await work();
+      } catch {
+        failures.push(operation);
+        console.warn(JSON.stringify({ operation, category: "recovery-step-failed", retry: "next scheduled run" }));
+      }
+    }
+
+    // Sending a previously recorded order does not need either payment provider.
+    await process("order-notifications", () => deliverDueNotifications(db, env));
+    for (const provider of providers) {
+      await process(`reconcile-${provider}`, () => reconcileDueOrders(db, env, provider));
+    }
+    if (providers.length) {
+      const provider = providers[Math.floor(Date.now() / (5 * 60_000)) % providers.length];
+      await process(`sweep-${provider}`, () => sweepProviderActivity(db, env, provider));
+    }
+    await process("order-cleanup", () => db.batch([
+      query(db, "DELETE FROM email_events WHERE occurred < ?", Date.now() - 14 * DAY),
+      query(db, "DELETE FROM orders WHERE mode = ? AND state = 'expired' AND created < ? AND payment_id IS NULL", env.ORDER_MODE, Date.now() - 30 * DAY),
+    ]));
+
+    const overdue = Date.now() - 15 * 60_000;
     const { count } = await query(db, `SELECT (
       (SELECT count(*) FROM orders WHERE mode = ? AND (issue IS NOT NULL OR (state = 'pending' AND capture_requested = 1 AND created < ?))) +
       (SELECT count(*) FROM provider_events WHERE issue IS NOT NULL) +
       (SELECT count(*) FROM notifications WHERE status IN ('bounced', 'failed', 'suppressed', 'review')
+        OR (status = 'pending' AND next_attempt < ?)
         OR (status IN ('retry', 'delayed') AND first_attempt < ?))
-    ) AS count`, env.ORDER_MODE, Date.now() - 15 * 60_000, Date.now() - 15 * 60_000).first();
-    await db.batch([
-      query(db, "DELETE FROM email_events WHERE occurred < ?", Date.now() - 14 * DAY),
-      query(db, "DELETE FROM orders WHERE mode = ? AND state = 'expired' AND created < ? AND payment_id IS NULL", env.ORDER_MODE, Date.now() - 30 * DAY),
-    ]);
+    ) AS count`, env.ORDER_MODE, overdue, overdue, overdue).first();
     if (env.ORDER_HEARTBEAT_URL) {
-      const response = await fetch(env.ORDER_HEARTBEAT_URL.replace(/\/$/, "") + (count ? "/fail" : ""), {
-        method: "POST", body: count ? `${count} order or notification issues need review.` : "",
+      const issue = count || failures.length;
+      const response = await fetch(env.ORDER_HEARTBEAT_URL.replace(/\/$/, "") + (issue ? "/fail" : ""), {
+        method: "POST", body: issue ? `${count} order or notification issues. Failed jobs: ${failures.join(", ") || "none"}.` : "",
       });
       if (!response.ok) throw new Error("External order monitor did not acknowledge this run.");
     }

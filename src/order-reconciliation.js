@@ -11,11 +11,13 @@ export function paypalEventDetails(payload) {
   const event = { id: payload.id, type: payload.event_type };
   const item = payload.resource;
   const links = item.supplementary_data?.related_ids;
-  const reversal = /REFUNDED|REVERSED/.test(event.type);
   const captureLink = item.links?.find((link) => link.rel === "up")?.href;
-  const providerId = event.type === "CHECKOUT.ORDER.APPROVED" ? item.id
-    : links?.order_id || (reversal ? links?.capture_id || captureLink?.match(/\/captures\/([^/?]+)$/)?.[1] || item.id : "");
-  return { event, providerId, reference: item.invoice_id || item.custom_id, reversal };
+  const paymentId = links?.capture_id || captureLink?.match(/\/captures\/([^/?]+)$/)?.[1];
+  const providerId = event.type === "CHECKOUT.ORDER.APPROVED" ? item.id : links?.order_id;
+  const status = event.type === "PAYMENT.CAPTURE.REVERSED" ? "reversed"
+    : event.type === "PAYMENT.CAPTURE.REFUNDED" ? "refund-review" : null;
+  const adjustment = status ? { paymentId, providerOrderId: providerId, status, occurred: Date.parse(payload.create_time) } : null;
+  return { event, providerId, reference: item.invoice_id || item.custom_id, adjustment };
 }
 
 async function sweepStripe(db, env, start, end, cursor) {

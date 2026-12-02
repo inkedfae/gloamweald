@@ -7,7 +7,10 @@ export function moneyValue(amount) {
 }
 
 function safeText(value, maxLength = 400) {
-  return String(value || "").trim().slice(0, maxLength);
+  if (value == null) return "";
+  if (typeof value !== "string") throw new Error("Delivery details must be entered as text.");
+  if (value.length > maxLength) throw new Error(`A checkout field exceeds ${maxLength} characters.`);
+  return value.trim();
 }
 
 export function checkoutShippingForOrder(shippingId, subtotal) {
@@ -32,11 +35,19 @@ function normaliseItems(input, preview) {
   const rawItems = Array.isArray(input.items) ? input.items : [];
   const lines = new Map();
   const options = { allowPlaceholderPrice: preview };
+  if (rawItems.length > 40) throw new Error("Place orders with more than 40 different configurations separately.");
 
   rawItems.forEach((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid cart item.");
+    if (item.quantity !== undefined && (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)) {
+      throw new Error("Choose a quantity between 1 and 10.");
+    }
+    if (item.selections !== undefined && (!item.selections || typeof item.selections !== "object" || Array.isArray(item.selections))) {
+      throw new Error("Invalid product options.");
+    }
     const line = checkoutConfiguredLineItem({
       productId: safeText(item.productId || item.id, 80),
-      quantity: Math.max(1, Math.min(10, Number(item.quantity) || 1)),
+      quantity: item.quantity ?? 1,
       selections: item.selections || {},
     }, options);
     const existing = lines.get(line.cartKey);
@@ -58,6 +69,7 @@ function normaliseItems(input, preview) {
 }
 
 function normaliseCustomer(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid customer details.");
   const customer = {
     name: safeText(input.name, 180),
     email: safeText(input.email, 180),
