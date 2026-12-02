@@ -24,7 +24,7 @@ export async function ordersContext(context, provider) {
 
 export function orderErrorResponse(error, fallback = checkoutUnavailable) {
   return error instanceof OrderError
-    ? json(error.status, { error: error.message })
+    ? json(error.status, { error: error.message, ...(error.restart ? { restart: true } : {}) })
     : json(503, { error: fallback });
 }
 

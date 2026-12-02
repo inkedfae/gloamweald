@@ -338,7 +338,9 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error || "Checkout request failed.");
+      const error = new Error(data.error || "Checkout request failed.");
+      error.restart = data.restart === true;
+      throw error;
     }
     return data;
   }
@@ -360,29 +362,30 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     sessionStorage.removeItem(checkoutKeyStorage());
   }
 
-  async function createBackendPayPalOrder(form) {
-    const details = currentCheckoutDetails(form);
-    const data = await postCheckoutJson(PAYPAL_CREATE_ORDER_ENDPOINT, {
-      checkoutKey: checkoutKey(),
+  async function startCheckout(url, details) {
+    const payload = {
       items: details.items,
       customer: details.customer,
       shippingId: details.shippingId,
       notes: details.notes,
-    });
+    };
+    try {
+      return await postCheckoutJson(url, { ...payload, checkoutKey: checkoutKey() });
+    } catch (error) {
+      if (!error.restart) throw error;
+      sessionStorage.removeItem(checkoutKeyStorage());
+      return postCheckoutJson(url, { ...payload, checkoutKey: checkoutKey() });
+    }
+  }
 
+  async function createBackendPayPalOrder(form) {
+    const data = await startCheckout(PAYPAL_CREATE_ORDER_ENDPOINT, currentCheckoutDetails(form));
     form.dataset.paypalOrderToken = data.orderToken || "";
     return data.id;
   }
 
-  async function createBackendStripeSession(form) {
-    const details = currentCheckoutDetails(form);
-    return postCheckoutJson(STRIPE_CREATE_SESSION_ENDPOINT, {
-      checkoutKey: checkoutKey(),
-      items: details.items,
-      customer: details.customer,
-      shippingId: details.shippingId,
-      notes: details.notes,
-    });
+  function createBackendStripeSession(form) {
+    return startCheckout(STRIPE_CREATE_SESSION_ENDPOINT, currentCheckoutDetails(form));
   }
 
   function redirectToSuccess(result) {

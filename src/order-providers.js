@@ -182,7 +182,7 @@ export async function acceptPaymentEvent(db, env, provider, event, providerId, r
 export async function reconcileDueOrders(db, env) {
   const now = Date.now();
   const { results } = await query(db, `SELECT * FROM orders
-    WHERE mode = ? AND state = 'pending' AND next_check <= ? ORDER BY next_check LIMIT 4`, env.ORDER_MODE, now).all();
+    WHERE mode = ? AND state = 'pending' AND next_check <= ? ORDER BY next_check LIMIT 3`, env.ORDER_MODE, now).all();
   for (const order of results) {
     if (!order.provider_id && now - order.created >= DAY) {
       await query(db, "UPDATE orders SET state = 'review', issue = ? WHERE reference = ? AND state = 'pending'",

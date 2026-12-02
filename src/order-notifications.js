@@ -16,7 +16,7 @@ export async function deliverDueNotifications(db, env, send = sendSavedOrderNoti
   const { results } = await query(db, `SELECT notifications.*, orders.snapshot, orders.provider, orders.mode,
       orders.provider_id, orders.payment_id FROM notifications JOIN orders USING (reference)
     WHERE orders.mode = ? AND orders.state = 'paid' AND status IN ('pending', 'retry')
-      AND next_attempt <= ? AND lease_until <= ? ORDER BY next_attempt LIMIT 4`, env.ORDER_MODE, now, now).all();
+      AND next_attempt <= ? AND lease_until <= ? ORDER BY next_attempt LIMIT 3`, env.ORDER_MODE, now, now).all();
 
   for (const job of results) {
     const key = [job.reference, job.recipient, job.generation];

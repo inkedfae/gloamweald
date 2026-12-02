@@ -4,9 +4,10 @@ export const checkoutUnavailable = "Checkout is temporarily unavailable. Your ca
 export const paymentPending = "Your payment could not be confirmed yet. Keep your receipt or payment reference and contact Gloamweald before trying again.";
 
 export class OrderError extends Error {
-  constructor(message, status = 400) {
+  constructor(message, status = 400, restart = false) {
     super(message);
     this.status = status;
+    this.restart = restart;
   }
 }
 
@@ -44,6 +45,7 @@ export async function reserveOrder(db, snapshot, provider, checkoutKey, test) {
     VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(checkout_key) DO NOTHING`,
   snapshot.reference, checkoutKey, mode, provider, JSON.stringify(snapshot), now, now + 2 * minute).run();
   const order = await query(db, "SELECT * FROM orders WHERE checkout_key = ? AND mode = ?", checkoutKey, mode).first();
+  if (order?.state === "expired") throw new OrderError("The earlier checkout expired.", 409, true);
   if (!order || order.state !== "pending") throw new OrderError(paymentPending, 409);
   const orderDetails = ({ reference, createdAt, ...details }) => JSON.stringify(details);
   if (orderDetails(JSON.parse(order.snapshot)) !== orderDetails(snapshot)) {

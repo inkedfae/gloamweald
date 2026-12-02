@@ -19,7 +19,7 @@ export function paypalEventDetails(payload) {
 }
 
 async function sweepStripe(db, env, start, end, cursor) {
-  const params = new URLSearchParams({ limit: "5", "created[gte]": String(Math.floor(start / 1000)), "created[lt]": String(Math.ceil(end / 1000)) });
+  const params = new URLSearchParams({ limit: "3", "created[gte]": String(Math.floor(start / 1000)), "created[lt]": String(Math.ceil(end / 1000)) });
   if (cursor) params.set("starting_after", cursor);
   const response = await stripeApiRequest(env, "checkout/sessions?" + params);
   if (!Array.isArray(response.data)) throw new Error("Stripe sessions could not be listed.");
@@ -35,7 +35,7 @@ async function sweepStripe(db, env, start, end, cursor) {
 
 async function sweepPayPal(db, env, start, end, cursor) {
   const params = new URLSearchParams(cursor || {
-    page_size: "5", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
+    page_size: "3", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
     event_type: "PAYMENT.CAPTURE.COMPLETED",
   });
   const response = await paypalRequest(env, paypalPath + "?" + params);

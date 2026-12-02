@@ -235,6 +235,19 @@ test("an authenticated provider sweep flags settled payments with no matching or
   assert.equal(rows(db, "orders").length, 0);
 });
 
+test("a verified expired session can be restarted without reusing its provider session", async (t) => {
+  const db = sqlite();
+  const checkoutKey = randomUUID();
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({id:"cs_test_expired", url:"https://checkout.stripe.com/test", livemode:false}));
+  assert.equal((await createStripe(context(db, {checkoutKey}))).status, 200);
+  db.sql.exec("UPDATE orders SET state = 'expired'");
+  const result = await createStripe(context(db, {checkoutKey}));
+  assert.equal(result.status, 409);
+  assert.equal((await result.json()).restart, true);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
 test("an unsigned dashboard request and a stale Stripe signature expose no private records", async () => {
   const db = sqlite();
   const response = await admin({request:new Request("https://gloamweald.com/orders-admin"),env:context(db).env});
