@@ -13,7 +13,7 @@ import { deliverDueNotifications, resendNotification } from "../src/order-notifi
 import { sweepProviderActivity } from "../src/order-reconciliation.js";
 import { reconcileDueOrders } from "../src/order-providers.js";
 
-const migration = ["0001_orders.sql", "0002_payment_adjustments.sql"].map((name) =>
+const migration = ["0001_orders.sql", "0002_payment_adjustments.sql", "0003_financial_review.sql"].map((name) =>
   fs.readFileSync(new URL("../migrations/" + name, import.meta.url), "utf8")).join("\n");
 function sqlite(mode = "test") {
   const sql = new DatabaseSync(":memory:");
@@ -394,4 +394,214 @@ test("the signed admin identity, host, audience, expiry and form origin are inde
     body: new URLSearchParams({ action: "review-event", provider: "stripe", "event-id": "evt_fixture" }) });
   assert.equal(updated.status, 303);
   assert.equal(rows(db, "provider_events")[0].reviewed, 1);
+});
+
+function seedPaidOrder(db, provider = "stripe") {
+  const snapshot = fixture();
+  const orderId = provider === "stripe" ? "cs_test_financial" : "PAYPALORDER1";
+  const paymentId = provider === "stripe" ? "pi_financial" : "CAPTURE1";
+  db.sql.prepare(`INSERT INTO orders (reference, checkout_key, mode, provider, provider_id, payment_id, snapshot,
+    state, financial_status, created, next_check, paid_at) VALUES (?, ?, 'test', ?, ?, ?, ?, 'paid', 'paid', 1, 1, 1)`)
+    .run(snapshot.reference, randomUUID(), provider, orderId, paymentId, JSON.stringify(snapshot));
+  for (const recipient of ["merchant", "customer"]) {
+    db.sql.prepare("INSERT INTO notifications (reference, recipient, next_attempt) VALUES (?, ?, 0)").run(snapshot.reference, recipient);
+  }
+  return { orderId, paymentId, reference: snapshot.reference };
+}
+
+test("a missed Stripe refund is recovered across pages, and overlapping workers do not move the cursor twice", async (t) => {
+  const db = sqlite();
+  const { paymentId } = seedPaidOrder(db);
+  const now = Date.now();
+  const refund = (id, amount, fullyRefunded, created) => ({ id, type: "charge.refunded", livemode: false, created,
+    data: { object: { payment_intent: paymentId, amount: 6095, amount_refunded: amount, refunded: fullyRefunded } } });
+  const created = Math.floor(now / 1000) - 10;
+  let unblock;
+  const gate = new Promise((resolve) => { unblock = resolve; });
+  let signal;
+  const fetching = new Promise((resolve) => { signal = resolve; });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const params = new URL(url).searchParams;
+    assert.equal(new URL(url).pathname, "/v1/events");
+    assert.ok(params.getAll("types[]").includes("charge.dispute.closed"));
+    calls.push(params.get("starting_after"));
+    if (calls.length === 1) {
+      signal();
+      await gate;
+      return Response.json({ data: [refund("evt_partial_2", 1550, false, created)], has_more: true });
+    }
+    assert.equal(params.get("created[lt]"), String(Math.ceil(now / 1000)));
+    return Response.json({ data: [refund("evt_partial_1", 550, false, created - 60)], has_more: false });
+  });
+  const { env } = context(db);
+  const first = sweepProviderActivity(db, env, "stripe-adjustments", now);
+  await fetching;
+  await sweepProviderActivity(db, env, "stripe-adjustments", now);
+  unblock();
+  await first;
+  assert.equal(rows(db, "orders")[0].state, "review");
+  await sweepProviderActivity(db, env, "stripe-adjustments", now + 1);
+  assert.deepEqual(calls, [null, "evt_partial_2"]);
+  assert.equal(rows(db, "orders")[0].refunded_minor, 1550);
+  const full = refund("evt_full", 6095, true, created + 1);
+  assert.equal((await stripeEvent(db, full.data.object, full)).status, 200);
+  assert.equal((await stripeEvent(db, full.data.object, full)).status, 200);
+  assert.equal(rows(db, "orders")[0].state, "refunded");
+  assert.equal(rows(db, "orders")[0].refunded_minor, 6095);
+  assert.equal(rows(db, "payment_adjustments").length, 3);
+});
+
+test("a PayPal sweep recovers reversals and persists ambiguous refunds as holds", async (t) => {
+  const db = sqlite();
+  const { paymentId, orderId } = seedPaidOrder(db, "paypal");
+  const event = (type, id) => ({ id, event_type: type, create_time: new Date().toISOString(), resource: {
+    id, supplementary_data: { related_ids: { capture_id: paymentId, order_id: orderId } },
+  } });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "fixture" });
+    if (url.includes("/webhooks-events?")) return Response.json({ events: [
+      event("PAYMENT.CAPTURE.REFUNDED", "WH-REFUND"), event("PAYMENT.CAPTURE.REVERSED", "WH-REVERSAL"),
+    ] });
+    if (url.endsWith("/v2/payments/captures/" + paymentId)) return Response.json({ id: paymentId, status: "PARTIALLY_REFUNDED" });
+    assert.fail("Unexpected provider request");
+  });
+  await sweepProviderActivity(db, context(db).env, "paypal");
+  assert.equal(rows(db, "orders")[0].financial_status, "reversed");
+  assert.deepEqual(rows(db, "payment_adjustments").map(({ status }) => status), ["partially-refunded", "reversed"]);
+  assert.deepEqual(rows(db, "notifications").map(({ status }) => status), ["held", "held"]);
+});
+
+test("verified disputes resolve per case while stale events cannot resurrect an older hold", async () => {
+  const db = sqlite();
+  const { paymentId } = seedPaidOrder(db);
+  const timestamp = Math.floor(Date.now() / 1000);
+  async function dispute(id, caseId, status, delta) {
+    const raw = JSON.stringify({ id, type: status === "needs_response" ? "charge.dispute.created" : "charge.dispute.closed",
+      livemode: false, created: timestamp + delta, data: { object: { id: caseId, payment_intent: paymentId, status } } });
+    const signature = createHmac("sha256", "whsec_fixture").update(timestamp + "." + raw).digest("hex");
+    assert.equal((await stripeWebhook(context(db, raw, { "stripe-signature": `t=${timestamp},v1=${signature}` }))).status, 200);
+  }
+  await dispute("won", "dp_one", "won", 0);
+  await dispute("old-open", "dp_one", "needs_response", -100);
+  assert.equal(rows(db, "orders")[0].financial_status, "dispute-won");
+  assert.equal(rows(db, "orders")[0].state, "paid");
+  await dispute("new-open", "dp_two", "needs_response", 1);
+  assert.equal(rows(db, "orders")[0].state, "review");
+  await dispute("lost", "dp_two", "lost", 2);
+  assert.equal(rows(db, "orders")[0].financial_status, "dispute-lost");
+  assert.equal(rows(db, "orders")[0].state, "refunded");
+});
+
+test("a dispute during an external send preserves the hold and message history; uncertain delivery needs review", async () => {
+  const db = sqlite();
+  const { paymentId, reference } = seedPaidOrder(db);
+  const { recordPaymentAdjustment } = await import("../src/orders.js");
+  const { applyDeliveryEvents } = await import("../src/order-notifications.js");
+  const adjust = (id, outcome, occurred) => recordPaymentAdjustment(db, "stripe", { id, type: "charge.dispute.updated" },
+    { paymentId, disputeId: "dp_delivery", disputeOutcome: outcome, status: outcome === "open" ? "disputed" : "dispute-resolved", occurred });
+  let calls = 0;
+  await deliverDueNotifications(db, context(db).env, async () => {
+    calls++;
+    await adjust("open-during-send", "open", 1);
+    return { id: "mail_fixture" };
+  });
+  assert.equal(calls, 1);
+  const sent = rows(db, "notifications")[0];
+  assert.equal(sent.status, "held");
+  assert.equal(sent.message_id, "mail_fixture");
+  db.sql.prepare("INSERT INTO email_events VALUES ('email_fixture', 'mail_fixture', 'delivered', 2)").run();
+  await applyDeliveryEvents(db, "mail_fixture");
+  assert.equal(rows(db, "notifications")[0].status, "held");
+  assert.equal(await resendNotification(db, reference, "merchant", "fixture-owner"), false);
+  assert.equal(rows(db, "order_activity").length, 0);
+  await adjust("won", "won", 3);
+  assert.equal(rows(db, "notifications")[0].status, "delivered");
+  await deliverDueNotifications(db, context(db).env, async () => {
+    await adjust("reopened", "open", 4);
+    throw new Error("Submission response lost");
+  });
+  assert.equal(rows(db, "notifications")[1].status, "held");
+  assert.equal(rows(db, "notifications")[1].held_from, "review");
+  await adjust("won-again", "won", 5);
+  assert.equal(rows(db, "notifications")[1].status, "review");
+});
+
+test("manual payment verification requires financial facts and can resolve a historical dispute without clearing its record", async (t) => {
+  const db = sqlite();
+  const { reference, orderId, paymentId } = seedPaidOrder(db);
+  const { recheckOrder } = await import("../src/order-providers.js");
+  const { recordPaymentAdjustment } = await import("../src/orders.js");
+  await recordPaymentAdjustment(db, "stripe", { id: "old-unkeyed-dispute", type: "charge.dispute.created" },
+    { paymentId, status: "disputed", occurred: Date.now() - 60_000 });
+  const current = () => rows(db, "orders")[0];
+  assert.equal(current().state, "review");
+  let providerDown = true;
+  t.mock.method(globalThis, "fetch", async (value) => {
+    const url = new URL(value);
+    if (url.pathname.endsWith(orderId)) return Response.json({
+      id: orderId, client_reference_id: reference, livemode: false, status: "complete",
+      payment_status: "paid", payment_intent: paymentId, amount_total: 6095, currency: "aud",
+    });
+    if (url.pathname.endsWith(paymentId)) return providerDown ? Response.json({}, { status: 503 }) :
+      Response.json({ id: paymentId, livemode: false, latest_charge: { amount_refunded: 0 } });
+    if (url.pathname === "/v1/disputes") {
+      assert.equal(url.searchParams.get("payment_intent"), paymentId);
+      return Response.json({ data: [{ id: "dp_resolved", status: "won", payment_intent: paymentId }], has_more: false });
+    }
+    assert.fail("Unexpected provider request");
+  });
+  // A previously unrecorded payment must not enter the fulfilment queue on a failed recheck.
+  db.sql.exec("UPDATE orders SET payment_id = NULL, state = 'pending', financial_status = NULL, issue = NULL; DELETE FROM notifications;");
+  await assert.rejects(recheckOrder(db, context(db).env, current()));
+  assert.equal(current().state, "pending");
+  assert.equal(rows(db, "notifications").length, 0);
+  db.sql.prepare("UPDATE orders SET payment_id = ?, state = 'review', financial_status = 'dispute-review'").run(paymentId);
+  providerDown = false;
+  const verified = await recheckOrder(db, context(db).env, current());
+  assert.equal(verified.financial_status, "dispute-won");
+  assert.equal(verified.state, "paid");
+  assert.ok(rows(db, "payment_adjustments").some(({ event_id }) => event_id === "old-unkeyed-dispute"));
+});
+
+test("ordinary PayPal reconciliation never queues a refunded capture for fulfilment, even without the refund event", async (t) => {
+  const db = sqlite();
+  const { orderId, reference, paymentId } = seedPaidOrder(db, "paypal");
+  db.sql.exec("UPDATE orders SET payment_id = NULL, state = 'pending', capture_requested = 1, financial_status = NULL; DELETE FROM notifications;");
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "fixture" });
+    assert.match(url, new RegExp("/v2/checkout/orders/" + orderId));
+    return Response.json({ id: orderId, status: "COMPLETED", purchase_units: [{
+      reference_id: reference, payments: { captures: [{ id: paymentId, status: "REFUNDED", amount: { value: "60.95", currency_code: "AUD" } }] },
+    }] });
+  });
+  await reconcileDueOrders(db, context(db).env, "paypal");
+  assert.equal(rows(db, "orders")[0].state, "refunded");
+  assert.equal(rows(db, "orders")[0].refunded_minor, 6095);
+  assert.equal(rows(db, "notifications").length, 0);
+});
+
+test("a failed record remains visible without stalling later paid sessions in the same sweep", async (t) => {
+  const db = sqlite();
+  const now = Date.now();
+  const first = fixture();
+  const second = fixture();
+  const insert = db.sql.prepare(`INSERT INTO orders (reference, checkout_key, mode, provider, provider_id, snapshot, created, next_check)
+    VALUES (?, ?, 'test', 'stripe', ?, ?, ?, 0)`);
+  const sessions = [first, second].map((snapshot, i) => {
+    snapshot.reference = "GLOAM-FIXTURE-" + i;
+    const id = "cs_test_recovered" + i;
+    insert.run(snapshot.reference, randomUUID(), id, JSON.stringify(snapshot), now - 1);
+    return { id, client_reference_id: snapshot.reference, livemode: false, status: "complete", payment_status: "paid",
+      amount_total: i ? 6095 : 9999, payment_intent: "pi_recovered" + i, currency: "aud" };
+  });
+  t.mock.method(globalThis, "fetch", async (value) => {
+    const url = new URL(value);
+    if (url.pathname === "/v1/checkout/sessions") return Response.json({ data: sessions, has_more: false });
+    return Response.json(sessions.find(({ id }) => url.pathname.endsWith(id)));
+  });
+  await sweepProviderActivity(db, context(db).env, "stripe");
+  assert.deepEqual(rows(db, "orders").map(({ state }) => state), ["review", "paid"]);
+  assert.match(rows(db, "provider_events")[0].issue, /Recheck/);
+  assert.equal(rows(db, "notifications").length, 2);
 });

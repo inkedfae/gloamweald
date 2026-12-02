@@ -1,5 +1,6 @@
+import { paypalAdjustmentTypes, paypalCaptureAdjustment, paypalDisputeAdjustments, stripeAdjustment, stripeAdjustmentTypes } from "./payment-adjustments.js";
 import { paypalBaseUrl, stripeApiRequest } from "./checkout-shared.js";
-import { query } from "./orders.js";
+import { DAY, eventRecord, query } from "./orders.js";
 import { acceptPaymentEvent, paypalRequest } from "./order-providers.js";
 import { isLegacyStripeSession, recoverLegacyStripeOrder } from "./legacy-stripe-order.js";
 
@@ -9,10 +10,10 @@ const paymentLookback = 2 * 60 * minute;
 
 export function paypalEventDetails(payload) {
   const event = { id: payload.id, type: payload.event_type };
-  const item = payload.resource;
+  const item = payload.resource || {};
   const links = item.supplementary_data?.related_ids;
   const captureLink = item.links?.find((link) => link.rel === "up")?.href;
-  const paymentId = links?.capture_id || captureLink?.match(/\/captures\/([^/?]+)$/)?.[1];
+  const paymentId = links?.capture_id || (event.type === "PAYMENT.CAPTURE.REVERSED" && item.id) || captureLink?.match(/\/captures\/([^/?]+)$/)?.[1];
   const providerId = event.type === "CHECKOUT.ORDER.APPROVED" ? item.id : links?.order_id;
   const status = event.type === "PAYMENT.CAPTURE.REVERSED" ? "reversed"
     : event.type === "PAYMENT.CAPTURE.REFUNDED" ? "refund-review" : null;
@@ -28,45 +29,134 @@ async function sweepStripe(db, env, start, end, cursor) {
   for (const session of response.data) {
     if (session.payment_status !== "paid" || !session.client_reference_id?.startsWith("GLOAM-") ||
         session.livemode !== (env.ORDER_MODE === "live")) continue;
-    if (isLegacyStripeSession(session)) await recoverLegacyStripeOrder(db, env, session);
-    await acceptPaymentEvent(db, env, "stripe", { id: "reconcile-" + session.id, type: "checkout.session.reconciled" },
-      session.id, session.client_reference_id);
+    const event = { id: "reconcile-" + session.id, type: "checkout.session.reconciled" };
+    await recoverListedEvent(db, "stripe", event, session.id, async () => {
+      if (isLegacyStripeSession(session)) await recoverLegacyStripeOrder(db, env, session);
+      await acceptPaymentEvent(db, env, "stripe", event, session.id, session.client_reference_id);
+    });
   }
   return response.has_more ? response.data.at(-1)?.id : null;
+}
+
+export async function acceptPayPalEvent(db, env, payload) {
+  const { event, providerId, reference, adjustment } = paypalEventDetails(payload);
+  if (event.type.startsWith("CUSTOMER.DISPUTE.")) {
+    const adjustments = paypalDisputeAdjustments(payload.resource || {}, Date.parse(payload.create_time));
+    for (const [index, item] of adjustments.entries()) {
+      const facts = index === 0 ? event : { ...event, id: event.id + "-" + index };
+      await acceptPaymentEvent(db, env, "paypal", facts, undefined, item.reference, item);
+    }
+    return;
+  }
+  if (adjustment?.status === "refund-review" && adjustment.paymentId) {
+    // Save a hold even if the capture endpoint is temporarily unavailable.
+    let state;
+    try {
+      const capture = await paypalRequest(env, "/v2/payments/captures/" + encodeURIComponent(adjustment.paymentId));
+      if (capture.id === adjustment.paymentId) {
+        state = paypalCaptureAdjustment(capture, payload.resource.seller_payable_breakdown?.total_refunded_amount);
+      }
+    } catch {
+      // Rechecking the payment retrieves the capture again. Missing totals never release a hold.
+    }
+    if (state) {
+      await acceptPaymentEvent(db, env, "paypal", {
+        id: [event.id, state.status, state.refundedMinor].join("-"), type: "provider.capture-status",
+      }, providerId, reference, { ...adjustment, ...state });
+      return;
+    }
+  }
+  await acceptPaymentEvent(db, env, "paypal", event, providerId, reference, adjustment);
+}
+
+async function sweepStripeAdjustments(db, env, start, end, cursor) {
+  const params = new URLSearchParams({ limit: "3", "created[gte]": String(Math.floor(start / 1000)),
+    "created[lt]": String(Math.ceil(end / 1000)) });
+  for (const type of stripeAdjustmentTypes) params.append("types[]", type);
+  if (cursor) params.set("starting_after", cursor);
+  const response = await stripeApiRequest(env, "events?" + params);
+  if (!Array.isArray(response.data)) throw new Error("Stripe adjustments could not be listed.");
+  for (const event of response.data) {
+    if (event.livemode !== (env.ORDER_MODE === "live")) continue;
+    const adjustment = stripeAdjustment(event);
+    if (adjustment) await recoverListedEvent(db, "stripe", event, adjustment.paymentId, () =>
+      acceptPaymentEvent(db, env, "stripe", event, null, adjustment.reference, adjustment));
+  }
+  if (response.has_more && !response.data.at(-1)?.id) throw new Error("Stripe returned an unusable adjustment cursor.");
+  return response.has_more ? response.data.at(-1).id : null;
 }
 
 async function sweepPayPal(db, env, start, end, cursor) {
   const params = new URLSearchParams(cursor || {
     page_size: "3", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
-    event_type: "PAYMENT.CAPTURE.COMPLETED",
   });
   const response = await paypalRequest(env, paypalPath + "?" + params);
   if (!Array.isArray(response.events)) throw new Error("PayPal payment events could not be listed.");
   for (const payload of response.events) {
-    if (payload.event_type !== "PAYMENT.CAPTURE.COMPLETED") continue;
-    const { event, providerId, reference } = paypalEventDetails(payload);
-    await acceptPaymentEvent(db, env, "paypal", event, providerId, reference);
+    if (payload.event_type === "PAYMENT.CAPTURE.COMPLETED" || paypalAdjustmentTypes.includes(payload.event_type)) {
+      const { event, providerId } = paypalEventDetails(payload);
+      await recoverListedEvent(db, "paypal", event, providerId, () => acceptPayPalEvent(db, env, payload));
+    }
   }
   const next = response.links?.find((link) => link.rel === "next");
   if (!next) return null;
   const url = new URL(next.href);
-  if (url.origin !== paypalBaseUrl(env) || url.pathname !== paypalPath) throw new Error("Unexpected PayPal pagination URL.");
+  if (url.origin !== paypalBaseUrl(env) || url.pathname !== paypalPath || !url.search) {
+    throw new Error("Unexpected PayPal pagination URL.");
+  }
   return url.search;
 }
 
+async function recoverListedEvent(db, provider, event, providerId, apply) {
+  try {
+    await apply();
+  } catch {
+    // Keep a failing record visible without starving other activity in the same page.
+    await eventRecord(db, provider, event, providerId, "Recovery could not verify this provider event. Recheck the associated order.").run();
+  }
+}
+
+const streams = {
+  stripe: sweepStripe,
+  "stripe-adjustments": sweepStripeAdjustments,
+  "paypal-events": sweepPayPal,
+};
+
 export async function sweepProviderActivity(db, env, provider, now = Date.now()) {
-  const checkpoint = await query(db, "SELECT * FROM reconciliation_checkpoints WHERE provider = ?", provider).first();
-  const configuredStart = Date.parse(env.ORDER_RECONCILE_FROM || "") ||
-    (checkpoint ? checkpoint.completed_through - 15 * minute : now - paymentLookback);
-  const completed = checkpoint?.completed_through ?? configuredStart;
-  if (!checkpoint?.next_page && now - completed < 30 * minute) return;
-  const start = Math.max(configuredStart, completed - 15 * minute);
-  const end = checkpoint?.window_end ?? Math.min(now, completed + 24 * 60 * minute);
-  const nextPage = provider === "paypal"
-    ? await sweepPayPal(db, env, start, end, checkpoint?.next_page)
-    : await sweepStripe(db, env, start, end, checkpoint?.next_page);
-  await query(db, `INSERT INTO reconciliation_checkpoints (provider, completed_through, window_end, next_page) VALUES (?, ?, ?, ?)
-    ON CONFLICT(provider) DO UPDATE SET completed_through = excluded.completed_through,
-    window_end = excluded.window_end, next_page = excluded.next_page`,
-  provider, nextPage ? completed : end, nextPage ? end : null, nextPage || null).run();
+  const stream = provider === "paypal" ? "paypal-events" : provider;
+  const configuredStart = Date.parse(env.ORDER_RECONCILE_FROM || "");
+  const initial = Number.isFinite(configuredStart) ? Math.min(configuredStart, now) : now - paymentLookback;
+  const legacy = stream === "paypal-events" && await query(db,
+    "SELECT completed_through FROM reconciliation_checkpoints WHERE provider = 'paypal'").first();
+  // The previous PayPal stream was filtered to completed payments. Backfill its adjustment history too.
+  const startAt = legacy && !Number.isFinite(configuredStart) ? Math.min(initial, legacy.completed_through) : initial;
+  await query(db, `INSERT INTO reconciliation_checkpoints (provider, completed_through)
+    VALUES (?, ?) ON CONFLICT(provider) DO NOTHING`, stream, startAt).run();
+  const lease = now + 5 * minute;
+  const checkpoint = await query(db, `UPDATE reconciliation_checkpoints SET claim_until = ?
+    WHERE provider = ? AND claim_until <= ? AND (next_page IS NOT NULL OR completed_through <= ?) RETURNING *`,
+  lease, stream, now, now - 30 * minute).first();
+  if (!checkpoint) return;
+  try {
+    const floor = stream === "stripe-adjustments" ? now - 29 * DAY : -Infinity;
+    let completed = checkpoint.completed_through;
+    let cursor = checkpoint.next_page;
+    let windowEnd = checkpoint.window_end;
+    if (completed < floor) {
+      await eventRecord(db, "stripe", { id: "adjustment-retention-" + completed, type: "recovery.gap" }, null,
+        "The Stripe Events API no longer covers part of this recovery window. Verify affected orders in Stripe.").run();
+      completed = floor;
+      cursor = null;
+      windowEnd = null;
+    }
+    const start = Math.max(Number.isFinite(configuredStart) ? configuredStart : 0, floor, completed - 15 * minute);
+    const end = windowEnd ?? Math.min(now, completed + DAY);
+    const nextPage = await streams[stream](db, env, start, end, cursor);
+    await query(db, `UPDATE reconciliation_checkpoints SET completed_through = ?, window_end = ?, next_page = ?, claim_until = 0
+      WHERE provider = ? AND claim_until = ?`, nextPage ? completed : end, nextPage ? end : null,
+    nextPage || null, stream, lease).run();
+  } catch (error) {
+    await query(db, "UPDATE reconciliation_checkpoints SET claim_until = 0 WHERE provider = ? AND claim_until = ?", stream, lease).run();
+    throw error;
+  }
 }

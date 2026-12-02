@@ -35,8 +35,12 @@ export function orderByReference(db, reference) {
   return query(db, "SELECT * FROM orders WHERE reference = ?", reference).first();
 }
 
+export function isCheckoutKey(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
 export async function reserveOrder(db, snapshot, provider, checkoutKey, test) {
-  if (typeof checkoutKey !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(checkoutKey)) {
+  if (!isCheckoutKey(checkoutKey)) {
     throw new OrderError("Refresh the cart before starting checkout.");
   }
   const mode = test ? "test" : "live";
@@ -111,47 +115,100 @@ export async function recordPayment(db, order, { paymentId, amount, currency, no
 export function eventRecord(db, provider, event, providerId, issue = null) {
   return query(db, `INSERT INTO provider_events (provider, event_id, event_type, provider_id, issue, received)
     VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(provider, event_id) DO UPDATE SET issue = CASE WHEN provider_events.reviewed = 1 THEN NULL ELSE excluded.issue END`,
+    ON CONFLICT(provider, event_id) DO UPDATE SET issue = excluded.issue`,
   provider, event.id, event.type, providerId || "", issue, Date.now());
 }
 
-// Check durable adjustments in the same transaction that records payment and queues mail.
+// Match inside the transaction so a simultaneous payment bind cannot leave an adjustment orphaned.
 const adjustmentMatchesOrder = `a.provider = orders.provider AND (
-  a.payment_id = orders.payment_id OR a.provider_order_id = orders.provider_id OR a.reference = orders.reference
+  a.payment_id = orders.payment_id OR (
+    (a.payment_id IS NULL OR orders.payment_id IS NULL) AND
+    (a.provider_order_id = orders.provider_id OR (a.provider_order_id IS NULL AND a.reference = orders.reference))
+  )
 )`;
+const adjustmentIssue = "Provider reported a payment adjustment. Verify the payment before fulfilling.";
 
 function paymentHoldStatements(db, reference) {
+  return financialStatements(db, "orders.reference = ?", [reference]);
+}
+
+function financialStatements(db, scope, bindings) {
+  const affected = `SELECT orders.reference FROM orders WHERE ${scope}`;
   return [
-    query(db, `WITH adjustment AS (
-      SELECT a.status FROM payment_adjustments a JOIN orders ON (${adjustmentMatchesOrder})
-      WHERE orders.reference = ? ORDER BY CASE a.status
-        WHEN 'reversed' THEN 3 WHEN 'refunded' THEN 2 WHEN 'partially-refunded' THEN 1 ELSE 0
-      END DESC, a.occurred DESC, a.event_id DESC LIMIT 1
+    query(db, `WITH matched AS (
+      SELECT orders.reference AS order_ref, a.*,
+        ROW_NUMBER() OVER (PARTITION BY orders.reference, a.dispute_id
+          ORDER BY occurred DESC, CASE dispute_outcome WHEN 'lost' THEN 4 WHEN 'uncertain' THEN 3
+            WHEN 'open' THEN 2 WHEN 'won' THEN 1 ELSE 0 END DESC, event_id DESC) AS newest
+      FROM orders JOIN payment_adjustments a ON (${adjustmentMatchesOrder}) WHERE ${scope}
+    ), effective AS (
+      SELECT order_ref, MAX(refunded_minor) AS refunded_minor, MAX(CASE
+        WHEN status = 'reversed' THEN 90
+        WHEN status = 'refunded' THEN 80
+        WHEN dispute_id IS NOT NULL AND newest = 1 AND dispute_outcome = 'lost' THEN 75
+        WHEN status = 'partially-refunded' THEN 70
+        WHEN status = 'refund-review' THEN 65
+        WHEN dispute_id IS NULL AND status IN ('disputed', 'dispute-resolved')
+          AND COALESCE(dispute_outcome, '') != 'legacy-verified' AND NOT EXISTS (
+            SELECT 1 FROM matched verified WHERE verified.order_ref = matched.order_ref
+              AND verified.dispute_outcome = 'legacy-verified' AND verified.occurred >= matched.occurred
+          ) THEN 60
+        WHEN dispute_id IS NOT NULL AND newest = 1 AND dispute_outcome = 'open' THEN 55
+        WHEN dispute_id IS NOT NULL AND newest = 1 AND dispute_outcome = 'uncertain' THEN 50
+        WHEN dispute_id IS NOT NULL AND newest = 1 AND dispute_outcome = 'won' THEN 10
+        ELSE 0 END) AS rank
+      FROM matched GROUP BY order_ref
+    ), decision AS (
+      SELECT order_ref, refunded_minor, CASE rank
+        WHEN 90 THEN 'reversed' WHEN 80 THEN 'refunded' WHEN 75 THEN 'dispute-lost'
+        WHEN 70 THEN 'partially-refunded' WHEN 65 THEN 'refund-review'
+        WHEN 60 THEN 'dispute-review' WHEN 55 THEN 'disputed' WHEN 50 THEN 'dispute-review'
+        WHEN 10 THEN 'dispute-won' ELSE 'dispute-review' END AS outcome, rank >= 50 AS held
+      FROM effective
     )
-    UPDATE orders SET financial_status = (SELECT status FROM adjustment),
-      state = CASE (SELECT status FROM adjustment) WHEN 'refunded' THEN 'refunded' ELSE 'review' END,
-      issue = 'Provider reported a payment adjustment. Verify the payment before fulfilling.'
-    WHERE reference = ? AND EXISTS (SELECT 1 FROM adjustment)`, reference, reference),
-    query(db, `UPDATE notifications SET status = 'held'
-      WHERE reference = ? AND status IN ('pending', 'retry')
-      AND EXISTS (SELECT 1 FROM orders WHERE reference = ? AND financial_status IN (
-        'refunded', 'partially-refunded', 'refund-review', 'reversed', 'disputed', 'dispute-resolved'
-      ))`, reference, reference),
+    UPDATE orders SET financial_status = decision.outcome, refunded_minor = decision.refunded_minor,
+      state = CASE WHEN decision.held AND decision.outcome IN ('refunded', 'reversed', 'dispute-lost') THEN 'refunded'
+        WHEN decision.held THEN 'review'
+        WHEN orders.payment_id IS NOT NULL AND (orders.issue IS NULL OR orders.issue = ?) THEN 'paid'
+        WHEN orders.state = 'expired' OR orders.payment_id IS NULL THEN orders.state ELSE 'review' END,
+      issue = CASE WHEN decision.held THEN ? WHEN orders.issue = ? THEN NULL ELSE orders.issue END
+    FROM decision WHERE orders.reference = decision.order_ref`,
+    ...bindings, adjustmentIssue, adjustmentIssue, adjustmentIssue),
+    query(db, `UPDATE notifications SET status = 'held', held_from = status
+      WHERE reference IN (${affected}) AND status IN ('pending', 'retry')
+      AND EXISTS (SELECT 1 FROM orders WHERE reference = notifications.reference AND state IN ('refunded', 'review'))`,
+    ...bindings),
+    query(db, `UPDATE notifications SET status = CASE WHEN message_id IS NOT NULL THEN COALESCE((SELECT status FROM email_events WHERE message_id = notifications.message_id
+        ORDER BY CASE WHEN status = 'delayed' THEN 0 ELSE 1 END DESC, occurred DESC, event_id DESC LIMIT 1), 'sent')
+        ELSE COALESCE(held_from, 'review') END,
+      issue = CASE WHEN message_id IS NULL AND COALESCE(held_from, 'review') = 'review' THEN
+        'Check Resend before resending. The previous request could have been accepted.' ELSE NULL END,
+      held_from = NULL
+      WHERE reference IN (${affected}) AND status = 'held'
+      AND EXISTS (SELECT 1 FROM orders WHERE reference = notifications.reference AND state = 'paid')`,
+    ...bindings),
     query(db, `UPDATE provider_events SET issue = NULL WHERE issue IS NOT NULL AND EXISTS (
       SELECT 1 FROM payment_adjustments a JOIN orders ON (${adjustmentMatchesOrder})
-      WHERE orders.reference = ? AND a.provider = provider_events.provider AND a.event_id = provider_events.event_id
-    )`, reference),
+      WHERE ${scope} AND a.provider = provider_events.provider AND a.event_id = provider_events.event_id
+    )`, ...bindings),
   ];
 }
 
-export async function recordPaymentAdjustment(db, provider, order, event, adjustment) {
-  const { paymentId, providerOrderId, reference, status, occurred } = adjustment;
+export async function recordPaymentAdjustment(db, provider, event, adjustment) {
+  const { paymentId, providerOrderId, reference, status, occurred, disputeId, disputeOutcome, refundedMinor } = adjustment;
+  const scope = `EXISTS (SELECT 1 FROM payment_adjustments a
+    WHERE a.provider = ? AND a.event_id = ? AND (${adjustmentMatchesOrder}))`;
   await db.batch([
-    query(db, `INSERT INTO payment_adjustments (provider, event_id, payment_id, provider_order_id, reference, status, occurred)
-      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, event_id) DO NOTHING`,
-    provider, event.id, paymentId || null, providerOrderId || null, reference || null, status, occurred || Date.now()),
+    query(db, `INSERT INTO payment_adjustments (provider, event_id, payment_id, provider_order_id, reference,
+      status, occurred, dispute_id, dispute_outcome, refunded_minor)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider, event_id) DO NOTHING`,
+    provider, event.id, paymentId || null, providerOrderId || null, reference || null, status, occurred || Date.now(),
+    disputeId || null, disputeOutcome || null, refundedMinor ?? null),
     eventRecord(db, provider, event, providerOrderId || paymentId,
-      order ? null : "Verified payment adjustment awaits a matching order."),
-    ...(order ? paymentHoldStatements(db, order.reference) : []),
+      "Verified payment adjustment awaits a matching order."),
+    ...financialStatements(db, scope, [provider, event.id]),
+    ...["merchant", "customer"].map((recipient) => query(db, `INSERT INTO notifications (reference, recipient, next_attempt)
+      SELECT orders.reference, ?, ? FROM orders WHERE orders.state = 'paid' AND orders.payment_id IS NOT NULL
+        AND ${scope} ON CONFLICT (reference, recipient) DO NOTHING`, recipient, Date.now(), provider, event.id)),
   ]);
 }

@@ -1,6 +1,6 @@
 import { normaliseOrder } from "./checkout-order.js";
 import { checkoutRequestMode, json, parseJsonBody, requireEnv } from "./checkout-shared.js";
-import { assertDatabaseMode, checkoutUnavailable, OrderError, orderDatabase, reserveOrder } from "./orders.js";
+import { assertDatabaseMode, checkoutUnavailable, isCheckoutKey, OrderError, orderDatabase, reserveOrder } from "./orders.js";
 import { startProviderCheckout } from "./order-providers.js";
 
 export async function ordersContext(context, provider) {
@@ -31,11 +31,16 @@ export function orderErrorResponse(error, fallback = checkoutUnavailable) {
 export function createCheckout(provider, validateOrder = normaliseOrder) {
   return async (context) => {
     try {
-      const { db, env, request, test } = await ordersContext(context, provider);
       let input;
+      try {
+        input = await parseJsonBody(context.request);
+        if (!isCheckoutKey(input.checkoutKey)) throw new Error("Refresh the cart before starting checkout.");
+      } catch (error) {
+        throw new OrderError(error.message);
+      }
+      const { db, env, request, test } = await ordersContext(context, provider);
       let order;
       try {
-        input = await parseJsonBody(request);
         order = validateOrder(input, { preview: test });
       } catch (error) {
         throw new OrderError(error.message);

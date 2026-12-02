@@ -1,3 +1,4 @@
+import { paypalCaptureAdjustment, paypalDisputeAdjustments, stripeAdjustment } from "./payment-adjustments.js";
 import {
   createStripeCheckoutSession, paypalAccessToken, paypalBaseUrl,
   paypalOrderPayload, requireEnv, retrieveStripeCheckoutSession, stripeApiRequest,
@@ -64,8 +65,8 @@ export async function verifyPayPalWebhook(env, request, event) {
   return verification.verification_status === "SUCCESS";
 }
 
-async function reconcilePayPal(db, env, order, event, allowCapture = true) {
-  let data = await paypalRequest(env, `/v2/checkout/orders/${encodeURIComponent(order.provider_id)}`);
+async function reconcilePayPal(db, env, order, event, allowCapture = true, existing) {
+  let data = existing || await paypalRequest(env, `/v2/checkout/orders/${encodeURIComponent(order.provider_id)}`);
   const beforeCapture = data.purchase_units?.[0];
   const snapshot = JSON.parse(order.snapshot);
   if (data.id !== order.provider_id || beforeCapture?.reference_id !== order.reference ||
@@ -90,9 +91,16 @@ async function reconcilePayPal(db, env, order, event, allowCapture = true) {
     }
   }
   const unit = data.purchase_units?.[0];
-  const capture = unit?.payments?.captures?.find((payment) => payment.status === "COMPLETED");
+  const capture = unit?.payments?.captures?.find((payment) => ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status));
   if (data.id !== order.provider_id || unit?.reference_id !== order.reference) throw new OrderError(paymentPending, 409);
   if (!capture) return order;
+  const adjustment = paypalCaptureAdjustment(capture);
+  if (adjustment) {
+    await recordPaymentAdjustment(db, "paypal", {
+      id: ["capture-status", capture.id, adjustment.status, adjustment.refundedMinor].join("-"),
+      type: "provider.capture-status",
+    }, { ...adjustment, paymentId: capture.id, providerOrderId: order.provider_id });
+  }
   return recordPayment(db, order, {
     paymentId: capture.id,
     amount: Math.round(Number(capture.amount?.value) * 100),
@@ -108,8 +116,11 @@ export async function reconcileOrder(db, env, order, event, { force = false, all
   if (!order.provider_id) return order;
   if (order.provider === "paypal") return reconcilePayPal(db, env, order, event, allowCapture);
 
-  const session = await retrieveStripeCheckoutSession(env, order.provider_id);
-  if (session.id !== order.provider_id || session.client_reference_id !== order.reference ||
+  return recordStripeSession(db, env, order, await retrieveStripeCheckoutSession(env, order.provider_id), event);
+}
+
+export async function recordStripeSession(db, env, order, session, event) {
+  if (session.id !== order.provider_id || (session.client_reference_id || session.metadata?.reference) !== order.reference ||
       session.livemode !== (order.mode === "live")) throw new OrderError(paymentPending, 409);
   if (session.payment_status === "paid" && session.status === "complete") {
     return recordPayment(db, order, {
@@ -120,6 +131,84 @@ export async function reconcileOrder(db, env, order, event, { force = false, all
   }
   if (session.status === "expired") await cancelOrder(db, order);
   return order;
+}
+
+// Manual verification may attach a missing provider reference only when the provider confirms our own order reference.
+export async function recheckOrder(db, env, order, missingProviderId) {
+  const providerId = order.provider_id || missingProviderId;
+  if (!providerId || !/^[a-z0-9_]{1,200}$/i.test(providerId)) throw new OrderError("Enter a valid provider order reference.");
+  let providerData;
+  let paymentId;
+  if (order.provider === "stripe") {
+    providerData = await retrieveStripeCheckoutSession(env, providerId);
+    if (providerData.id !== providerId || (providerData.client_reference_id || providerData.metadata?.reference) !== order.reference ||
+        providerData.livemode !== (env.ORDER_MODE === "live")) throw new OrderError(paymentPending, 409);
+    if (providerData.status === "complete" && providerData.payment_status === "paid") {
+      paymentId = typeof providerData.payment_intent === "string" ? providerData.payment_intent : providerData.payment_intent?.id;
+    }
+  } else {
+    providerData = await paypalRequest(env, "/v2/checkout/orders/" + encodeURIComponent(providerId));
+    const unit = providerData.purchase_units?.[0];
+    if (providerData.id !== providerId || unit?.reference_id !== order.reference ||
+        (env.PAYPAL_MERCHANT_ID && unit.payee?.merchant_id !== env.PAYPAL_MERCHANT_ID)) throw new OrderError(paymentPending, 409);
+    paymentId = unit.payments?.captures?.find(({ status }) => ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(status))?.id;
+  }
+  if (!order.provider_id) await bindProviderOrder(db, order, providerId, providerData.url);
+  if (!paymentId) {
+    if (order.provider === "stripe" && providerData.status === "expired") await cancelOrder(db, order);
+    return orderByReference(db, order.reference);
+  }
+  if (order.payment_id && paymentId !== order.payment_id) throw new OrderError(paymentPending, 409);
+  const now = Date.now();
+  const observations = [];
+  if (order.provider === "stripe") {
+    const payment = await stripeApiRequest(env, "payment_intents/" + encodeURIComponent(paymentId) + "?expand%5B%5D=latest_charge");
+    if (payment.id !== paymentId || payment.livemode !== (env.ORDER_MODE === "live")) throw new OrderError(paymentPending, 409);
+    if (payment.latest_charge && typeof payment.latest_charge === "object" && payment.latest_charge.amount_refunded > 0) {
+      observations.push(stripeAdjustment({ type: "charge.refunded", created: now / 1000, data: { object: payment.latest_charge } }));
+    }
+    const disputes = await stripeApiRequest(env, "disputes?" + new URLSearchParams({ payment_intent: paymentId, limit: "10" }));
+    if (!Array.isArray(disputes.data) || disputes.has_more) throw new OrderError("Review the full dispute history in Stripe.", 409);
+    for (const dispute of disputes.data) {
+      if ((typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id) !== paymentId) {
+        throw new OrderError(paymentPending, 409);
+      }
+      observations.push(stripeAdjustment({ type: "charge.dispute.closed", created: now / 1000, data: { object: dispute } }));
+    }
+  } else {
+    const capture = await paypalRequest(env, "/v2/payments/captures/" + encodeURIComponent(paymentId));
+    if (capture.id !== paymentId) throw new OrderError(paymentPending, 409);
+    const refund = paypalCaptureAdjustment(capture);
+    if (refund) observations.push(refund);
+    const matches = await paypalRequest(env, "/v1/customer/disputes?" + new URLSearchParams({ disputed_transaction_id: paymentId, page_size: "10" }));
+    if (matches.links?.some((link) => link.rel === "next") || (matches.items?.length || 0) > 10) {
+      throw new OrderError("Review the full dispute history in PayPal.", 409);
+    }
+    for (const item of matches.items || []) {
+      if (!item.dispute_id) throw new OrderError(paymentPending, 409);
+      const dispute = await paypalRequest(env, "/v1/customer/disputes/" + encodeURIComponent(item.dispute_id));
+      if (dispute.dispute_id !== item.dispute_id) throw new OrderError(paymentPending, 409);
+      const matched = paypalDisputeAdjustments(dispute, now).find((adjustment) => adjustment.paymentId === paymentId);
+      if (!matched) throw new OrderError(paymentPending, 409);
+      observations.push(matched);
+    }
+  }
+
+  // A bounded, complete account lookup can supersede unkeyed dispute rows written by migration 0002.
+  if (observations.some((item) => item.disputeId && ["won", "lost"].includes(item.disputeOutcome))) {
+    observations.push({ status: "dispute-resolved", disputeOutcome: "legacy-verified", occurred: now });
+  }
+  for (const item of observations) {
+    await recordPaymentAdjustment(db, order.provider, {
+      id: ["verified", paymentId, item.disputeId, item.status, item.disputeOutcome, item.refundedMinor,
+        item.disputeId || item.disputeOutcome === "legacy-verified" ? item.occurred || now : null]
+        .filter((part) => part != null).join("-"),
+      type: "provider.financial-review",
+    }, { ...item, paymentId, providerOrderId: providerId, reference: order.reference, occurred: item.occurred || now });
+  }
+  const bound = { ...order, provider_id: providerId };
+  if (order.provider === "stripe") return recordStripeSession(db, env, bound, providerData);
+  return reconcilePayPal(db, env, bound, undefined, false, providerData);
 }
 
 export async function capturePayPal(db, env, order, checkoutKey) {
@@ -149,19 +238,11 @@ export async function cancelProviderCheckout(db, env, key) {
 }
 
 export async function acceptPaymentEvent(db, env, provider, event, providerId, reference, adjustment = null) {
-  let order = providerId && await orderByProvider(db, provider, providerId);
   if (adjustment) {
-    if (!order && adjustment.paymentId) {
-      order = await query(db, "SELECT * FROM orders WHERE provider = ? AND payment_id = ?", provider, adjustment.paymentId).first();
-    }
-    if (!order && reference) {
-      const candidate = await orderByReference(db, reference);
-      if (candidate?.provider === provider) order = candidate;
-    }
-    if (order && order.mode !== env.ORDER_MODE) throw new OrderError("Payment does not match this environment.", 409);
-    await recordPaymentAdjustment(db, provider, order, event, { ...adjustment, reference });
+    await recordPaymentAdjustment(db, provider, event, { ...adjustment, providerOrderId: adjustment.providerOrderId || providerId, reference });
     return;
   }
+  let order = providerId && await orderByProvider(db, provider, providerId);
   if (!order && reference) {
     const candidate = await orderByReference(db, reference);
     if (candidate?.provider === provider && !candidate.provider_id && providerId) {
@@ -186,25 +267,31 @@ export async function acceptPaymentEvent(db, env, provider, event, providerId, r
 export async function reconcileDueOrders(db, env, provider = null) {
   const now = Date.now();
   const { results } = await query(db, `SELECT * FROM orders
-    WHERE mode = ? AND state = 'pending' AND next_check <= ? AND (? IS NULL OR provider = ?) ORDER BY next_check LIMIT 3`, env.ORDER_MODE, now, provider, provider).all();
-  for (const order of results) {
+    WHERE mode = ? AND (state = 'pending' OR (state IN ('review', 'refunded') AND financial_status IS NOT NULL
+      AND payment_id IS NULL AND provider_id IS NOT NULL)) AND next_check <= ?
+      AND (? IS NULL OR provider = ?) ORDER BY next_check LIMIT 3`, env.ORDER_MODE, now, provider, provider).all();
+  const claimUntil = now + 5 * 60_000;
+  for (const candidate of results) {
+    const order = await query(db, `UPDATE orders SET next_check = ?
+      WHERE reference = ? AND next_check <= ? AND state = ? RETURNING *`, claimUntil, candidate.reference, now, candidate.state).first();
+    if (!order) continue;
     if (!order.provider_id && now - order.created >= DAY) {
       await query(db, "UPDATE orders SET state = 'review', issue = ? WHERE reference = ? AND state = 'pending'",
         "Checkout creation was interrupted before a provider reference was saved.", order.reference).run();
       continue;
     }
-    if (order.provider === "paypal" && !order.capture_requested && now - order.created >= 3 * DAY) {
+    if (order.provider === "paypal" && order.state === "pending" && !order.capture_requested && now - order.created >= 3 * DAY) {
       await cancelOrder(db, order);
       continue;
     }
     const interval = order.capture_requested ? 5 * 60_000 : 30 * 60_000;
     try {
-      await reconcileOrder(db, env, order);
-      await query(db, "UPDATE orders SET next_check = ?, issue = NULL WHERE reference = ? AND state = 'pending'",
-        now + interval, order.reference).run();
+      await reconcileOrder(db, env, order, undefined, { allowCapture: order.state === "pending" });
+      await query(db, "UPDATE orders SET next_check = ?, issue = CASE WHEN state = 'pending' THEN NULL ELSE issue END WHERE reference = ? AND next_check = ?",
+        now + interval, order.reference, claimUntil).run();
     } catch {
-      await query(db, "UPDATE orders SET next_check = ?, issue = ? WHERE reference = ? AND state = 'pending'",
-        now + interval, "Could not reconcile with payment provider. Automatic retry scheduled.", order.reference).run();
+      await query(db, "UPDATE orders SET next_check = ?, issue = COALESCE(issue, ?) WHERE reference = ? AND next_check = ?",
+        now + interval, "Could not reconcile with payment provider. Automatic retry scheduled.", order.reference, claimUntil).run();
     }
   }
 }

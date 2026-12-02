@@ -26,15 +26,16 @@ export default {
       }
     }
 
-    // Sending a previously recorded order does not need either payment provider.
-    await process("order-notifications", () => deliverDueNotifications(db, env));
     for (const provider of providers) {
       await process(`reconcile-${provider}`, () => reconcileDueOrders(db, env, provider));
     }
     if (providers.length) {
       const provider = providers[Math.floor(Date.now() / (5 * 60_000)) % providers.length];
       await process(`sweep-${provider}`, () => sweepProviderActivity(db, env, provider));
+      if (provider === "stripe") await process("sweep-stripe-adjustments", () => sweepProviderActivity(db, env, "stripe-adjustments"));
     }
+    // A provider failure must never prevent sending an already recorded order.
+    await process("order-notifications", () => deliverDueNotifications(db, env));
     await process("order-cleanup", () => db.batch([
       query(db, "DELETE FROM email_events WHERE occurred < ?", Date.now() - 14 * DAY),
       query(db, "DELETE FROM orders WHERE mode = ? AND state = 'expired' AND created < ? AND payment_id IS NULL", env.ORDER_MODE, Date.now() - 30 * DAY),

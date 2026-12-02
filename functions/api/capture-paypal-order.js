@@ -1,13 +1,16 @@
 import { json, parseJsonBody, paypalEnvironment, verifyOrderToken } from "../../src/checkout-shared.js";
 import { capturePayPal } from "../../src/order-providers.js";
 import { ordersContext, orderErrorResponse } from "../../src/order-http.js";
-import { bindProviderOrder, orderByProvider, OrderError, paymentPending, reserveOrder } from "../../src/orders.js";
+import { bindProviderOrder, isCheckoutKey, orderByProvider, OrderError, paymentPending, reserveOrder } from "../../src/orders.js";
 
 export async function onRequestPost(context) {
   try {
-    const { db, env, request, test } = await ordersContext(context, "paypal");
-    const { orderID, orderToken } = await parseJsonBody(request);
-    if (typeof orderID !== "string" || typeof orderToken !== "string") throw new OrderError("Missing PayPal order reference.");
+    const { orderID, orderToken } = await parseJsonBody(context.request).catch(() => ({}));
+    if (typeof orderID !== "string" || !/^[a-z0-9-]{1,80}$/i.test(orderID) ||
+        (!isCheckoutKey(orderToken) && (typeof orderToken !== "string" || !/^[a-z0-9_-]+\.[a-z0-9_-]{43}$/i.test(orderToken)))) {
+      throw new OrderError("Missing PayPal order reference.");
+    }
+    const { db, env, test } = await ordersContext(context, "paypal");
     let row = await orderByProvider(db, "paypal", orderID);
     let key = orderToken;
     // Carry signed checkout sessions from the previous release through cutover.

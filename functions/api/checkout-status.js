@@ -1,12 +1,13 @@
 import { json, parseJsonBody } from "../../src/checkout-shared.js";
 import { ordersContext, orderErrorResponse } from "../../src/order-http.js";
-import { query } from "../../src/orders.js";
+import { isCheckoutKey, query } from "../../src/orders.js";
 
 export async function onRequestPost(context) {
   try {
-    const { db, request, env } = await ordersContext(context);
-    const { checkoutKey } = await parseJsonBody(request);
-    if (typeof checkoutKey !== "string" || checkoutKey.length !== 36) return json(400, { error: "Missing checkout reference." });
+    const data = await parseJsonBody(context.request, 1024).catch(() => ({}));
+    if (!isCheckoutKey(data.checkoutKey)) return json(400, { error: "Missing checkout reference." });
+    const { checkoutKey } = data;
+    const { db, env } = await ordersContext(context);
     const order = await query(db, `SELECT state, provider, provider_id, payment_id, checkout_url, capture_requested
       FROM orders WHERE mode = ? AND checkout_key = ?`, env.ORDER_MODE, checkoutKey).first();
     if (!order) return json(200, { state: "missing" });

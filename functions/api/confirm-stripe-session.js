@@ -1,6 +1,6 @@
 import { isLegacyStripeSession, recoverLegacyStripeOrder } from "../../src/legacy-stripe-order.js";
 import { ordersContext } from "../../src/order-http.js";
-import { reconcileOrder } from "../../src/order-providers.js";
+import { recordStripeSession } from "../../src/order-providers.js";
 import { orderByProvider, paymentPending } from "../../src/orders.js";
 import {
   json,
@@ -16,11 +16,13 @@ import {
 */
 export async function onRequestGet(context) {
   try {
-    const { db, env, test: preview } = await ordersContext(context, "stripe");
     const sessionId = new URL(context.request.url).searchParams.get("session_id") || "";
+    if (!/^cs_(?:test|live)_[a-z0-9_]{1,180}$/i.test(sessionId)) return json(400, { paid: false, error: paymentPending });
+    const { db, env, test: preview } = await ordersContext(context, "stripe");
+    if (sessionId.startsWith("cs_test_") !== preview) return json(400, { paid: false, error: paymentPending });
     const session = await retrieveStripeCheckoutSession(context.env, sessionId);
 
-    if (session.status !== "complete" || session.payment_status !== "paid" || (preview && session.livemode !== false)) {
+    if (session.id !== sessionId || session.status !== "complete" || session.payment_status !== "paid" || session.livemode !== !preview) {
       return json(400, {
         paid: false,
         error: "Stripe payment has not been confirmed as paid.",
@@ -29,8 +31,9 @@ export async function onRequestGet(context) {
       });
     }
 
-    const order = isLegacyStripeSession(session) ? await recoverLegacyStripeOrder(db, env, session) : await orderByProvider(db, "stripe", sessionId);
-    if (!order || (await reconcileOrder(db, env, order)).state !== "paid") {
+    let order = isLegacyStripeSession(session) ? await recoverLegacyStripeOrder(db, env, session) : await orderByProvider(db, "stripe", sessionId);
+    if (order && !order.payment_id) order = await recordStripeSession(db, env, order, session);
+    if (order?.state !== "paid") {
       return json(409, { paid: false, error: paymentPending });
     }
 
