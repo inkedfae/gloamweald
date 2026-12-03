@@ -30,6 +30,18 @@
     },
     {
       "src": "assets/images/catalogue/dragonback_micro_bracelet_2.jpg",
+      "alt": "Persian Dragonback micromaille bracelet worn on a wrist"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_worn_3.jpg",
+      "alt": "Persian Dragonback micromaille bracelet on a wrist beside a dark jacket"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_worn.jpg",
+      "alt": "Persian Dragonback micromaille bracelet on a wrist with the hand tucked into a pocket"
+    },
+    {
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_tbd.jpg",
       "alt": "Persian Dragonback micromaille bracelet held in a hand for scale"
     },
     {
@@ -45,7 +57,7 @@
       "alt": "Persian Dragonback micromaille bracelet with the straight toggle bar and ring unfastened"
     },
     {
-      "src": "assets/images/catalogue/dragonback_micro_bracelet_toggle2.jpg",
+      "src": "assets/images/catalogue/dragonback_micro_bracelet_toggle_tbd.jpg",
       "alt": "Persian Dragonback micromaille bracelet with its straight-bar toggle fastened"
     }
   ],
