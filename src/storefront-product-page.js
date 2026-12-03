@@ -85,8 +85,9 @@ function productPageAnchor(id) {
 
 function productPageSelections(form) {
   const data = new FormData(form);
+  const length = data.get("length");
   return {
-    length: data.get("length") || "",
+    length: (length === "custom" ? data.get("customLength") : length) || "",
     clasp: data.get("clasp") || "",
     pendant: data.get("pendant") || "",
     extender: data.get("extender") || "no",
@@ -94,25 +95,27 @@ function productPageSelections(form) {
 }
 
 function setFormControlValue(form, name, value) {
-  if (value === undefined || value === null || value === "") return;
+  if (value === undefined || value === null || value === "") return false;
 
   const controls = Array.from(form.querySelectorAll(`[name="${name}"]`));
-  if (!controls.length) return;
+  if (!controls.length) return false;
 
   if (controls.length === 1 && controls[0].tagName === "SELECT") {
     const control = controls[0];
-    if (Array.from(control.options).some((option) => option.value === String(value))) {
-      control.value = String(value);
-    }
-    return;
+    if (!Array.from(control.options).some((option) => option.value === String(value))) return false;
+    control.value = String(value);
+    return true;
   }
 
   const matching = controls.find((control) => control.value === String(value));
   if (matching && "checked" in matching) {
     matching.checked = true;
+    return true;
   } else if (controls.length === 1 && controls[0].type !== "radio") {
     controls[0].value = String(value);
+    return true;
   }
+  return false;
 }
 
 function extenderControlValue(product, value) {
@@ -135,7 +138,11 @@ function applyCartEditParams(form, product) {
     : null;
   const savedSelections = editItem?.selections || {};
 
-  setFormControlValue(form, "length", params.get("length") || savedSelections.length?.value);
+  const length = params.get("length") || savedSelections.length?.value;
+  const presetSelected = setFormControlValue(form, "length", length);
+  if (setFormControlValue(form, "customLength", length) && !presetSelected) {
+    setFormControlValue(form, "length", "custom");
+  }
   setFormControlValue(form, "clasp", params.get("clasp") || savedSelections.clasp?.id);
   setFormControlValue(form, "pendant", params.get("pendant") || savedSelections.pendant?.id);
 
@@ -218,6 +225,12 @@ function updateProductPurchaseForm(form) {
   const product = productById(form.dataset.productId);
   if (!product) return;
 
+  const customLength = form.querySelector("[data-custom-length-field]");
+  if (customLength) {
+    const active = form.querySelector('[name="length"][value="custom"]').checked;
+    customLength.hidden = !active;
+    customLength.querySelector("select").disabled = !active;
+  }
   const selections = productPageSelections(form);
   updatePendantGallery(product, selections.pendant);
   updateExtenderSelection(form, product, selections);
@@ -442,7 +455,11 @@ export function initialiseProductPage() {
 
   document.addEventListener("change", (event) => {
     const form = event.target.closest("[data-product-form]");
-    if (form) updateProductPurchaseForm(form);
+    if (!form) return;
+    if (event.target.name === "length" && event.target.value !== "custom") {
+      setFormControlValue(form, "customLength", event.target.value);
+    }
+    updateProductPurchaseForm(form);
   });
 
   document.addEventListener("submit", async (event) => {

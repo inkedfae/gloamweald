@@ -1,4 +1,4 @@
-import { CURRENCY } from "./src/money.js";
+import { CURRENCY, toCents } from "./src/money.js";
 import "./site-shell.js";
 import {
   CHECKOUT_SHIPPING_METHODS,
@@ -238,7 +238,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
 
     subtotalNode.textContent = money.format(subtotal);
     shippingNode.textContent = needsQuote ? "Quote required" : money.format(shippingAmount);
-    totalNode.textContent = needsQuote ? "Quote required" : money.format(subtotal + shippingAmount);
+    totalNode.textContent = needsQuote ? "Quote required" : money.format((toCents(subtotal) + toCents(shippingAmount)) / 100);
 
     if (shippingNote) {
       const detail = checkoutShippingDescription(currentShippingId());
@@ -308,7 +308,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     const subtotal = cartSubtotal();
     const shippingId = currentShippingId();
     const shippingAmount = currentShippingAmount(subtotal);
-    const total = shippingAmount === null ? subtotal : subtotal + shippingAmount;
+    const total = shippingAmount === null ? subtotal : (toCents(subtotal) + toCents(shippingAmount)) / 100;
 
     const customer = {
       name: String(formData.get("name") || "").trim(),

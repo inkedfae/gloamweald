@@ -5,26 +5,6 @@
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished bracelet length",
       "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": true,
-        "options": [
-          {
-            "value": 3,
-            "label": "3 cm",
-            "priceDelta": 0
-          },
-          {
-            "value": 5,
-            "label": "5 cm",
-            "priceDelta": 1
-          },
-          {
-            "value": 7,
-            "label": "7 cm",
-            "priceDelta": 2
-          }
-        ]
-      },
       "provisionalLength": {
         "label": "Finished bracelet length",
         "ranges": [
@@ -113,6 +93,6 @@
       }
     }
   },
-  "lengthHelp": "Finished length is measured from end-to-end, inclusive of clasp/s.",
+  "lengthHelp": "Each piece is handcrafted to your selected finished length, measured end to end including the clasp and standard hardware.",
   "defaultTolerance": "The finished length may vary slightly depending on the weave and hardware."
 }

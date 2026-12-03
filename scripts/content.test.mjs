@@ -94,7 +94,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
   t.after(dispose);
   const product = "content/products/fixture-pricing.json";
   const ordinary = { id: "fixture-pricing", name: "Fixture pricing", publication: "published", orderable: true,
-    type: "bracelets", price: { amount: 20 }, includedClaspId: "fixture-standard",
+    type: "necklaces", price: { amount: 20 }, includedClaspId: "fixture-standard",
     claspOptions: { "fixture-standard": { name: "Fixture clasp" }, "fixture-alt": { name: "Unusual clasp" } },
     alternativeClasps: { "fixture-alt": { priceDelta: -5, supportsExtender: true } },
     customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", priceDelta: 0 }] } },
@@ -102,11 +102,8 @@ test("resolved option combinations, shipping roles and interrupted publication a
   await write(product, ordinary);
   await write("content/products/fixture-sized.json", {
     id: "fixture-sized", name: "Fixture sized", publication: "published", orderable: true, type: "bracelets",
-    preset: "standard-bracelet", lengthPrices: { "19": 23, "21": 24 }, defaultLengthCm: 19,
-  });
-  await edit("content/settings/product-presets.json", (data) => {
-    data.products["standard-bracelet"].extender.options[0].priceDelta = 0.75;
-    return data;
+    preset: "standard-bracelet", presetLengths: [19, 21],
+    lengthPrices: { 19: 23, 20.5: 23.5, 21: 24 }, defaultLengthCm: 19,
   });
   let result = run("--original-images");
   assert.equal(result.status, 0, result.stderr);
@@ -114,7 +111,8 @@ test("resolved option combinations, shipping roles and interrupted publication a
   const catalogue = await import(pathToFileURL(path.join(root, "dist/src/product-catalog.js")));
   const sized = catalogue.productById("fixture-sized");
   assert.equal(catalogue.configuredUnitAmount(sized,
-    catalogue.normaliseProductConfiguration(sized, { length: 21, extender: 3 })), 24.75);
+    catalogue.normaliseProductConfiguration(sized, { length: 20.5 })), 23.5);
+  assert.throws(() => catalogue.normaliseProductConfiguration(sized, { length: 21, extender: 3 }), /Bracelet extenders/);
   const previousOutput = await output("index.html");
   await fs.rename(path.join(root, "dist"), path.join(root, ".gloamweald-build-previous"));
   await write(".gloamweald-build-lock", "2147483646");
@@ -131,7 +129,10 @@ test("resolved option combinations, shipping roles and interrupted publication a
       /Offer this option before overriding/],
     [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", compatibleClaspIds: ["unknown"] }] } } }, /Clasp "unknown"/],
     [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm" }, { value: 6, label: "Same" }] } } }, /Duplicate effective extender/],
+    [{ type: "bracelets" }, /Remove bracelet extender settings/],
     [{ price: undefined, lengthPrices: { "19": 20 }, defaultLengthCm: 20 }, /Choose one of the listed lengths/],
+    [{ price: undefined, lengthPrices: { 19: 20 }, presetLengths: [19, 20], defaultLengthCm: 19 }, /Add a price for 20 cm/],
+    [{ price: undefined, lengthPrices: { 19: 20, 21: 22 }, presetLengths: [19], defaultLengthCm: 21 }, /Choose one of the presetLengths/],
   ]) {
     await write(product, { ...ordinary, ...overrides });
     result = run("--validate");

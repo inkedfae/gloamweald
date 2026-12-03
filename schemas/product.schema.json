@@ -58,11 +58,27 @@
       "minProperties": 1,
       "description": "Full AUD price by finished length in centimetres."
     },
+    "presetLengths": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Length buttons in display order. Include the default and price each entry in lengthPrices. Any additional priced length enables the custom dropdown."
+    },
     "defaultLengthCm": {
-      "description": "Default selected length in centimetres. Must be a key in lengthPrices.",
+      "description": "Default selected length in centimetres. Must be priced and included among the presetLengths when those are specified.",
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 1000
+    },
+    "sizingNote": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Optional product-specific sizing guidance shown beside the length selector."
     },
     "price": {
       "type": "object",

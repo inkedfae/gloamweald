@@ -5,12 +5,17 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
+  "presetLengths": [
+    17,
+    19
+  ],
   "lengthPrices": {
     "17": 50,
     "19": 55,
     "21": 60
   },
   "defaultLengthCm": 19,
+  "sizingNote": "Measure a bracelet you already own end to end, including the clasp.",
   "storyIds": [],
   "description": "Replace this with a description of your piece.",
   "images": [],

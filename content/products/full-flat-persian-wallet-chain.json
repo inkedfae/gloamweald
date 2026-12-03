@@ -5,6 +5,12 @@
   "orderable": true,
   "type": "wallet-chains",
   "preset": "standard-wallet-chain",
+  "presetLengths": [
+    45,
+    55,
+    65,
+    75
+  ],
   "lengthPrices": {
     "45": 137,
     "55": 164,

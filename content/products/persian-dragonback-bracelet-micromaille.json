@@ -5,6 +5,15 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
+  "presetLengths": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+  ],
   "lengthPrices": {
     "16": 245,
     "17": 258,

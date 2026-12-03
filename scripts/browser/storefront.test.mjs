@@ -49,6 +49,42 @@ test("shop filters, keyboard gallery, product options, and cart edit work at nor
   assert.equal(await page.locator('[name="length"]:checked').getAttribute("value"), "75");
 });
 
+test("custom lengths share prices with presets and are restored when editing the cart", async (t) => {
+  const { page, visit } = await setup(t, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  await visit(product);
+  const custom = page.getByRole("radio", { name: "Custom length" });
+  const dropdown = page.getByRole("combobox", { name: "Choose a custom length" });
+  const amount = page.locator("[data-price-summary] .summary-total dd");
+  await page.getByRole("radio", { name: /60 cm/ }).waitFor();
+  assert.equal(await dropdown.isVisible(), false);
+  assert.equal(await amount.innerText(), "$20.00");
+
+  await page.locator('.size-option:has([name="length"][value="75"])').click();
+  await custom.press("Space");
+  assert.equal(await dropdown.isVisible(), true);
+  assert.equal(await dropdown.inputValue(), "75");
+  assert.equal(await amount.innerText(), "$24.00");
+
+  for (const [length, price] of [["55", "$18.50"], ["80", "$27.50"], ["61", "$20.50"]]) {
+    await dropdown.selectOption(length);
+    assert.equal(await amount.innerText(), price);
+  }
+  await page.locator('.size-option:has([name="length"][value="60"])').click();
+  assert.equal(await dropdown.isVisible(), false);
+  assert.equal(await amount.innerText(), "$20.00");
+  await custom.press("Space");
+  await dropdown.selectOption("61");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  assert.match(await page.locator(".cart-line").innerText(), /61 cm/);
+  assert.equal(await page.locator("[data-cart-subtotal]").innerText(), "$20.50");
+  await page.getByRole("link", { name: "Adjust" }).click();
+  await page.getByRole("button", { name: "Update cart" }).waitFor();
+  assert.equal(await custom.isChecked(), true);
+  assert.equal(await dropdown.inputValue(), "61");
+  assert.equal(await amount.innerText(), "$20.50");
+});
+
 test("saved price changes, removed options, and interrupted checkout are apparent", async (t) => {
   const { page, visit } = await setup(t, {}, {
     "/api/checkout-status": { state: "pending", provider: "stripe", canCancel: true, resumeUrl: "https://checkout.stripe.com/c/fixture" },

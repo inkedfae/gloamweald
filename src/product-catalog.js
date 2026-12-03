@@ -1,4 +1,4 @@
-import { CURRENCY } from "./money.js";
+import { CURRENCY, toCents } from "./money.js";
 import data from "./catalogue-data.js";
 
 export { CURRENCY as CATALOG_CURRENCY };
@@ -56,7 +56,7 @@ export const storiesById = new Map(data.stories.map((story) => [story.id, story]
 export const PRODUCT_COMPONENTS = Object.freeze(data.settings.components);
 const { products: presets, lengthHelp, defaultTolerance } = data.settings.presets;
 
-function pricedLengths(preset, lengthPrices, defaultLengthCm, overrides) {
+function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, overrides) {
   return {
     enabled: true,
     required: true,
@@ -66,6 +66,7 @@ function pricedLengths(preset, lengthPrices, defaultLengthCm, overrides) {
     toleranceNote: defaultTolerance,
     ...overrides,
     defaultValue: defaultLengthCm,
+    presetValues,
     options: Object.entries(lengthPrices).map(([key, retailPrice]) => {
       const value = Number(key);
       const inches = preset.inches?.[value];
@@ -116,6 +117,7 @@ function resolveProduct({
   pendantId,
   lengthPrices,
   defaultLengthCm,
+  presetLengths: presetValues,
   placeholderPrice = false,
   price = { currency: CURRENCY },
   orderable = false,
@@ -125,7 +127,7 @@ function resolveProduct({
   const isWalletChain = preset.pairedHardware === true;
   const defaultClasp = includedClaspId || preset.includedClaspId;
   const length = lengthPrices
-    ? pricedLengths(preset, lengthPrices, defaultLengthCm, details.customisation?.length)
+    ? pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, details.customisation?.length)
     : details.customisation?.length ?? (details.useStandardLengths ? presetLengths(preset.provisionalLength) : undefined);
   const provisionalLength = Boolean(details.useStandardLengths && !lengthPrices);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
@@ -173,7 +175,9 @@ function resolveProduct({
       pendant: details.customisation?.pendant ?? (pendantId
         ? removablePendant(pendantId, { none: { images: [] } })
         : undefined),
-      extender: details.customisation?.extender ?? (length?.enabled ? preset.extender : undefined),
+      ...(details.type !== "bracelets" && {
+        extender: details.customisation?.extender ?? (length?.enabled ? preset.extender : undefined),
+      }),
     },
   };
 }
@@ -283,7 +287,7 @@ function normalisePriceDelta(value) {
   if (!Number.isFinite(amount)) {
     throw new Error("Invalid customisation price adjustment.");
   }
-  return Math.round(amount * 100) / 100;
+  return toCents(amount) / 100;
 }
 
 function quantityValue(value) {
@@ -418,7 +422,8 @@ export function pendantOptionsForProduct(product) {
 
 export function findLengthOption(product, value) {
   const wanted = selectedValue(value);
-  return lengthOptionsForProduct(product).find((option) => valuesMatch(option.value, wanted)) || null;
+  if (typeof wanted !== "number" && (typeof wanted !== "string" || !/^\d+(?:\.\d+)?$/.test(wanted))) return null;
+  return lengthOptionsForProduct(product).find((option) => option.value === Number(wanted)) || null;
 }
 
 export function findClaspOption(product, id) {
@@ -531,7 +536,7 @@ export function normaliseProductConfiguration(product, selections = {}) {
       id: option.id,
       label: option.label || option.name,
       priceDelta: normalisePriceDelta(option.priceDelta),
-      supportsExtender: option.supportsExtender !== false,
+      ...(product.type !== "bracelets" && { supportsExtender: option.supportsExtender !== false }),
     };
   }
 
@@ -569,6 +574,9 @@ export function normaliseProductConfiguration(product, selections = {}) {
       priceDelta: wantsExtender ? normalisePriceDelta(extenderOption.priceDelta) : 0,
     };
   } else if (requestedExtender && requestedExtender !== "no") {
+    if (product.type === "bracelets") {
+      throw new Error("Bracelet extenders are no longer available. Choose a finished bracelet length.");
+    }
     throw new Error("Extenders are not available for this product.");
   }
 
@@ -580,11 +588,11 @@ export function configuredUnitAmount(product, configuration = {}) {
   if (base === null) return null;
 
   const additions = Object.values(configuration).reduce(
-    (total, option) => total + normalisePriceDelta(option?.priceDelta),
+    (total, option) => total + toCents(normalisePriceDelta(option?.priceDelta)),
     0,
   );
 
-  const total = Math.round((base + additions) * 100) / 100;
+  const total = (toCents(base) + additions) / 100;
   if (total < 0) throw new Error("This configuration has an invalid price.");
   return total;
 }
@@ -635,7 +643,7 @@ export function configuredCartLine(input = {}, options = {}) {
     basePrice,
     finalUnitPrice,
     price: finalUnitPrice,
-    lineTotal: Math.round(finalUnitPrice * quantity * 100) / 100,
+    lineTotal: (toCents(finalUnitPrice) * quantity) / 100,
     selections: configuration,
     lineSummary: selectionSummary(configuration),
     product,

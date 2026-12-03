@@ -35,7 +35,7 @@ export function renderProductTypePage() {
       <p>${escapeHtml(config.description)}</p>
     </header>
     <section class="section shop-section">
-      <details class="type-buying-guide">
+      <details class="type-buying-guide" id="sizing-guide" ${location.hash === "#sizing-guide" ? "open" : ""}>
         <summary>${escapeHtml(config.buyingGuideTitle || "Sizing & customisation guide")}</summary>
         <ul>
           ${(config.buyingGuide || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}

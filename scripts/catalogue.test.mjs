@@ -39,6 +39,7 @@ test("individual length pricing and local hardware choices use server-owned amou
   assert.equal(configuredUnitAmount(sized, configured), 30.25);
   assert.equal(productDisplayPrice(sized), "$23–$29 AUD");
   assert.throws(() => normaliseProductConfiguration(sized,{length:99}), /valid finished length/);
+  assert.throws(() => normaliseProductConfiguration(sized,{length:17.00001}), /valid finished length/);
 });
 
 test("each live checkout uses catalogue amounts and each retired URL remains recognisable", () => {

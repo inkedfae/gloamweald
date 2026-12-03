@@ -1,4 +1,4 @@
-import { CURRENCY } from "./money.js";
+import { CURRENCY, toCents } from "./money.js";
 import { checkoutConfiguredLineItem } from "./product-catalog.js";
 import { CHECKOUT_SHIPPING_METHODS, checkoutShippingAmount } from "./shipping.js";
 
@@ -55,7 +55,6 @@ function normaliseItems(input, preview) {
     const existing = lines.get(line.cartKey);
     if (existing) {
       existing.quantity = Math.min(10, existing.quantity + line.quantity);
-      existing.lineTotal = existing.unitAmount * existing.quantity;
     } else {
       lines.set(line.cartKey, line);
     }
@@ -63,7 +62,7 @@ function normaliseItems(input, preview) {
 
   const items = [...lines.values()].map((line) => ({
     ...line,
-    lineTotal: Math.round(line.unitAmount * line.quantity * 100) / 100,
+    lineTotal: (toCents(line.unitAmount) * line.quantity) / 100,
   }));
 
   if (!items.length) throw new Error("Cart is empty.");
@@ -111,7 +110,8 @@ function orderReference() {
 export function normaliseOrder(input, { preview = false } = {}) {
   const items = normaliseItems(input, preview);
   const customer = normaliseCustomer(input.customer);
-  const subtotal = items.reduce((total, item) => total + item.lineTotal, 0);
+  const subtotalCents = items.reduce((total, item) => total + toCents(item.lineTotal), 0);
+  const subtotal = subtotalCents / 100;
   const shippingId = safeText(input.shippingId || "au-standard", 80);
 
   if (shippingId === "pickup") {
@@ -121,7 +121,7 @@ export function normaliseOrder(input, { preview = false } = {}) {
   const shipping = checkoutShippingForOrder(shippingId, subtotal, customer.country);
   assertAustralianAddress(customer, shipping);
 
-  const total = Math.round((subtotal + shipping.amount) * 100) / 100;
+  const total = (subtotalCents + toCents(shipping.amount)) / 100;
 
   return {
     reference: orderReference(),

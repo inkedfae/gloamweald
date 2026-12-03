@@ -5,6 +5,12 @@
   "orderable": true,
   "type": "necklaces",
   "preset": "standard-necklace",
+  "presetLengths": [
+    41,
+    46,
+    51,
+    56
+  ],
   "lengthPrices": {
     "41": 139,
     "46": 153,

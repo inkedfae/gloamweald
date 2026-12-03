@@ -153,7 +153,7 @@ export async function loadContent() {
     if (id !== type.slug) route("content/settings/catalogue.json", `types.${id}`, "/types/" + id);
   }
   for (const entry of products) {
-    const { file, publication, id, collection, legacySlugs, storyIds, lengthPrices, customisation } = entry;
+    const { file, publication, id, collection, legacySlugs, storyIds, lengthPrices, presetLengths, customisation } = entry;
     if (publication === "archived" && !entry.name) error(file, "name", "Keep the name for archived URLs and saved carts.");
     if (entry.type && !Object.hasOwn(settings.types, entry.type)) error(file, "type", `Unknown type "${entry.type}".`);
     if (entry.preset && !Object.hasOwn(presets.products, entry.preset)) error(file, "preset", `Unknown preset "${entry.preset}".`);
@@ -167,6 +167,10 @@ export async function loadContent() {
     if (entry.defaultLengthCm !== undefined && !lengthPrices) {
       error(file, "defaultLengthCm", "Use this with lengthPrices. For custom lengths, use customisation.length.defaultValue.");
     }
+    if (presetLengths && !lengthPrices) error(file, "presetLengths", "Price each preset length in lengthPrices.");
+    if (presetLengths && customisation?.length?.inputType === "select") {
+      error(file, "customisation.length.inputType", "Preset lengths use buttons. Remove the select override.");
+    }
     if (Object.hasOwn(entry.alternativeClasps || {}, entry.includedClaspId || preset?.includedClaspId || "")) {
       error(file, "alternativeClasps", "Keep the included clasp out of the alternative list.");
     }
@@ -179,6 +183,9 @@ export async function loadContent() {
     }
     if (customisation?.extender?.options?.length && (customisation.extender.lengthCm !== undefined || customisation.extender.priceDelta !== undefined)) {
       error(file, "customisation.extender", "Choose an extender options list or single-length settings.");
+    }
+    if (entry.type === "bracelets" && customisation?.extender) {
+      error(file, "customisation.extender", "Remove bracelet extender settings. Configure finished bracelet lengths instead.");
     }
     if (publication === "published") {
       if (!entry.images?.length) warn(file, "images", "Add a product photograph when available.");
@@ -204,6 +211,14 @@ export async function loadContent() {
       const lengths = Object.keys(lengthPrices).map(Number);
       if (new Set(lengths).size !== lengths.length) error(file, "lengthPrices", "Two keys specify the same length.");
       if (!lengths.includes(entry.defaultLengthCm)) error(file, "defaultLengthCm", "Choose one of the listed lengths.");
+      if (presetLengths) {
+        for (const value of presetLengths) {
+          if (!lengths.includes(value)) error(file, "presetLengths", `Add a price for ${value} cm in lengthPrices.`);
+        }
+        if (!presetLengths.includes(entry.defaultLengthCm)) {
+          error(file, "defaultLengthCm", "Choose one of the presetLengths for the default selection.");
+        }
+      }
       if (entry.price?.amount !== undefined) error(file, "price.amount", "Use a fixed price or lengthPrices.");
       if (customisation?.length?.options || customisation?.length?.defaultValue !== undefined || customisation?.length?.enabled === false || customisation?.length?.required === false) {
         error(file, "customisation.length", "Use lengthPrices to supply the lengths, prices and default length.");
