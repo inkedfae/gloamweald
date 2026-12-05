@@ -5,16 +5,29 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
-  "lengthPrices": {
-    "16": 76,
-    "17": 81,
-    "18": 86,
-    "19": 86,
-    "20": 91,
-    "21": 96,
-    "22": 96
+  "lengthPricing": {
+    "method": "per-repeat",
+    "presetCounts": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "defaultCount": 10,
+    "minCount": 7,
+    "maxCount": 13,
+    "referenceCount": 11,
+    "referenceLengthCm": 21.2,
+    "lengthPerRepeatCm": 1.611,
+    "referenceRetail": 105.8042,
+    "ratePerRepeat": 5.6057,
+    "roundTo": 1,
+    "sameLengthClaspIds": [],
+    "estimatedClaspOffsetsCm": {
+      "toggle": -2.5
+    }
   },
-  "defaultLengthCm": 19,
   "productFamily": "barbed-celtic-visions-bracelet",
   "weave": "Modified Celtic Visions - Barbed",
   "profile": "heavy",

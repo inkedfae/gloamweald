@@ -4,42 +4,31 @@ The storefront stores a private order snapshot before PayPal or Stripe can accep
 
 ## Cloudflare Pages preview
 
-The existing `gloamweald` project builds `main` as a static site with `exit 0`. The refactor needs a Node build to generate `dist/src/catalogue-data.js` before Pages bundles its Functions. Build command, root and output directory are project settings shared by Git builds. Leave those settings on the existing project as they are while production uses the static branch. [Cloudflare build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Pages project configuration](https://developers.cloudflare.com/api/resources/pages/subresources/projects/methods/edit/)
+The `gloamweald` project builds from the repository root. It runs `npm run build` and publishes `dist`. The build generates the catalogue used by the storefront and Pages Functions. Use the Node version in [.nvmrc](.nvmrc). [Cloudflare build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/)
 
-### Preview on the existing project without changing its build settings
+Push changes to a feature branch. Open its **Cloudflare Pages** check on GitHub or select the deployment under **Workers & Pages → gloamweald → Deployments**. Confirm the deployment is marked **Preview** and that it matches the commit you want to test. Use its deployment-specific `pages.dev` URL to review the storefront. A preview without sandbox settings serves the storefront with payments disabled. [Cloudflare preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
 
-1. In **Workers & Pages → gloamweald → Settings → Build → Branch control**, confirm **Production branch** is `main`. In **Deployments**, record the current successful production deployment ID. Leave that deployment available for rollback.
-2. From the repository root, check out the updated `codex/refactor-gloamweald` branch and use the Node version in `.nvmrc`. Run the following commands in order. If your terminal needs Cloudflare authentication, run `npx wrangler login` after `npm ci` and before the deploy command.
+### Manual preview fallback
 
-   ```sh
-   npm ci
-   npm run build
-   npx wrangler pages deploy dist --project-name=gloamweald --branch=codex/refactor-gloamweald
-   ```
+If the Git preview is unavailable, run these commands from the repository root. Use a preview branch name. If Wrangler needs authentication, run `npx wrangler login` before deployment.
 
-   Wrangler uploads the generated `dist` directory and bundles the repository-root `functions/` separately. Run the command from the repository root. The dashboard's drag-and-drop uploader cannot compile that Functions directory. [Cloudflare manual uploads for Git-integrated projects](https://developers.cloudflare.com/pages/get-started/direct-upload/)
-3. In **Deployments**, confirm the new deployment is marked **Preview**, then open its deployment-specific `<hash>.gloamweald.pages.dev` URL. Check the storefront, an existing product URL and `/api/checkout-config`. A preview with no sandbox settings should serve the storefront with payment providers disabled. The automatic Git check on `gloamweald` can still report a failure from its separate `exit 0` build. [Cloudflare preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
+```sh
+npm ci
+npm run build
+npx wrangler pages deploy dist --project-name=gloamweald --branch=qa/gloamweald-checkout
+```
 
-For sandbox payments, select **Preview** in the project's Settings environment selector. In **Variables and Secrets**, set `ORDER_MODE=test`, `CATALOG_PREVIEW_CHECKOUT=true`, and `PAYPAL_ENV=sandbox`. Add only the sandbox or test provider secrets from the setup steps below. In **Bindings → Add → D1 database**, name the binding `ORDER_DB` and select the migrated test database with a `test` environment marker. Redeploy the Preview after saving the settings. Use the preview URL for sandbox webhooks. [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/)
+Wrangler uploads `dist` and bundles the repository’s `functions/` directory. Confirm the result is marked **Preview** in Cloudflare. [Cloudflare manual uploads for Git-integrated projects](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 
-### Use a separate project for automatic Git builds
+### Sandbox payments
 
-In **Workers & Pages → Create application → Pages → Import an existing Git repository**, select `inkedfae/gloamweald` and create a free project named `gloamweald-staging` or another available name. Keep it on its Pages hostname. Use the settings below in **Set up builds and deployments**.
+In Pages, use the **Preview** environment. Set `ORDER_MODE=test`, `CATALOG_PREVIEW_CHECKOUT=true` and `PAYPAL_ENV=sandbox`. Add the matching test credentials and bind the migrated test database as `ORDER_DB`. Verify that the database has a `test` environment marker and that sandbox webhooks target the preview hostname. Redeploy the preview after changing settings. [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/)
 
-| Setting | Value |
-| --- | --- |
-| Production branch of the new staging project | `codex/refactor-gloamweald` |
-| Framework preset | None |
-| Root directory (advanced) | Blank, which selects the repository root |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Build environment variable `NODE_VERSION` | `24.22.3`, matching `.nvmrc` |
+### Production release and rollback
 
-Save and deploy. This builds the branch on the staging project's `pages.dev` hostname with no live payment credentials or database bindings. To test sandbox checkout there, create `qa/gloamweald-checkout` from the same commit. In the staging project's **Settings → Build → Branch control → Preview deployments**, select **Custom branches** and include `qa/gloamweald-checkout`. Configure the staging project's Preview settings as above, then push the QA branch and use its `<hash>.<staging-project>.pages.dev` URL. The app enables sandbox checkout on a Pages Preview hostname. [Cloudflare Git setup](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
+Production deploys from `main`. Review the branch preview and confirm the production bindings before approving a merge. Save the current successful production deployment ID for rollback.
 
-### Production cutover and rollback
-
-For a future approved cutover, record the current static build settings and successful production deployment ID. Pause automatic production deployments during the switch. Once `main` contains the refactor and its preview has passed acceptance, use the root, build command, output directory and Node settings above on `gloamweald`, keeping `main` as its production branch. Verify the production bindings before triggering the new production build. A rollback uses **Deployments → the previous successful production deployment → Rollback to this deployment**. Restore the saved static build settings before rebuilding a static revision of `main`. If the refactored checkout has accepted payments, pause payments before rolling back to the old checkout and keep D1 and the recovery Worker running. [Cloudflare Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)
+To restore that deployment, use **Deployments → the saved production deployment → Rollback to this deployment**. If a rollback changes the checkout version, pause payments during the switch and keep D1 and the recovery Worker running so existing payments can still be reconciled. [Cloudflare Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)
 
 ## One-time setup on free plans
 

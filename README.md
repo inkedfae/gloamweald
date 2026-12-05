@@ -9,7 +9,7 @@ Gloamweald is a Cloudflare Pages storefront for handmade chainmail, with stories
 | An independent story or its excerpt | [content/stories](content/stories) |
 | Product categories, shared hardware, and option presets | [catalogue.json](content/settings/catalogue.json) and [product-presets.json](content/settings/product-presets.json) |
 | The Weald introduction | [world-introduction.md](content/settings/world-introduction.md) |
-| Shipping rates, free shipping, or express upgrades | [shipping.json](content/settings/shipping.json) |
+| Delivery rates and the free standard shipping threshold | [shipping.json](content/settings/shipping.json) |
 | Navigation, contact email, logo, or footer | [site.json](content/settings/site.json) |
 | Orders, payment setup, or recovery | [Checkout guide](CHECKOUT-GUIDE.md) |
 
@@ -31,12 +31,12 @@ The build discovers content files, checks their links and options, and generates
 
 - `content/` contains editable records and examples.
 - `templates/` contains the shared collection and story pages, header, and footer. The other page layouts are the root HTML files.
-- `src/storefront-*.js` handles storefront features. `src/product-catalog.js` implements the shared catalogue and authoritative prices.
+- `src/storefront-*.js` handles storefront features. `scripts/build/length-pricing.mjs` generates size prices from product rules. `src/product-catalog.js` resolves the shared catalogue for the storefront and checkout.
 - `functions/`, `migrations/`, and `workers/` contain checkout, the private order dashboard, database schema, and recovery job.
 - `scripts/` contains the build and verification commands.
 - `schemas/` describes the fields and validation rules for editable content.
 
-The refactored storefront builds from the repository root with `npm run build` and publishes `dist`. Follow the preview and cutover instructions before changing the existing static Pages project. [Cloudflare Pages preview and checkout guide](CHECKOUT-GUIDE.md#cloudflare-pages-preview)
+Cloudflare Pages builds from the repository root with `npm run build` and publishes `dist`. Use a feature branch for preview and follow the checkout guide before a production release. [Cloudflare Pages preview and checkout guide](CHECKOUT-GUIDE.md#cloudflare-pages-preview)
 
 ## Developer checks
 

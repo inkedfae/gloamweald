@@ -53,10 +53,8 @@
             "type": "boolean"
           },
           "thresholdRate": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000000,
-            "multipleOf": 0.01
+            "const": 0,
+            "description": "Set to zero on au-standard to enable free shipping at freeStandardThreshold."
           }
         },
         "required": [

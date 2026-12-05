@@ -1,6 +1,6 @@
 import { GLOAMWEALD_PRODUCTS as products, GLOAMWEALD_COLLECTIONS as collections, PRODUCT_TYPE_CONFIG as productTypes,
   PRODUCT_PROFILES as productProfiles, PRODUCT_AESTHETICS as productAesthetics, productDisplayPrice,
-  productPriceAmount as productPrice, productSlug } from "./product-catalog.js";
+  productPriceAmount as productPrice, productSlug, formatMeasurement } from "./product-catalog.js";
 import { productAestheticList, productComponentList, productHasLore, SHOP_COMPONENTS } from "./storefront-filters.js";
 import { allowPlaceholderPrice, escapeHtml, productUrl } from "./storefront-links.js";
 import { renderCardGallery } from "./storefront-gallery.js";
@@ -108,7 +108,7 @@ export function productProfileLabel(product) {
 
 export function renderProductSpecs(product, context = "card") {
   const measurements = product.specifications || {};
-  const width = measurements.finishedWidthMm ? `${measurements.finishedWidthMm} mm` : "";
+  const width = measurements.finishedWidthMm ? `${formatMeasurement(measurements.finishedWidthMm)} mm` : "";
   const approximate = (value) => measurements.approximateDimensions && value ? `Approximately ${value}` : value;
   let specs;
 
@@ -133,12 +133,12 @@ export function renderProductSpecs(product, context = "card") {
   } else {
     const dimensions = [
       width ? `${width} wide` : "",
-      measurements.finishedThicknessMm ? `${measurements.finishedThicknessMm} mm thick` : "",
+      measurements.finishedThicknessMm ? `${formatMeasurement(measurements.finishedThicknessMm)} mm thick` : "",
     ].filter(Boolean).join(" × ");
     specs = [
       ["Material", product.material],
       ["Clasp", product.clasp],
-      ["Finished length", measurements.advertisedLengthCm ? `${measurements.advertisedLengthCm} cm` : ""],
+      ["Finished length", measurements.advertisedLengthCm ? `${formatMeasurement(measurements.advertisedLengthCm)} cm` : ""],
       ["Dimensions", approximate(dimensions) || product.dimensions],
     ];
   }

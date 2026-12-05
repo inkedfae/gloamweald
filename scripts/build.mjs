@@ -83,7 +83,9 @@ async function buildOutput(validateOnly, optimise) {
     const { shippingInformationHtml } = await import(pathToFileURL(path.resolve(src, "shipping.js")));
     const issues = [
       ...catalogue.validateProductCatalogue(records.products.filter((product) => product.publication === "draft")),
-      ...validateResolvedCatalogue(catalogue),
+      ...validateResolvedCatalogue(catalogue, (id, field, message) => {
+        warnings.push([records.productIndex.get(id).file, field, message].join(" · "));
+      }),
     ];
     if (issues.length) {
       throw new ContentError(issues.map((issue) => {

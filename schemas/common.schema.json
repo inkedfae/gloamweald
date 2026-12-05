@@ -88,9 +88,6 @@
           "maximum": 1000000,
           "multipleOf": 0.01
         },
-        "supportsExtender": {
-          "type": "boolean"
-        },
         "dimensions": {
           "type": "string"
         },
@@ -102,14 +99,6 @@
         },
         "provisional": {
           "type": "boolean"
-        },
-        "compatibleClaspIds": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "uniqueItems": true
         },
         "image": {
           "anyOf": [
@@ -169,84 +158,6 @@
           "minimum": -1000000,
           "maximum": 1000000,
           "multipleOf": 0.01
-        }
-      },
-      "required": [
-        "value",
-        "label"
-      ]
-    },
-    "extenderOption": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "value": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "maximum": 1000
-        },
-        "label": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "name": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "priceDelta": {
-          "type": "number",
-          "minimum": -1000000,
-          "maximum": 1000000,
-          "multipleOf": 0.01
-        },
-        "dimensions": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "material": {
-          "type": "string"
-        },
-        "compatibleClaspIds": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "uniqueItems": true
-        },
-        "image": {
-          "anyOf": [
-            {
-              "const": ""
-            },
-            {
-              "type": "string",
-              "pattern": "^assets/images/[^\\r\\n]+$"
-            }
-          ]
-        },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "src": {
-                "type": "string",
-                "pattern": "^assets/images/[^\\r\\n]+$"
-              },
-              "alt": {
-                "type": "string",
-                "pattern": "\\S"
-              }
-            },
-            "required": [
-              "src",
-              "alt"
-            ]
-          }
         }
       },
       "required": [

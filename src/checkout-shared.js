@@ -1,4 +1,4 @@
-import { CURRENCY } from "./money.js";
+import { CURRENCY, toCents } from "./money.js";
 /*
   Cloudflare Pages Functions checkout helper.
 
@@ -79,10 +79,6 @@ function safeText(value, maxLength = 400) {
 
 function moneyValue(amount) {
   return Number(amount || 0).toFixed(2);
-}
-
-function stripeMinorAmount(amount) {
-  return Math.round(Number(amount || 0) * 100);
 }
 
 export function requireEnv(env, name) {
@@ -285,7 +281,7 @@ function appendStripeField(form, key, value) {
 function appendStripeLineItem(form, index, item) {
   appendStripeField(form, `line_items[${index}][quantity]`, item.quantity);
   appendStripeField(form, `line_items[${index}][price_data][currency]`, CURRENCY.toLowerCase());
-  appendStripeField(form, `line_items[${index}][price_data][unit_amount]`, stripeMinorAmount(item.unitAmount));
+  appendStripeField(form, `line_items[${index}][price_data][unit_amount]`, toCents(item.unitAmount));
   appendStripeField(form, `line_items[${index}][price_data][product_data][name]`, item.name);
 }
 

@@ -1800,6 +1800,37 @@ a.weight-option:focus-visible,
   margin-top: 0.85rem;
 }
 
+.custom-select--other-lengths {
+  position: relative;
+}
+
+.custom-select--other-lengths select {
+  appearance: none;
+  padding-inline: 0.75rem 2rem;
+  cursor: pointer;
+}
+
+.custom-select--other-lengths::before,
+.custom-select--other-lengths::after {
+  position: absolute;
+  inset-inline-end: 0.85rem;
+  inset-block-start: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1px solid var(--bone);
+  border-bottom: 1px solid var(--bone);
+  content: "";
+  pointer-events: none;
+}
+
+.custom-select--other-lengths::before {
+  transform: translateY(-0.45rem) rotate(225deg);
+}
+
+.custom-select--other-lengths::after {
+  transform: translateY(0.05rem) rotate(45deg);
+}
+
 .size-options {
   display: flex;
   flex-wrap: wrap;
@@ -1830,6 +1861,11 @@ a.weight-option:focus-visible,
   border: 1px solid var(--line);
   color: var(--bone-dim);
   text-align: center;
+}
+
+.size-option--other-lengths {
+  inline-size: min-content;
+  line-height: 1.25;
 }
 
 .size-option small,
@@ -1906,23 +1942,6 @@ a.weight-option:focus-visible,
   font-family: var(--sans);
   font-size: 0.76rem;
   font-weight: 850;
-}
-
-.customisation-field.is-disabled {
-  opacity: 0.72;
-}
-
-.extender-option-details img {
-  display: block;
-  width: min(100%, 10rem);
-  max-height: 8rem;
-  margin-top: 0.75rem;
-  border: 1px solid var(--line);
-  object-fit: contain;
-}
-
-[data-wearing-length]:empty {
-  margin: 0;
 }
 
 .measuring-guide,

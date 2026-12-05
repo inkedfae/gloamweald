@@ -1,5 +1,5 @@
 import * as catalog from "./product-catalog.js";
-import { addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel } from "./storefront-links.js";
+import { addOnPriceLabel, allowPlaceholderPrice, escapeHtml, money, priceDeltaLabel, productTypeUrl } from "./storefront-links.js";
 
 const productPrice = catalog.productPriceAmount;
 
@@ -8,11 +8,15 @@ function contactPageLink(label, className = "quiet-button") {
 }
 
 function measuringGuideHtml(product) {
-  if (product.type !== "bracelets") return "";
+  if (product.type !== "bracelets") {
+    return catalog.PRODUCT_TYPE_CONFIG[product.type]?.buyingGuide?.length
+      ? `<p class="field-note"><a href="${escapeHtml(productTypeUrl(product.type))}#sizing-guide">Sizing guide</a></p>`
+      : "";
+  }
 
   return `
     <details class="measuring-guide">
-      <summary aria-expanded="false">How do I choose my bracelet length?</summary>
+      <summary>How do I choose my bracelet length?</summary>
       <div>
         <h4>How to choose your bracelet length</h4>
         <p>If you do not already own a bracelet to measure:</p>
@@ -28,7 +32,7 @@ function measuringGuideHtml(product) {
         </ul>
         <p>For example, if your wrist measures 17 cm, choose approximately 18.5-19 cm for a comfortable fit.</p>
         <p>No measuring tape? Wrap a piece of string around your wrist, mark where the ends meet, then measure the string against a ruler.</p>
-        <p>Wider or heavier bracelets can feel tighter than finer chains, so choose the larger option if you are between sizes. An extender can add more adjustment points for fit.</p>
+        <p>Wider or heavier bracelets can feel tighter than finer chains, so choose the larger option if you are between sizes.</p>
       </div>
     </details>
   `;
@@ -42,19 +46,24 @@ function renderLengthSelector(product) {
   if (!options.length) return "";
 
   const descriptionId = `length-help-${escapeHtml(product.id)}`;
-  const label = config.label || (product.type === "necklaces" ? "Finished necklace length" : "Finished bracelet length");
+  const otherLengthsId = `other-lengths-${escapeHtml(product.id)}`;
+  const label = config.label || "Finished length";
   const requiredMark = config.required ? " *" : "";
-  const helper =
-    config.helperText ||
-    (product.type === "wallet-chains"
-      ? "Choose the complete end-to-end length, including attachment hardware."
-      : "Choose the completed end-to-end length of the bracelet, including the clasp.");
-
+  const helper = config.helperText || "Measure the finished piece end to end, including the clasp and standard hardware.";
+  const presets = config.presetValues
+    ? config.presetValues.map((value) => catalog.findLengthOption(product, value)).filter(Boolean)
+    : options;
+  const hasOtherLengths = options.length > presets.length;
   const isDefault = (option) => String(option.value) === String(config.defaultValue);
-  const useSelect = config.inputType === "select" || options.length > 8;
+  const useSelect = !config.presetValues && (config.inputType === "select" || options.length > 8);
   const optionPrice = (option) => Number.isFinite(option.retailPrice)
     ? money.format(option.retailPrice)
     : priceDeltaLabel(option.priceDelta);
+  const dropdownOption = (option) => `
+    <option value="${escapeHtml(option.value)}" ${isDefault(option) ? "selected" : ""}>
+      ${escapeHtml(option.label)}${Number.isFinite(option.retailPrice) || option.priceDelta ? ` - ${escapeHtml(optionPrice(option))}` : ""}
+    </option>
+  `;
   const control =
     useSelect
       ? `
@@ -62,21 +71,13 @@ function renderLengthSelector(product) {
           <span class="visually-hidden">${escapeHtml(label)}</span>
           <select name="length" ${config.required ? "required" : ""} aria-describedby="${descriptionId}">
             ${config.defaultValue == null ? '<option value="">Choose a length</option>' : ""}
-            ${options
-              .map(
-                (option) => `
-                  <option value="${escapeHtml(option.value)}" ${isDefault(option) ? "selected" : ""}>
-                    ${escapeHtml(option.label)}${Number.isFinite(option.retailPrice) || option.priceDelta ? ` - ${escapeHtml(optionPrice(option))}` : ""}
-                  </option>
-                `,
-              )
-              .join("")}
+            ${options.map(dropdownOption).join("")}
           </select>
         </label>
       `
       : `
         <div class="size-options">
-          ${options
+          ${presets
             .map(
               (option) => `
                 <label class="size-option">
@@ -87,17 +88,36 @@ function renderLengthSelector(product) {
               `,
             )
             .join("")}
+          ${hasOtherLengths ? `
+            <label class="size-option size-option--other-lengths">
+              <input type="radio" name="length" value="other" aria-controls="${otherLengthsId}" aria-describedby="${descriptionId}" />
+              <span>Other lengths</span>
+            </label>
+          ` : ""}
         </div>
       `;
+  const otherLengthsDropdown = hasOtherLengths ? `
+    <div id="${otherLengthsId}" data-other-lengths-field hidden>
+      <label class="custom-select custom-select--other-lengths">
+        <span class="visually-hidden">Other lengths</span>
+        <select name="otherLength" aria-describedby="${descriptionId}" disabled>
+          ${[...options].sort((a, b) => a.value - b.value).map(dropdownOption).join("")}
+        </select>
+      </label>
+    </div>
+  ` : "";
 
   return `
     <fieldset class="customisation-field customisation-field--length">
       <legend>${escapeHtml(label)}${requiredMark}</legend>
       <p id="${descriptionId}">${escapeHtml(helper)}</p>
       ${control}
+      ${otherLengthsDropdown}
+      ${Object.keys(product.repeatSizing?.estimatedLengthsByClasp ?? {}).length
+        ? '<p class="field-note">The length choices use the included clasp. When an alternative clasp is selected, the updated length will be shown in the price summary.</p>' : ""}
+      ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
-      ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
-      ${config.customOrder ? `<p><a href="contact.html">Request a custom length</a></p>` : ""}
+      <p class="field-note">Need a custom length outside the listed options? <a href="contact.html">Contact Gloamweald</a>.</p>
       ${measuringGuideHtml(product)}
     </fieldset>
   `;
@@ -122,6 +142,7 @@ function renderClaspSelector(options, note) {
                 <span class="clasp-option__image">${image}</span>
                 <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
                 ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
+                ${option.needsLengthMeasurement ? '<span class="clasp-option__meta">Confirm finished length</span>' : ""}
                 <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
               </label>
             `;
@@ -161,42 +182,6 @@ function renderPendantSelector(product) {
   `;
 }
 
-function renderExtenderSelector(product) {
-  const config = product.customisation?.extender;
-  if (!config?.enabled) return "";
-
-  const options = catalog.extenderOptionsForProduct(product);
-  if (!options.length) return "";
-
-  return `
-    <fieldset class="customisation-field customisation-field--extender" data-extender-field>
-      <legend>Add an extender</legend>
-      <p>Extenders are permanently attached. They add adjustable wearing length beyond the selected finished length.</p>
-      ${config.helperText ? `<p>${escapeHtml(config.helperText)}</p>` : ""}
-      <label class="custom-select">
-        <span class="visually-hidden">Extender length</span>
-        <select name="extender" data-extender-control>
-          <option value="no">No extender</option>
-          ${options
-            .map(
-              (option) => `
-                <option value="${escapeHtml(option.value)}">
-                  ${escapeHtml(option.name || `${option.label} extender`)} - ${escapeHtml(addOnPriceLabel(option.priceDelta))}
-                </option>
-              `,
-            )
-            .join("")}
-        </select>
-      </label>
-      ${options.some((option) => option.image || option.images?.length || option.material || option.dimensions || option.description)
-        ? '<div class="extender-option-details" data-extender-details hidden></div>'
-        : ""}
-      <p class="field-note" data-wearing-length role="status"></p>
-      <p class="field-note" data-extender-note></p>
-    </fieldset>
-  `;
-}
-
 function renderInquiryPanel(product) {
   return `
     <div class="product-purchase-panel product-purchase-panel--inquiry">
@@ -215,7 +200,6 @@ export function renderCustomisationForm(product) {
     ${renderLengthSelector(product)}
     ${renderClaspSelector(claspOptions, claspNote)}
     ${renderPendantSelector(product)}
-    ${renderExtenderSelector(product)}
   `;
   const hasCustomisationFields = customisationFields.trim().length > 0;
   const note = !claspNote && product.customisation?.hardwareNote
@@ -227,7 +211,7 @@ export function renderCustomisationForm(product) {
   }
 
   return `
-    <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form ${purchasable ? "" : "data-product-preview-form"} data-product-id="${escapeHtml(product.id)}">
+    <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form data-product-id="${escapeHtml(product.id)}">
       ${customisationFields}
       ${note}
       ${showPrice ? `

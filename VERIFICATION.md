@@ -1,5 +1,7 @@
 # Gloamweald verification
 
+This report records earlier builds and release checks. Use the current editing and checkout guides for catalogue settings, shipping and deployment instructions.
+
 ## Cloudflare Pages compatibility follow-up
 
 The Cloudflare logs for `db210a2` established two independent failures. The project used `exit 0`, so the generated catalogue was absent. Wrangler 3.114.17 also rejected the JSON import attribute in the customer email module. A clean local reproduction with 3.114.17 reported both errors. Running `npm run build` removed the missing-file error and left the syntax error. The email module now uses the same generated settings as the storefront and checkout.

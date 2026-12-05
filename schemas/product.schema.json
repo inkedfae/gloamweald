@@ -46,6 +46,10 @@
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
       "description": "Optional named sizing and hardware defaults in content/settings/product-presets.json."
     },
+    "lengthPricing": {
+      "allOf": [{ "$ref": "length-pricing.schema.json" }],
+      "description": "Generate sizes and full retail prices per centimetre or per complete repeat. Use instead of lengthPrices, presetLengths and defaultLengthCm."
+    },
     "lengthPrices": {
       "type": "object",
       "propertyNames": {
@@ -58,11 +62,27 @@
       "minProperties": 1,
       "description": "Full AUD price by finished length in centimetres."
     },
+    "presetLengths": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Length buttons in display order. Include the default and price each entry in lengthPrices. Any additional priced length enables the Other lengths dropdown."
+    },
     "defaultLengthCm": {
-      "description": "Default selected length in centimetres. Must be a key in lengthPrices.",
+      "description": "Default selected length in centimetres. Must be priced and included among the presetLengths when those are specified.",
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 1000
+    },
+    "sizingNote": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Optional product-specific sizing guidance shown beside the length selector."
     },
     "price": {
       "type": "object",
@@ -206,10 +226,6 @@
         "uniqueItems": true
       }
     },
-    "useStandardLengths": {
-      "description": "Use the named preset's length ranges. Choose this, lengthPrices, or customisation.length.",
-      "type": "boolean"
-    },
     "customisation": {
       "type": "object",
       "additionalProperties": false,
@@ -228,9 +244,6 @@
               "type": "string",
               "pattern": "\\S"
             },
-            "customOrder": {
-              "type": "boolean"
-            },
             "helperText": {
               "type": "string"
             },
@@ -248,9 +261,6 @@
                 "$ref": "common.schema.json#/definitions/lengthOption"
               }
             },
-            "mode": {
-              "type": "string"
-            },
             "inputType": {
               "enum": [
                 "select",
@@ -264,46 +274,6 @@
         },
         "clasp": {
           "$ref": "common.schema.json#/definitions/keyChoice"
-        },
-        "extender": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "required": {
-              "type": "boolean"
-            },
-            "options": {
-              "type": "array",
-              "items": {
-                "$ref": "common.schema.json#/definitions/extenderOption"
-              }
-            },
-            "compatibleClaspIds": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              },
-              "uniqueItems": true
-            },
-            "lengthCm": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "maximum": 1000
-            },
-            "priceDelta": {
-              "type": "number",
-              "minimum": -1000000,
-              "maximum": 1000000,
-              "multipleOf": 0.01
-            },
-            "helperText": {
-              "type": "string"
-            }
-          }
         },
         "pendant": {
           "$ref": "common.schema.json#/definitions/keyChoice"
