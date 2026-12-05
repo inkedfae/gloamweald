@@ -35,27 +35,6 @@
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished necklace length",
       "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": true,
-        "options": [
-          {
-            "value": 5,
-            "label": "5 cm",
-            "name": "5 cm stainless steel extender",
-            "material": "Stainless steel",
-            "dimensions": "5 cm",
-            "priceDelta": 0
-          },
-          {
-            "value": 7,
-            "label": "7 cm",
-            "name": "7 cm stainless steel extender",
-            "material": "Stainless steel",
-            "dimensions": "7 cm",
-            "priceDelta": 1
-          }
-        ]
-      },
       "inches": {
         "41": 16,
         "46": 18,
@@ -68,9 +47,6 @@
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished wallet-chain length",
       "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": false
-      },
       "pairedHardware": true,
       "hardwareNote": "A carabiner at each end. The finished length includes both attachments.",
       "provisionalLength": {

@@ -135,8 +135,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
   const ordinary = { id: "fixture-pricing", name: "Fixture pricing", publication: "published", orderable: true,
     type: "necklaces", price: { amount: 20 }, includedClaspId: "fixture-standard",
     claspOptions: { "fixture-standard": { name: "Fixture clasp" }, "fixture-alt": { name: "Unusual clasp" } },
-    alternativeClasps: { "fixture-alt": { priceDelta: -5, supportsExtender: true } },
-    customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", priceDelta: 0 }] } },
+    alternativeClasps: { "fixture-alt": { priceDelta: -5 } },
   };
   await write(product, ordinary);
   await write(repeatFile, repeat);
@@ -172,13 +171,19 @@ test("resolved option combinations, shipping roles and interrupted publication a
   assert.equal(checkout.items[0].unitAmount, 73.11);
   assert.deepEqual(checkout.items[0].selections.length, { value: 20, label: "20 cm", repeatCount: 14, retailPrice: 68.11, estimatedFinishedCm: 18.75 });
   assert.equal(checkout.items[0].selections.clasp.needsLengthMeasurement, true);
-  assert.match(checkout.items[0].name, /Approx\. 18\.75 cm \(14 repeats\)/);
-  assert.match(checkout.items[0].name, /Finished length to confirm/);
+  assert.match(checkout.items[0].name, /~18\.8 cm \(with alternative clasp\)/);
+  assert.match(checkout.items[0].name, /Confirm finished length/);
   assert.equal(catalogue.normaliseProductConfiguration(repeatProduct, { length: 20 }).length.estimatedFinishedCm, undefined);
   const sized = catalogue.productById("fixture-sized");
   assert.equal(catalogue.configuredUnitAmount(sized,
     catalogue.normaliseProductConfiguration(sized, { length: 20.5 })), 23.5);
-  assert.throws(() => catalogue.normaliseProductConfiguration(sized, { length: 21, extender: 3 }), /Bracelet extenders/);
+  assert.throws(() => catalogue.normaliseProductConfiguration(sized, { length: 21, extender: 3 }), /Extenders are no longer available/);
+  const necklace = catalogue.productById("fixture-pricing");
+  assert.throws(() => catalogue.normaliseProductConfiguration(necklace,
+    { extender: { selected: true, value: 5 } }), /Extenders are no longer available/);
+  const ordinaryCart = catalogue.configuredCartLine({ productId: necklace.id, selections: { extender: { selected: false } } });
+  assert.equal(ordinaryCart.key, "fixture-pricing|length:|clasp:fixture-standard|pendant:|no-extender");
+  assert.equal(Object.hasOwn(ordinaryCart.selections, "extender"), false);
   const previousOutput = await output("index.html");
   await fs.rename(path.join(root, "dist"), path.join(root, ".gloamweald-build-previous"));
   await write(".gloamweald-build-lock", "2147483646");
@@ -211,9 +216,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
     [{ alternativeClasps: undefined, includedClaspId: undefined, customisation: { clasp: { enabled: true,
       includedOptionId: "fixture-standard", allowedOptionIds: ["fixture-standard"], optionOverrides: { "fixture-alt": { priceDelta: 2 } } } } },
       /Offer this option before overriding/],
-    [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", compatibleClaspIds: ["unknown"] }] } } }, /Clasp "unknown"/],
-    [{ customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm" }, { value: 6, label: "Same" }] } } }, /Duplicate effective extender/],
-    [{ type: "bracelets" }, /Remove bracelet extender settings/],
+    [{ customisation: { extender: { enabled: true } } }, /customisation\.extender/],
     [{ price: undefined, lengthPrices: { "19": 20 }, defaultLengthCm: 20 }, /Choose one of the listed lengths/],
     [{ price: undefined, lengthPrices: { 19: 20 }, presetLengths: [19, 20], defaultLengthCm: 19 }, /Add a price for 20 cm/],
     [{ price: undefined, lengthPrices: { 19: 20, 21: 22 }, presetLengths: [19], defaultLengthCm: 21 }, /Choose one of the presetLengths/],

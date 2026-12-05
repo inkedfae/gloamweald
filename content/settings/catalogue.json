@@ -25,7 +25,6 @@
       "buyingGuide": [
         "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
         "Measure the string against a ruler before choosing a length.",
-        "A compatible 5 cm or 7 cm extender adds adjustable wearing length.",
         "For a length outside the options on the product page, contact Gloamweald before ordering.",
         "Pendants may alter the visual drop even when the chain length is unchanged."
       ],
@@ -40,8 +39,7 @@
       "buyingGuide": [
         "A longer chain creates a deeper drape.",
         "Attachment hardware contributes to the total finished length.",
-        "The selected length refers to the complete end-to-end item, including hardware.",
-        "Extenders are not offered on wallet chains unless a specific product enables an equivalent option."
+        "The selected length refers to the complete end-to-end item, including hardware."
       ],
       "fallbackUrl": "/types/wallet-chains"
     },
@@ -131,20 +129,17 @@
     "carabiner": {
       "id": "carabiner",
       "name": "Carabiner",
-      "priceDelta": 0,
-      "supportsExtender": true
+      "priceDelta": 0
     },
     "bayonet": {
       "id": "bayonet",
       "name": "Bayonet clasp",
-      "priceDelta": 0,
-      "supportsExtender": false
+      "priceDelta": 0
     },
     "swivel-hook": {
       "id": "swivel-hook",
       "name": "Swivel hook clasp",
-      "priceDelta": 0,
-      "supportsExtender": false
+      "priceDelta": 0
     },
     "lobster": {
       "id": "lobster",
@@ -152,7 +147,6 @@
       "priceDelta": 1,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A compact, conventional jewellery clasp."
     },
     "ring-clasp": {
@@ -161,7 +155,6 @@
       "priceDelta": 0,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A ring-style closure used as the included clasp on selected bracelets."
     },
     "toggle": {
@@ -170,7 +163,6 @@
       "priceDelta": 3,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A decorative ring-and-bar closure."
     },
     "small-carabiner": {
@@ -179,7 +171,6 @@
       "priceDelta": 3,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A sturdy clip with a compact profile."
     },
     "medium-carabiner": {
@@ -188,7 +179,6 @@
       "priceDelta": 3,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A stronger visible clip suited to heavier pieces."
     },
     "large-carabiner": {
@@ -197,7 +187,6 @@
       "priceDelta": 3,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A bolder clip for substantial pieces."
     },
     "slide-lock": {
@@ -206,7 +195,6 @@
       "priceDelta": 3,
       "image": "",
       "dimensions": "Measurement to be added",
-      "supportsExtender": true,
       "description": "A broad clasp for cuff-style chainmaille."
     }
   },

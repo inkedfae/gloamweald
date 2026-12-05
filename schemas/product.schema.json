@@ -285,46 +285,6 @@
         "clasp": {
           "$ref": "common.schema.json#/definitions/keyChoice"
         },
-        "extender": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "required": {
-              "type": "boolean"
-            },
-            "options": {
-              "type": "array",
-              "items": {
-                "$ref": "common.schema.json#/definitions/extenderOption"
-              }
-            },
-            "compatibleClaspIds": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              },
-              "uniqueItems": true
-            },
-            "lengthCm": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "maximum": 1000
-            },
-            "priceDelta": {
-              "type": "number",
-              "minimum": -1000000,
-              "maximum": 1000000,
-              "multipleOf": 0.01
-            },
-            "helperText": {
-              "type": "string"
-            }
-          }
-        },
         "pendant": {
           "$ref": "common.schema.json#/definitions/keyChoice"
         },

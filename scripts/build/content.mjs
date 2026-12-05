@@ -195,16 +195,9 @@ export async function loadContent() {
     }
     for (const [name, options] of Object.entries(customisation || {})) {
       if (options?.enabled === false && (options.options?.length || options.allowedOptionIds?.length ||
-          options.includedOptionId || options.optionOverrides || options.defaultValue !== undefined ||
-          options.compatibleClaspIds || options.lengthCm !== undefined || options.priceDelta !== undefined)) {
+          options.includedOptionId || options.optionOverrides || options.defaultValue !== undefined)) {
         error(file, `customisation.${name}`, "Remove option settings from a disabled selector.");
       }
-    }
-    if (customisation?.extender?.options?.length && (customisation.extender.lengthCm !== undefined || customisation.extender.priceDelta !== undefined)) {
-      error(file, "customisation.extender", "Choose an extender options list or single-length settings.");
-    }
-    if (entry.type === "bracelets" && customisation?.extender) {
-      error(file, "customisation.extender", "Remove bracelet extender settings. Configure finished bracelet lengths instead.");
     }
     if (publication === "published") {
       if (!entry.images?.length) warn(file, "images", "Add a product photograph when available.");
@@ -313,10 +306,6 @@ export async function loadContent() {
         }
         seen.add(rounded);
       }
-    }
-    const extenderValues = preset.extender?.options?.map(({ value }) => Number(value)) || [];
-    if (new Set(extenderValues).size !== extenderValues.length) {
-      error(sharedPresets, `products.${id}.extender.options`, "Remove duplicate extender lengths.");
     }
   }
   if (errors.length) throw new ContentError(errors.join("\n"));

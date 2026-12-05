@@ -28,7 +28,7 @@ test("fixed-price products need no length or clasp, and archives cannot be bough
 test("individual length pricing and local hardware choices use server-owned amounts", () => {
   const sized = {
     ...fixed,
-    claspOptions: {fastener:{name:"Fixture clasp",priceDelta:1.25, supportsExtender:true}, included:{name:"Included clasp"}},
+    claspOptions: {fastener:{name:"Fixture clasp",priceDelta:1.25}, included:{name:"Included clasp"}},
     customisation: {
       length: {enabled:true,required:true,defaultValue:21,options:[{value:17,label:"17 cm",retailPrice:29},{value:21,label:"21 cm",retailPrice:23}]},
       clasp: {enabled:true,includedOptionId:"included",allowedOptionIds:["included","fastener"]},

@@ -1944,23 +1944,6 @@ a.weight-option:focus-visible,
   font-weight: 850;
 }
 
-.customisation-field.is-disabled {
-  opacity: 0.72;
-}
-
-.extender-option-details img {
-  display: block;
-  width: min(100%, 10rem);
-  max-height: 8rem;
-  margin-top: 0.75rem;
-  border: 1px solid var(--line);
-  object-fit: contain;
-}
-
-[data-wearing-length]:empty {
-  margin: 0;
-}
-
 .measuring-guide,
 .type-buying-guide {
   margin-top: 0.85rem;

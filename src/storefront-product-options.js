@@ -114,7 +114,7 @@ function renderLengthSelector(product) {
       ${control}
       ${customDropdown}
       ${Object.keys(product.repeatSizing?.estimatedLengthsByClasp ?? {}).length
-        ? '<p class="field-note">The length choices use the included clasp. When a clasp has an estimate, it appears in the price summary.</p>' : ""}
+        ? '<p class="field-note">The length choices use the included clasp. When an alternative clasp is selected, the updated length will be shown in the price summary.</p>' : ""}
       ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
       ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
@@ -143,7 +143,7 @@ function renderClaspSelector(options, note) {
                 <span class="clasp-option__image">${image}</span>
                 <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
                 ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
-                ${option.needsLengthMeasurement ? '<span class="clasp-option__meta">Finished length to confirm</span>' : ""}
+                ${option.needsLengthMeasurement ? '<span class="clasp-option__meta">Confirm finished length</span>' : ""}
                 <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
               </label>
             `;
@@ -183,42 +183,6 @@ function renderPendantSelector(product) {
   `;
 }
 
-function renderExtenderSelector(product) {
-  const config = product.customisation?.extender;
-  if (!config?.enabled) return "";
-
-  const options = catalog.extenderOptionsForProduct(product);
-  if (!options.length) return "";
-
-  return `
-    <fieldset class="customisation-field customisation-field--extender" data-extender-field>
-      <legend>Add an extender</legend>
-      <p>Extenders are permanently attached. They add adjustable wearing length beyond the selected finished length.</p>
-      ${config.helperText ? `<p>${escapeHtml(config.helperText)}</p>` : ""}
-      <label class="custom-select">
-        <span class="visually-hidden">Extender length</span>
-        <select name="extender" data-extender-control>
-          <option value="no">No extender</option>
-          ${options
-            .map(
-              (option) => `
-                <option value="${escapeHtml(option.value)}">
-                  ${escapeHtml(option.name || `${option.label} extender`)} - ${escapeHtml(addOnPriceLabel(option.priceDelta))}
-                </option>
-              `,
-            )
-            .join("")}
-        </select>
-      </label>
-      ${options.some((option) => option.image || option.images?.length || option.material || option.dimensions || option.description)
-        ? '<div class="extender-option-details" data-extender-details hidden></div>'
-        : ""}
-      <p class="field-note" data-wearing-length role="status"></p>
-      <p class="field-note" data-extender-note></p>
-    </fieldset>
-  `;
-}
-
 function renderInquiryPanel(product) {
   return `
     <div class="product-purchase-panel product-purchase-panel--inquiry">
@@ -237,7 +201,6 @@ export function renderCustomisationForm(product) {
     ${renderLengthSelector(product)}
     ${renderClaspSelector(claspOptions, claspNote)}
     ${renderPendantSelector(product)}
-    ${renderExtenderSelector(product)}
   `;
   const hasCustomisationFields = customisationFields.trim().length > 0;
   const note = !claspNote && product.customisation?.hardwareNote

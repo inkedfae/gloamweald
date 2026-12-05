@@ -11,6 +11,12 @@ export const PRODUCT_PROFILES = Object.freeze(data.settings.profiles);
 
 export const PRODUCT_AESTHETICS = Object.freeze(data.settings.aesthetics);
 
+const measurementFormat = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 1 });
+
+export function formatMeasurement(value) {
+  return measurementFormat.format(value);
+}
+
 export function createLengthOptions(ranges) {
   const options = [];
   ranges.forEach(({ from, to, step, priceDelta = 0 }) => {
@@ -18,7 +24,7 @@ export function createLengthOptions(ranges) {
       const rounded = Math.round(value * 10) / 10;
       options.push({
         value: rounded,
-        label: `${rounded.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm`,
+        label: `${formatMeasurement(rounded)} cm`,
         priceDelta,
       });
     }
@@ -72,7 +78,7 @@ function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, over
       const inches = repeatSizing ? undefined : preset.inches?.[value];
       const repeatCount = repeatSizing?.countsByLength[key];
       return {
-        value, label: inches ? `${value} cm / ${inches}″` : `${value} cm`, retailPrice,
+        value, label: inches ? `${formatMeasurement(value)} cm / ${inches}″` : `${formatMeasurement(value)} cm`, retailPrice,
         ...(repeatCount !== undefined && { repeatCount }),
       };
     }),
@@ -86,20 +92,16 @@ function presetLengths(preset) {
 }
 
 function resolveClasp(alternatives, twoEnded, includedOptionId) {
-  const alternativeEntries = Object.entries(alternatives ?? {});
-  const optionOverrides = twoEnded
-    ? { [includedOptionId]: { name: "Carabiner pair" } }
-    : {};
-
-  for (const [id, option] of alternativeEntries) {
-    optionOverrides[id] = { supportsExtender: false, ...option };
-  }
+  const optionOverrides = {
+    ...(twoEnded && { [includedOptionId]: { name: "Carabiner pair" } }),
+    ...alternatives,
+  };
 
   return {
     enabled: true,
     required: false,
     includedOptionId,
-    allowedOptionIds: [includedOptionId, ...alternativeEntries.map(([id]) => id)],
+    allowedOptionIds: [includedOptionId, ...Object.keys(alternatives ?? {})],
     optionOverrides,
   };
 }
@@ -140,7 +142,7 @@ function resolveProduct({
     const lengthLabel = lengthPrices ? "Selected finished length" : "Custom finished length";
     const approximation = details.specifications?.approximateDimensions ? "approximately " : "";
     dimensions = finishedWidthMm && finishedThicknessMm
-      ? `${lengthLabel} x ${approximation}${finishedWidthMm}mm x ${finishedThicknessMm}mm`
+      ? `${lengthLabel} x ${approximation}${formatMeasurement(finishedWidthMm)}mm x ${formatMeasurement(finishedThicknessMm)}mm`
       : undefined;
   }
   let status = "Price to be confirmed";
@@ -179,9 +181,6 @@ function resolveProduct({
       pendant: details.customisation?.pendant ?? (pendantId
         ? removablePendant(pendantId, { none: { images: [] } })
         : undefined),
-      ...(details.type !== "bracelets" && {
-        extender: details.customisation?.extender ?? (length?.enabled ? preset.extender : undefined),
-      }),
     },
   };
 }
@@ -319,15 +318,6 @@ function selectedExtenderValue(value) {
   return value;
 }
 
-function valuesMatch(a, b) {
-  const numberA = Number(a);
-  const numberB = Number(b);
-  if (Number.isFinite(numberA) && Number.isFinite(numberB)) {
-    return Math.abs(numberA - numberB) < 0.0001;
-  }
-  return String(a) === String(b);
-}
-
 export function customisationForProduct(product) {
   return product?.customisation || {};
 }
@@ -379,24 +369,6 @@ export function claspOptionsForProduct(product) {
     });
 }
 
-export function extenderOptionsForProduct(product) {
-  const config = customisationForProduct(product).extender;
-  if (!config?.enabled) return [];
-
-  if (Array.isArray(config.options) && config.options.length) {
-    return config.options;
-  }
-
-  const lengthCm = Number(config.lengthCm) || 3;
-  return [
-    {
-      value: lengthCm,
-      label: `${lengthCm.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm`,
-      priceDelta: normalisePriceDelta(config.priceDelta),
-    },
-  ];
-}
-
 export function pendantOptionsForProduct(product) {
   const config = customisationForProduct(product).pendant;
   if (!config?.enabled) return [];
@@ -436,32 +408,6 @@ export function findClaspOption(product, id) {
   const options = claspOptionsForProduct(product);
   const wanted = String(selectedId(id) || options[0]?.id || "").trim() || options[0]?.id || "";
   return options.find((option) => option.id === wanted) || null;
-}
-
-export function findExtenderOption(product, value) {
-  const options = extenderOptionsForProduct(product);
-  const wanted = selectedExtenderValue(value);
-  if (wanted === undefined || wanted === null || wanted === "" || wanted === false || wanted === "no") {
-    return null;
-  }
-
-  if (wanted === true || wanted === "true" || wanted === "yes" || wanted === "1") {
-    return options.find((option) => valuesMatch(option.value, 3)) || options[0] || null;
-  }
-
-  return options.find((option) => valuesMatch(option.value, wanted)) || null;
-}
-
-export function claspSupportsExtender(product, claspId, extenderOption) {
-  const config = customisationForProduct(product);
-  if (!config.extender?.enabled) return false;
-
-  const clasp = findClaspOption(product, claspId);
-  if (config.clasp?.enabled && (!clasp || clasp.supportsExtender === false)) return false;
-
-  return [config.extender.compatibleClaspIds, extenderOption?.compatibleClaspIds].every(
-    (allowedIds) => allowedIds === undefined || (Array.isArray(allowedIds) && allowedIds.includes(clasp?.id)),
-  );
 }
 
 function lengthBuildData(length, finishedTargetCm, claspId) {
@@ -543,7 +489,6 @@ export function normaliseProductConfiguration(product, selections = {}) {
       id: option.id,
       label: option.label || option.name,
       priceDelta: normalisePriceDelta(option.priceDelta),
-      ...(product.type !== "bracelets" && { supportsExtender: option.supportsExtender !== false }),
       ...(option.needsLengthMeasurement && { needsLengthMeasurement: true }),
     };
   }
@@ -568,29 +513,8 @@ export function normaliseProductConfiguration(product, selections = {}) {
   }
 
   const requestedExtender = selectedExtenderValue(selections.extender);
-  if (config.extender?.enabled) {
-    const extenderOption = findExtenderOption(product, selections.extender);
-    const wantsExtender = Boolean(extenderOption);
-    if (wantsExtender && !claspSupportsExtender(product, normalised.clasp?.id, extenderOption)) {
-      throw new Error("Extenders are not available with this clasp style.");
-    }
-
-    if (requestedExtender && requestedExtender !== "no" && !extenderOption) {
-      throw new Error("Choose a valid extender length for this product.");
-    }
-
-    normalised.extender = {
-      selected: wantsExtender,
-      value: wantsExtender ? extenderOption.value : "",
-      lengthCm: wantsExtender ? Number(extenderOption.value) : 0,
-      label: wantsExtender ? (extenderOption.name || `${extenderOption.label} extender`) : "No extender",
-      priceDelta: wantsExtender ? normalisePriceDelta(extenderOption.priceDelta) : 0,
-    };
-  } else if (requestedExtender && requestedExtender !== "no") {
-    if (product.type === "bracelets") {
-      throw new Error("Bracelet extenders are no longer available. Choose a finished bracelet length.");
-    }
-    throw new Error("Extenders are not available for this product.");
+  if (requestedExtender && requestedExtender !== "no") {
+    throw new Error("Extenders are no longer available. Choose a finished length without an extender.");
   }
 
   return normalised;
@@ -612,16 +536,15 @@ export function configuredUnitAmount(product, configuration = {}) {
 
 export function selectedLengthLabel(length) {
   return length?.estimatedFinishedCm === undefined ? length?.label
-    : `Approx. ${length.estimatedFinishedCm} cm (${length.repeatCount} repeats)`;
+    : `~${formatMeasurement(length.estimatedFinishedCm)} cm (with alternative clasp)`;
 }
 
 export function selectionSummary(configuration = {}) {
   return [
     selectedLengthLabel(configuration.length),
     configuration.clasp?.label,
-    configuration.clasp?.needsLengthMeasurement ? "Finished length to confirm" : "",
+    configuration.clasp?.needsLengthMeasurement ? "Confirm finished length" : "",
     configuration.pendant?.label,
-    configuration.extender?.selected ? configuration.extender.label : "",
   ]
     .map((value) => String(value || "").trim())
     .filter(Boolean)
@@ -632,10 +555,8 @@ export function cartLineKey(productId, configuration = {}) {
   const length = configuration.length?.value ?? "";
   const clasp = configuration.clasp?.id ?? "";
   const pendant = configuration.pendant?.id ?? "";
-  const extender = configuration.extender?.selected
-    ? `extender:${configuration.extender.lengthCm || configuration.extender.value}`
-    : "no-extender";
-  return [productId, `length:${length}`, `clasp:${clasp}`, `pendant:${pendant}`, extender].join("|");
+  // Keep the existing key for ordinary carts and pending checkout snapshots.
+  return [productId, `length:${length}`, `clasp:${clasp}`, `pendant:${pendant}`, "no-extender"].join("|");
 }
 
 export function configuredCartLine(input = {}, options = {}) {
@@ -784,21 +705,6 @@ export function validateProductCatalogue(drafts = []) {
         if (!productClasp(product, id)) issues.push(`${label} allows unknown clasp option ${id}.`);
         if (!Number.isFinite(Number(config.clasp.optionOverrides?.[id]?.priceDelta ?? productClasp(product, id)?.priceDelta ?? 0))) {
           issues.push(`${label} clasp option ${id} has an invalid price modifier.`);
-        }
-      });
-    }
-
-    if (config.extender?.enabled) {
-      const options = extenderOptionsForProduct(product);
-      if (!options.length) issues.push(`${label} has no extender options.`);
-      options.forEach((option) => {
-        const lengthCm = Number(option.value);
-        if (!Number.isFinite(lengthCm) || lengthCm <= 0) {
-          issues.push(`${label} has an invalid extender length.`);
-        }
-        if (!option.label) issues.push(`${label} has an extender option without a label.`);
-        if (!Number.isFinite(Number(option.priceDelta ?? 0))) {
-          issues.push(`${label} has an invalid extender price modifier.`);
         }
       });
     }

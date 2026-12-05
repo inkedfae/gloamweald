@@ -32,7 +32,7 @@ Choose the lengths each weave can actually be made in. The suggestions are a sta
 
 Add one `lengthPricing` object in the product file. Remove the top-level `lengthPrices`, `presetLengths`, `defaultLengthCm` and any fixed `price.amount` for that product. The build generates the same price list that the shop and checkout use. Keep a manual list when you need irregular size choices or price each size individually.
 
-**Per centimetre.** The [Functional Wallet Chain](content/products/functional-wallet-chain-product.json) uses this rule. It offers every whole centimetre from 40 to 80 at $1.00–$21.00 AUD.
+**Per centimetre.** This example offers every whole centimetre from 40 to 80 at $1.00–$21.00 AUD.
 
 ```json
 {
@@ -72,7 +72,7 @@ Add one `lengthPricing` object in the product file. Remove the top-level `length
 }
 ```
 
-- Both endpoints are available. For centimetres, make sure the step lands exactly on the maximum. For repeats, every whole count in the range is available. Put only available sizes in the preset list and choose one of those as the default. Use up to 250 sizes and up to three decimal places for measurements.
+- Both endpoints are available. For centimetres, make sure the step lands exactly on the maximum. For repeats, every whole count in the range is available. Put only available sizes in the preset list and choose one of those as the default. Use up to 250 sizes and up to three decimal places for measurements. Customers see lengths rounded to one decimal place, and the build uses the precise values.
 - `referenceRetail` is the full pre-round price in AUD at the reference size. The reference can sit outside the available range. The build adds or subtracts the AUD rate for the difference in centimetres or repeats, then rounds once to the nearest `roundTo` increment. Ties round up. The default is $0.01. Pre-round amounts and rates accept up to four decimal places.
 - `priceOverrides` is optional. Its keys are centimetres for `per-cm` and whole counts for `per-repeat`. For example, `{"47": 5.25}` in the first rule sets the 47 cm price to $5.25. An override is the final length price before any clasp or pendant adjustments.
 - For repeat sizing, add an alternative clasp ID to the optional `sameLengthClaspIds` list only after confirming it uses the same finished measurements. Other alternative clasps are flagged in validation, on the product page and in the order so you can confirm the measurement separately.
@@ -84,7 +84,7 @@ Use `includedClaspId` for the included clasp and `alternativeClasps` for upgrade
 
 A product inherits shared options only when its file names a `preset` from [product-presets.json](content/settings/product-presets.json). Review the affected products before changing a shared preset. Use `lengthPrices` or `lengthPricing` for sized products. Existing legacy records can also use preset sizing or `customisation.length`. A simple fixed-price piece needs no preset.
 
-Use finished lengths for bracelets. On products such as necklaces that still offer extenders, `customisation.extender` can replace the preset choices or disable them with `{"enabled": false}`. Each extender option has a centimetre `value`, a `label`, and an optional `priceDelta`. A clasp upgrade can explicitly allow them with `supportsExtender: true`. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece.
+Use finished lengths including the selected hardware. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece.
 
 ## Publish, unpublish, archive, or restore
 
