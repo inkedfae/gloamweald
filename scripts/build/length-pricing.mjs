@@ -7,6 +7,21 @@ function invalid(field, message) {
   throw new Error(field + " · " + message);
 }
 
+function buildRepeatSizing(rule, countsByLength) {
+  const sameLengthClaspIds = rule.sameLengthClaspIds ?? [];
+  const estimatedLengthsByClasp = {};
+  for (const [id, offset] of Object.entries(rule.estimatedClaspOffsetsCm ?? {})) {
+    const field = `estimatedClaspOffsetsCm.${id}`;
+    if (sameLengthClaspIds.includes(id)) invalid(field, "Choose either a measured match or an estimate for this clasp.");
+    estimatedLengthsByClasp[id] = Object.fromEntries(Object.keys(countsByLength).map((length) => {
+      const estimate = (toLengthUnits(Number(length)) + toLengthUnits(offset)) / lengthScale;
+      if (estimate <= 0 || estimate >= 1000) invalid(field, `The estimate for ${length} cm must be between 0 and 1000 cm.`);
+      return [length, estimate];
+    }));
+  }
+  return { countsByLength, sameLengthClaspIds, estimatedLengthsByClasp };
+}
+
 // Called after schema validation. Iterate in exact length units or whole repeat
 // counts, and round the retail amount only after applying the full adjustment.
 export function generateLengthPrices(rule) {
@@ -67,6 +82,6 @@ export function generateLengthPrices(rule) {
     presetLengths: presets.map(finishedLength),
     lengthPrices,
     defaultLengthCm: finishedLength(defaultSize),
-    ...(perRepeat && { repeatSizing: { countsByLength, sameLengthClaspIds: rule.sameLengthClaspIds ?? [] } }),
+    ...(perRepeat && { repeatSizing: buildRepeatSizing(rule, countsByLength) }),
   };
 }

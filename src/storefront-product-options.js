@@ -113,6 +113,8 @@ function renderLengthSelector(product) {
       <p id="${descriptionId}">${escapeHtml(helper)}</p>
       ${control}
       ${customDropdown}
+      ${Object.keys(product.repeatSizing?.estimatedLengthsByClasp ?? {}).length
+        ? '<p class="field-note">The length choices use the included clasp. When a clasp has an estimate, it appears in the price summary.</p>' : ""}
       ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
       ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}

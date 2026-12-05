@@ -74,6 +74,14 @@
         "allOf": [{ "$ref": "common.schema.json#/definitions/ids" }],
         "description": "Alternative clasps measured and confirmed to use the same finished lengths as the included hardware."
       },
+      "estimatedClaspOffsetsCm": {
+        "type": "object",
+        "description": "Estimated change in finished length by alternative clasp ID at the same repeat count. Use a negative value for shorter hardware.",
+        "propertyNames": { "$ref": "common.schema.json#/definitions/id" },
+        "additionalProperties": {
+          "type": "number", "minimum": -999.999, "maximum": 999.999, "multipleOf": 0.001, "not": { "const": 0 }
+        }
+      },
       "priceOverrides": {
         "type": "object",
         "propertyNames": { "pattern": "^(?:0|[1-9][0-9]{0,4})$" },

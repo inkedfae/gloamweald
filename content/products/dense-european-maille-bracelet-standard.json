@@ -5,25 +5,29 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
-  "presetLengths": [
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22
-  ],
-  "lengthPrices": {
-    "16": 100,
-    "17": 104,
-    "18": 108,
-    "19": 113,
-    "20": 117,
-    "21": 121,
-    "22": 126
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "defaultLengthCm": 19,
+    "minLengthCm": 16,
+    "maxLengthCm": 22,
+    "stepCm": 0.5,
+    "referenceLengthCm": 19,
+    "referenceRetail": 112.6587,
+    "ratePerCm": 4.3509,
+    "roundTo": 1,
+    "priceOverrides": {
+      "21.5": 123
+    }
   },
-  "defaultLengthCm": 19,
   "productFamily": "dense-european-maille-bracelet",
   "weave": "European 4-in-1 - Dense",
   "profile": "standard",

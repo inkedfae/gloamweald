@@ -14,10 +14,14 @@ export function validateResolvedCatalogue(catalogue, warn) {
     const extenders = extenderOptionsForProduct(product);
     const claspIds = new Set(clasps.map(({ id }) => id));
 
+    const alternativeClaspIds = new Set(clasps.filter((clasp) => !clasp.isIncluded).map(({ id }) => id));
     for (const id of product.repeatSizing?.sameLengthClaspIds ?? []) {
-      if (!clasps.some((clasp) => clasp.id === id && !clasp.isIncluded)) {
+      if (!alternativeClaspIds.has(id)) {
         issue("lengthPricing.sameLengthClaspIds", 'Choose an offered alternative clasp instead of "' + id + '".');
       }
+    }
+    for (const id of Object.keys(product.repeatSizing?.estimatedLengthsByClasp ?? {})) {
+      if (!alternativeClaspIds.has(id)) issue("lengthPricing.estimatedClaspOffsetsCm", 'Choose an offered alternative clasp instead of "' + id + '".');
     }
     for (const clasp of clasps.filter((option) => option.needsLengthMeasurement)) {
       warn(product.id, "lengthPricing", 'Measure the finished length separately with clasp "' + clasp.id + '".');

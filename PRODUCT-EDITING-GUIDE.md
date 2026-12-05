@@ -76,6 +76,7 @@ Add one `lengthPricing` object in the product file. Remove the top-level `length
 - `referenceRetail` is the full pre-round price in AUD at the reference size. The reference can sit outside the available range. The build adds or subtracts the AUD rate for the difference in centimetres or repeats, then rounds once to the nearest `roundTo` increment. Ties round up. The default is $0.01. Pre-round amounts and rates accept up to four decimal places.
 - `priceOverrides` is optional. Its keys are centimetres for `per-cm` and whole counts for `per-repeat`. For example, `{"47": 5.25}` in the first rule sets the 47 cm price to $5.25. An override is the final length price before any clasp or pendant adjustments.
 - For repeat sizing, add an alternative clasp ID to the optional `sameLengthClaspIds` list only after confirming it uses the same finished measurements. Other alternative clasps are flagged in validation, on the product page and in the order so you can confirm the measurement separately.
+- For a clasp you’ve only estimated, add `estimatedClaspOffsetsCm` to the repeat rule. For example, `{"toggle": -1.8}` means the toggle is about 1.8 cm shorter at the same repeat count. The price summary, cart and order show the approximate finished length. Pricing still uses the original repeat count and the clasp’s existing surcharge.
 
 ### Hardware
 

@@ -5,19 +5,28 @@
   "orderable": true,
   "type": "wallet-chains",
   "preset": "standard-wallet-chain",
-  "presetLengths": [
-    45,
-    55,
-    65,
-    75
-  ],
-  "lengthPrices": {
-    "45": 88,
-    "55": 101,
-    "65": 114,
-    "75": 127
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      45,
+      55,
+      65,
+      75
+    ],
+    "defaultLengthCm": 55,
+    "minLengthCm": 45,
+    "maxLengthCm": 75,
+    "stepCm": 1,
+    "referenceLengthCm": 55,
+    "referenceRetail": 101.2855,
+    "ratePerCm": 1.3051,
+    "roundTo": 1,
+    "priceOverrides": {
+      "49": 94,
+      "62": 111,
+      "72": 124
+    }
   },
-  "defaultLengthCm": 55,
   "productFamily": "half-persian-wallet-chain",
   "weave": "Half-Persian 4-in-1",
   "profile": "heavy",

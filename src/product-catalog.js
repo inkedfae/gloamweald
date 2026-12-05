@@ -548,8 +548,13 @@ export function normaliseProductConfiguration(product, selections = {}) {
     };
   }
 
-  if (normalised.length && config.length.construction) {
-    normalised.length.build = lengthBuildData(config.length, normalised.length.value, normalised.clasp?.id);
+  if (normalised.length) {
+    const claspId = normalised.clasp?.id;
+    const finish = product.repeatSizing?.estimatedLengthsByClasp?.[claspId]?.[normalised.length.value];
+    if (finish !== undefined) normalised.length.estimatedFinishedCm = finish;
+    if (config.length.construction) {
+      normalised.length.build = lengthBuildData(config.length, normalised.length.value, claspId);
+    }
   }
 
   if (config.pendant?.enabled) {
@@ -605,9 +610,14 @@ export function configuredUnitAmount(product, configuration = {}) {
   return total;
 }
 
+export function selectedLengthLabel(length) {
+  return length?.estimatedFinishedCm === undefined ? length?.label
+    : `Approx. ${length.estimatedFinishedCm} cm (${length.repeatCount} repeats)`;
+}
+
 export function selectionSummary(configuration = {}) {
   return [
-    configuration.length?.label,
+    selectedLengthLabel(configuration.length),
     configuration.clasp?.label,
     configuration.clasp?.needsLengthMeasurement ? "Finished length to confirm" : "",
     configuration.pendant?.label,

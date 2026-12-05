@@ -5,19 +5,27 @@
   "orderable": true,
   "type": "necklaces",
   "preset": "standard-necklace",
-  "presetLengths": [
-    41,
-    46,
-    51,
-    56
-  ],
-  "lengthPrices": {
-    "41": 140,
-    "46": 153,
-    "51": 167,
-    "56": 180
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      41,
+      46,
+      51,
+      56
+    ],
+    "defaultLengthCm": 51,
+    "minLengthCm": 41,
+    "maxLengthCm": 56,
+    "stepCm": 1,
+    "referenceLengthCm": 51,
+    "referenceRetail": 166.6777,
+    "ratePerCm": 2.6316,
+    "roundTo": 1,
+    "priceOverrides": {
+      "43": 145,
+      "46": 153
+    }
   },
-  "defaultLengthCm": 51,
   "productFamily": "jens-pind-necklace",
   "weave": "Jens Pind Linkage (JPL)",
   "profile": "heavy",

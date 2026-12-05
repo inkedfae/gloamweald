@@ -117,6 +117,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
       method: "per-repeat", presetCounts: [10, 13, 16], defaultCount: 13, minCount: 10, maxCount: 16,
       referenceCount: 12, referenceLengthCm: 18.4, lengthPerRepeatCm: 0.8, referenceRetail: 64.93,
       ratePerRepeat: 1.27, roundTo: 0.50, priceOverrides: { 14: 68.11 }, sameLengthClaspIds: ["fixture-matched"],
+      estimatedClaspOffsetsCm: { "fixture-alt": -1.25 },
     },
     includedClaspId: "fixture-standard",
     claspOptions: {
@@ -163,15 +164,17 @@ test("resolved option combinations, shipping roles and interrupted publication a
   const { normaliseOrder } = await import(pathToFileURL(path.join(root, "src/checkout-order.js")));
   const checkout = normaliseOrder({
     customer: { name: "Fixture", email: "fixture@example.test", address1: "1 Test Street", city: "Brisbane", state: "QLD", postcode: "4000", country: "AU" },
-    items: [20, { value: 20, retailPrice: 0.01 }].map((length) => ({ productId: repeatData.id, price: 0.01,
+    items: [20, { value: 20, retailPrice: 0.01, estimatedFinishedCm: 99 }].map((length) => ({ productId: repeatData.id, price: 0.01,
       selections: { length, clasp: "fixture-alt", pendant: "medallion" } })),
   });
   assert.equal(checkout.items.length, 1);
   assert.equal(checkout.items[0].quantity, 2);
   assert.equal(checkout.items[0].unitAmount, 73.11);
-  assert.deepEqual(checkout.items[0].selections.length, { value: 20, label: "20 cm", repeatCount: 14, retailPrice: 68.11 });
+  assert.deepEqual(checkout.items[0].selections.length, { value: 20, label: "20 cm", repeatCount: 14, retailPrice: 68.11, estimatedFinishedCm: 18.75 });
   assert.equal(checkout.items[0].selections.clasp.needsLengthMeasurement, true);
+  assert.match(checkout.items[0].name, /Approx\. 18\.75 cm \(14 repeats\)/);
   assert.match(checkout.items[0].name, /Finished length to confirm/);
+  assert.equal(catalogue.normaliseProductConfiguration(repeatProduct, { length: 20 }).length.estimatedFinishedCm, undefined);
   const sized = catalogue.productById("fixture-sized");
   assert.equal(catalogue.configuredUnitAmount(sized,
     catalogue.normaliseProductConfiguration(sized, { length: 20.5 })), 23.5);
@@ -191,6 +194,9 @@ test("resolved option combinations, shipping roles and interrupted publication a
     [{ lengthPricing: { ...repeat.lengthPricing, lengthPerRepeatCm: 0.0005 } }, /lengthPerRepeatCm.*0.001/],
     [{ lengthPricing: { ...repeat.lengthPricing, referenceLengthCm: 0.8 } }, /finished length between 0 and 1000/],
     [{ lengthPricing: { ...repeat.lengthPricing, sameLengthClaspIds: ["missing"] } }, /Choose an offered alternative clasp/],
+    [{ lengthPricing: { ...repeat.lengthPricing, estimatedClaspOffsetsCm: { "fixture-standard": -1 } } }, /Choose an offered alternative clasp/],
+    [{ lengthPricing: { ...repeat.lengthPricing, estimatedClaspOffsetsCm: { "fixture-alt": -17 } } }, /The estimate for 16.8 cm must be between 0 and 1000 cm/],
+    [{ lengthPricing: { ...repeat.lengthPricing, sameLengthClaspIds: ["fixture-alt"] } }, /Choose either a measured match or an estimate/],
     [{ lengthPrices: { 19: 23 }, defaultLengthCm: 19 }, /Remove lengthPrices when using a pricing rule/],
   ]) {
     await write(repeatFile, { ...repeat, ...changes });

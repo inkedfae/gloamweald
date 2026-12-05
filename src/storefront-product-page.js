@@ -261,7 +261,7 @@ function updateProductPurchaseForm(form) {
     if (addButton) addButton.disabled = false;
     if (error) error.textContent = "";
     if (wearingLength) {
-      const finishedLength = configuration.length?.build?.finishedCm ?? configuration.length?.value;
+      const finishedLength = configuration.length?.estimatedFinishedCm ?? configuration.length?.build?.finishedCm ?? configuration.length?.value;
       const extendedLength = Number(finishedLength) + Number(configuration.extender?.lengthCm);
       wearingLength.textContent = configuration.extender?.selected && Number.isFinite(extendedLength)
         ? `Wearing length with the extender is approximately ${Number(finishedLength).toLocaleString("en-AU", { maximumFractionDigits: 1 })}–${extendedLength.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm, depending on the usable attachment points.`
@@ -271,7 +271,7 @@ function updateProductPurchaseForm(form) {
         <h3>${heading}</h3>
         <dl>
           <div><dt>${escapeHtml(configuration.length?.retailPrice !== undefined
-            ? `${product.name} · ${configuration.length.label}`
+            ? `${product.name} · ${catalog.selectedLengthLabel(configuration.length)}`
             : product.name)}</dt><dd>${money.format(catalog.configuredBaseAmount(product, configuration))}</dd></div>
           ${
             configuration.length?.priceDelta
