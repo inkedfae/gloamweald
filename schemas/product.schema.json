@@ -226,10 +226,6 @@
         "uniqueItems": true
       }
     },
-    "useStandardLengths": {
-      "description": "Use the named preset's length ranges. Choose this, lengthPrices, or customisation.length.",
-      "type": "boolean"
-    },
     "customisation": {
       "type": "object",
       "additionalProperties": false,
@@ -248,9 +244,6 @@
               "type": "string",
               "pattern": "\\S"
             },
-            "customOrder": {
-              "type": "boolean"
-            },
             "helperText": {
               "type": "string"
             },
@@ -267,9 +260,6 @@
               "items": {
                 "$ref": "common.schema.json#/definitions/lengthOption"
               }
-            },
-            "mode": {
-              "type": "string"
             },
             "inputType": {
               "enum": [

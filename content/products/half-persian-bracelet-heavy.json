@@ -17,8 +17,8 @@
       22
     ],
     "defaultLengthCm": 19,
-    "minLengthCm": 16,
-    "maxLengthCm": 22,
+    "minLengthCm": 14,
+    "maxLengthCm": 25,
     "stepCm": 0.5,
     "referenceLengthCm": 19,
     "referenceRetail": 62.1608,

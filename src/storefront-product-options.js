@@ -117,7 +117,6 @@ function renderLengthSelector(product) {
         ? '<p class="field-note">The length choices use the included clasp. When an alternative clasp is selected, the updated length will be shown in the price summary.</p>' : ""}
       ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
-      ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
       <p class="field-note">Need a length outside the available options? <a href="contact.html">Contact Gloamweald</a>.</p>
       ${measuringGuideHtml(product)}
     </fieldset>
@@ -212,7 +211,7 @@ export function renderCustomisationForm(product) {
   }
 
   return `
-    <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form ${purchasable ? "" : "data-product-preview-form"} data-product-id="${escapeHtml(product.id)}">
+    <form class="product-purchase-form${purchasable ? "" : " product-purchase-form--preview"}" data-product-form data-product-id="${escapeHtml(product.id)}">
       ${customisationFields}
       ${note}
       ${showPrice ? `

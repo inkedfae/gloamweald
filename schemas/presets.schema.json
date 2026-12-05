@@ -44,62 +44,6 @@
           },
           "hardwareNote": {
             "type": "string"
-          },
-          "provisionalLength": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "label": {
-                "type": "string",
-                "pattern": "\\S"
-              },
-              "helperText": {
-                "type": "string"
-              },
-              "toleranceNote": {
-                "type": "string"
-              },
-              "ranges": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "from": {
-                      "type": "number",
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000
-                    },
-                    "to": {
-                      "type": "number",
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000
-                    },
-                    "step": {
-                      "type": "number",
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000
-                    },
-                    "priceDelta": {
-                      "type": "number",
-                      "minimum": -1000000,
-                      "maximum": 1000000,
-                      "multipleOf": 0.01
-                    }
-                  },
-                  "required": [
-                    "from",
-                    "to",
-                    "step"
-                  ]
-                },
-                "minItems": 1
-              }
-            },
-            "required": [
-              "label",
-              "ranges"
-            ]
           }
         }
       }

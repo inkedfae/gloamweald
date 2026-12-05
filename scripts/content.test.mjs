@@ -212,7 +212,6 @@ test("resolved option combinations, shipping roles and interrupted publication a
   await write(repeatFile, repeat);
 
   for (const [overrides, message] of [
-    [{ preset: "standard-bracelet", useStandardLengths: true, lengthPrices: { "19": 20 }, defaultLengthCm: 19 }, /useStandardLengths/],
     [{ alternativeClasps: undefined, includedClaspId: undefined, customisation: { clasp: { enabled: true,
       includedOptionId: "fixture-standard", allowedOptionIds: ["fixture-standard"], optionOverrides: { "fixture-alt": { priceDelta: 2 } } } } },
       /Offer this option before overriding/],
@@ -234,12 +233,6 @@ test("resolved option combinations, shipping roles and interrupted publication a
   await write(product, { ...ordinary, publication: "published", images: [{ src: "assets/images/retired.jpg", alt: "Retired" }] });
   assert.notEqual(run("--validate").status, 0);
   await write(product, ordinary);
-  await edit("content/settings/product-presets.json", (data) => {
-    data.products["standard-bracelet"].provisionalLength.ranges.push({ from: 19, to: 19.5, step: 0.5 });
-    return data;
-  });
-  result = run("--validate");
-  assert.match(result.stderr, /Duplicate effective length 19/);
   await edit("content/settings/shipping.json", (data) => {
     data.methods["au-express"].thresholdRate = 0;
     return data;

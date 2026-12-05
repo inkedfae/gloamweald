@@ -17,43 +17,6 @@ export function formatMeasurement(value) {
   return measurementFormat.format(value);
 }
 
-export function createLengthOptions(ranges) {
-  const options = [];
-  ranges.forEach(({ from, to, step, priceDelta = 0 }) => {
-    for (let value = from; value <= to + 0.0001; value += step) {
-      const rounded = Math.round(value * 10) / 10;
-      options.push({
-        value: rounded,
-        label: `${formatMeasurement(rounded)} cm`,
-        priceDelta,
-      });
-    }
-  });
-  return options;
-}
-
-export function necklaceAdjustmentOptions(advertisedLengthCm) {
-  const base = Number(advertisedLengthCm);
-  if (!Number.isFinite(base) || base <= 0) return [];
-
-  return createLengthOptions([{ from: base - 5, to: base + 2, step: 1, priceDelta: 0 }]).map(
-    (option) => {
-      const difference = Math.round((option.value - base) * 10) / 10;
-      const suffix =
-        difference === 0
-          ? "advertised length"
-          : `${difference > 0 ? "+" : ""}${difference.toLocaleString("en-AU", {
-              maximumFractionDigits: 1,
-            })} cm`;
-
-      return {
-        ...option,
-        label: `${option.label} (${suffix})`,
-      };
-    },
-  );
-}
-
 export const WALLET_CHAIN_PENDANT_OPTIONS = Object.freeze(data.settings.pendants);
 
 export const GLOAMWEALD_COLLECTIONS = Object.freeze(Object.fromEntries(data.collections.map((entry) => [entry.id, entry])));
@@ -67,7 +30,6 @@ function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, over
     enabled: true,
     required: true,
     label: preset.lengthLabel || "Finished length",
-    customOrder: true,
     helperText: lengthHelp,
     toleranceNote: defaultTolerance,
     ...overrides,
@@ -83,12 +45,6 @@ function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, over
       };
     }),
   };
-}
-
-function presetLengths(preset) {
-  if (!preset) return undefined;
-  const { ranges, ...labels } = preset;
-  return { enabled: true, required: true, mode: "standard", ...labels, options: createLengthOptions(ranges) };
 }
 
 function resolveClasp(alternatives, twoEnded, includedOptionId) {
@@ -134,8 +90,7 @@ function resolveProduct({
   const defaultClasp = includedClaspId || preset.includedClaspId;
   const length = lengthPrices
     ? pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, details.customisation?.length, details.repeatSizing)
-    : details.customisation?.length ?? (details.useStandardLengths ? presetLengths(preset.provisionalLength) : undefined);
-  const provisionalLength = Boolean(details.useStandardLengths && !lengthPrices);
+    : details.customisation?.length;
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
   let dimensions;
   if (lengthPrices || isWalletChain) {
@@ -166,7 +121,6 @@ function resolveProduct({
     status,
     publication: "draft",
     orderable: details.publication === "published" && orderable,
-    provisionalLength,
     images: [],
     ...details,
     customisation: {

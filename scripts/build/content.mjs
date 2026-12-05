@@ -176,13 +176,7 @@ export async function loadContent() {
     if (publication === "archived" && !entry.name) error(file, "name", "Keep the name for archived URLs and saved carts.");
     if (entry.type && !Object.hasOwn(settings.types, entry.type)) error(file, "type", `Unknown type "${entry.type}".`);
     if (entry.preset && !Object.hasOwn(presets.products, entry.preset)) error(file, "preset", `Unknown preset "${entry.preset}".`);
-    if (entry.useStandardLengths && !presets.products[entry.preset]?.provisionalLength) {
-      error(file, "useStandardLengths", "Choose a preset that supplies standard length ranges.");
-    }
     const preset = presets.products[entry.preset];
-    if (entry.useStandardLengths && (lengthPrices || customisation?.length)) {
-      error(file, "useStandardLengths", "Remove this when using lengthPrices, lengthPricing or customisation.length.");
-    }
     if (entry.defaultLengthCm !== undefined && !lengthPrices) {
       error(file, "defaultLengthCm", "Use this with lengthPrices. For custom lengths, use customisation.length.defaultValue.");
     }
@@ -282,30 +276,6 @@ export async function loadContent() {
   for (const [id, preset] of Object.entries(presets.products)) {
     if (preset.includedClaspId && !Object.hasOwn(settings.clasps, preset.includedClaspId)) {
       error(sharedPresets, `products.${id}.includedClaspId`, "Choose an existing shared clasp.");
-    }
-    const ranges = preset.provisionalLength?.ranges || [];
-    const field = `products.${id}.provisionalLength.ranges`;
-    let count = 0;
-    const seen = new Set();
-    for (const range of ranges) {
-      const steps = (range.to - range.from) / range.step;
-      if (steps < 0 || steps > 100) {
-        error(sharedPresets, field, "Use an increasing range with at most 101 options.");
-        continue;
-      }
-      if (Math.abs(steps - Math.round(steps)) > 0.0001) error(sharedPresets, field, "Choose boundaries that align with the step.");
-      for (let value = range.from; value <= range.to + 0.0001; value += range.step) {
-        const rounded = Math.round(value * 10) / 10;
-        if (++count > 101) {
-          error(sharedPresets, field, "Offer at most 101 effective lengths per preset.");
-          break;
-        }
-        if (seen.has(rounded)) {
-          error(sharedPresets, field, `Duplicate effective length ${rounded}. Check overlapping ranges or steps smaller than 0.1 cm.`);
-          break;
-        }
-        seen.add(rounded);
-      }
     }
   }
   if (errors.length) throw new ContentError(errors.join("\n"));
