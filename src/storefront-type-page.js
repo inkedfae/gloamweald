@@ -35,12 +35,14 @@ export function renderProductTypePage() {
       <p>${escapeHtml(config.description)}</p>
     </header>
     <section class="section shop-section">
-      <details class="type-buying-guide" id="sizing-guide" ${location.hash === "#sizing-guide" ? "open" : ""}>
-        <summary>${escapeHtml(config.buyingGuideTitle || "Sizing & customisation guide")}</summary>
-        <ul>
-          ${(config.buyingGuide || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
-        </ul>
-      </details>
+      ${config.buyingGuide?.length ? `
+        <details class="type-buying-guide" id="sizing-guide" ${location.hash === "#sizing-guide" ? "open" : ""}>
+          <summary>${escapeHtml(config.buyingGuideTitle || "Sizing & customisation guide")}</summary>
+          <ul>
+            ${config.buyingGuide.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+          </ul>
+        </details>
+      ` : ""}
       <div class="filter-panel" aria-label="${escapeHtml(config.title)} sorting">
         <fieldset class="filter-group filter-group--sort">
           <legend>Sort by</legend>
