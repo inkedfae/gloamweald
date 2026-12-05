@@ -3,7 +3,7 @@
     "au-standard": {
       "label": "Australia Post standard tracked shipping",
       "displayLabel": "Standard tracked shipping within Australia",
-      "baseAmount": 10.95,
+      "baseAmount": 13.95,
       "requiresAddress": true,
       "countries": [
         "AU"
