@@ -14,12 +14,12 @@
       56
     ],
     "defaultLengthCm": 51,
-    "minLengthCm": 30,
-    "maxLengthCm": 80,
+    "minLengthCm": 35,
+    "maxLengthCm": 100,
     "stepCm": 1,
     "referenceLengthCm": 51,
-    "referenceRetail": 165.9523,
-    "ratePerCm": 2.658,
+    "referenceRetail": 190.1941,
+    "ratePerCm": 2.9965,
     "roundTo": 1
   },
   "productFamily": "jens-pind-necklace",

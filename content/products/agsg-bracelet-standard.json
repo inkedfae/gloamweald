@@ -21,12 +21,9 @@
     "maxLengthCm": 25,
     "stepCm": 0.5,
     "referenceLengthCm": 19,
-    "referenceRetail": 96.3101,
-    "ratePerCm": 3.5789,
-    "roundTo": 1,
-    "priceOverrides": {
-      "21": 104
-    }
+    "referenceRetail": 111.6329,
+    "ratePerCm": 4.0229,
+    "roundTo": 1
   },
   "productFamily": "agsg-bracelet",
   "weave": "Alternating Great Southern Gathering (AGSG)",

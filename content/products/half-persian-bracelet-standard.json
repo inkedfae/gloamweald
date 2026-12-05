@@ -21,12 +21,9 @@
     "maxLengthCm": 25,
     "stepCm": 0.5,
     "referenceLengthCm": 19,
-    "referenceRetail": 57.7704,
-    "ratePerCm": 1.3455,
-    "roundTo": 1,
-    "priceOverrides": {
-      "21": 61
-    }
+    "referenceRetail": 68.1574,
+    "ratePerCm": 1.5240,
+    "roundTo": 1
   },
   "productFamily": "half-persian-bracelet",
   "weave": "Half-Persian 4-in-1",

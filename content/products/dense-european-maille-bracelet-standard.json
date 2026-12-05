@@ -21,12 +21,9 @@
     "maxLengthCm": 25,
     "stepCm": 0.5,
     "referenceLengthCm": 19,
-    "referenceRetail": 112.6587,
-    "ratePerCm": 4.3509,
-    "roundTo": 1,
-    "priceOverrides": {
-      "21.5": 123
-    }
+    "referenceRetail": 130.0752,
+    "ratePerCm": 4.8915,
+    "roundTo": 1
   },
   "productFamily": "dense-european-maille-bracelet",
   "weave": "European 4-in-1 - Dense",

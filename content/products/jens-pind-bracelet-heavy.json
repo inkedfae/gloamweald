@@ -21,13 +21,9 @@
     "maxLengthCm": 25,
     "stepCm": 0.5,
     "referenceLengthCm": 19,
-    "referenceRetail": 82.1818,
-    "ratePerCm": 2.6358,
-    "roundTo": 1,
-    "priceOverrides": {
-      "19.5": 84,
-      "21": 88
-    }
+    "referenceRetail": 95.6951,
+    "ratePerCm": 2.9826,
+    "roundTo": 1
   },
   "productFamily": "jens-pind-bracelet",
   "weave": "Jens Pind Linkage (JPL)",

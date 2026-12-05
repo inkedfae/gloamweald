@@ -14,17 +14,13 @@
       56
     ],
     "defaultLengthCm": 51,
-    "minLengthCm": 30,
-    "maxLengthCm": 80,
+    "minLengthCm": 35,
+    "maxLengthCm": 100,
     "stepCm": 1,
     "referenceLengthCm": 51,
-    "referenceRetail": 112.2588,
-    "ratePerCm": 1.5658,
-    "roundTo": 1,
-    "priceOverrides": {
-      "46": 105,
-      "53": 116
-    }
+    "referenceRetail": 127.9646,
+    "ratePerCm": 1.7444,
+    "roundTo": 1
   },
   "productFamily": "half-persian-necklace",
   "weave": "Half-Persian 4-in-1",

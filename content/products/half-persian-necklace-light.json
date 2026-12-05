@@ -14,12 +14,12 @@
       56
     ],
     "defaultLengthCm": 51,
-    "minLengthCm": 30,
-    "maxLengthCm": 80,
+    "minLengthCm": 35,
+    "maxLengthCm": 100,
     "stepCm": 1,
     "referenceLengthCm": 51,
-    "referenceRetail": 144.9738,
-    "ratePerCm": 2.2308,
+    "referenceRetail": 166.5289,
+    "ratePerCm": 2.5125,
     "roundTo": 1
   },
   "productFamily": "half-persian-necklace",

@@ -18,12 +18,9 @@
     "maxLengthCm": 80,
     "stepCm": 1,
     "referenceLengthCm": 55,
-    "referenceRetail": 163.7643,
-    "ratePerCm": 2.7159,
-    "roundTo": 1,
-    "priceOverrides": {
-      "70": 204
-    }
+    "referenceRetail": 187.7259,
+    "ratePerCm": 3.0615,
+    "roundTo": 1
   },
   "productFamily": "full-flat-persian-wallet-chain",
   "weave": "Full Flat Persian 5-in-1",

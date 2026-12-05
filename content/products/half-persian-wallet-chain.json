@@ -18,14 +18,9 @@
     "maxLengthCm": 80,
     "stepCm": 1,
     "referenceLengthCm": 55,
-    "referenceRetail": 101.2855,
-    "ratePerCm": 1.3051,
-    "roundTo": 1,
-    "priceOverrides": {
-      "49": 94,
-      "62": 111,
-      "72": 124
-    }
+    "referenceRetail": 117.2454,
+    "ratePerCm": 1.4688,
+    "roundTo": 1
   },
   "productFamily": "half-persian-wallet-chain",
   "weave": "Half-Persian 4-in-1",

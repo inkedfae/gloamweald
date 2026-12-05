@@ -14,17 +14,13 @@
       56
     ],
     "defaultLengthCm": 51,
-    "minLengthCm": 30,
-    "maxLengthCm": 80,
+    "minLengthCm": 35,
+    "maxLengthCm": 100,
     "stepCm": 1,
     "referenceLengthCm": 51,
-    "referenceRetail": 166.6777,
-    "ratePerCm": 2.6316,
-    "roundTo": 1,
-    "priceOverrides": {
-      "43": 145,
-      "46": 153
-    }
+    "referenceRetail": 191.0123,
+    "ratePerCm": 2.9749,
+    "roundTo": 1
   },
   "productFamily": "jens-pind-necklace",
   "weave": "Jens Pind Linkage (JPL)",
