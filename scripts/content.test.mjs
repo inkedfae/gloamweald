@@ -157,6 +157,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
   assert.equal(repeatData.defaultLengthCm, 19.2);
   assert.equal(Object.hasOwn(repeatData, "lengthPricing"), false);
   const repeatProduct = catalogue.productById("fixture-repeats");
+  assert.equal(repeatProduct.clasp, "Standard clasp");
   assert.equal(catalogue.productDisplayPrice(repeatProduct), "$62.50–$70 AUD");
   assert.equal(catalogue.normaliseProductConfiguration(repeatProduct).length.repeatCount, 13);
   assert.throws(() => catalogue.normaliseProductConfiguration(repeatProduct, { length: 18.8 }), /valid finished length/);

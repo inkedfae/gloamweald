@@ -116,7 +116,7 @@ function resolveProduct({
     description: "",
     material: preset.material,
     constructionStyle: preset.constructionStyle,
-    clasp: defaultClasp ? (isWalletChain ? "Carabiner at each end" : CLASP_OPTIONS[defaultClasp]?.name) : undefined,
+    clasp: defaultClasp ? (isWalletChain ? "Carabiner at each end" : productClasp(details, defaultClasp)?.name) : undefined,
     dimensions,
     status,
     publication: "draft",

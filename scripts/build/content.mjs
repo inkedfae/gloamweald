@@ -225,9 +225,9 @@ export async function loadContent() {
           error(file, "defaultLengthCm", "Choose one of the presetLengths for the default selection.");
         }
       }
-      if (entry.price?.amount !== undefined) error(file, "price.amount", "Use a fixed price or lengthPrices.");
+      if (entry.price?.amount !== undefined) error(file, "price.amount", "Choose a fixed price or length-based pricing.");
       if (customisation?.length?.options || customisation?.length?.defaultValue !== undefined || customisation?.length?.enabled === false || customisation?.length?.required === false) {
-        error(file, "customisation.length", "Use lengthPrices to supply the lengths, prices and default length.");
+        error(file, "customisation.length", "Keep the sizes, prices and default in the length pricing fields.");
       }
     }
     if (customisation?.clasp && (entry.includedClaspId || entry.alternativeClasps)) error(file, "customisation.clasp", "Choose full clasp configuration or includedClaspId and alternativeClasps.");

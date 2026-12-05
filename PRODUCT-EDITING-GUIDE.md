@@ -13,15 +13,14 @@ Copy the [fixed-price example](content/examples/fixed-price-product.json) or [si
 
 ### Finished lengths and prices
 
-Sizes include the standard hardware. The **Other lengths** menu offers these ranges. For a custom length outside the listed options, the product page directs shoppers to contact Gloamweald.
+Sizes include the standard hardware. The **Other lengths** menu shows the sizes available to buy. For a custom length outside those options, the product page directs shoppers to contact Gloamweald.
 
-| Product type | Available range | Step |
-| --- | --- | --- |
-| Bracelet | 14–25 cm | 0.5 cm |
-| Necklace | 30–80 cm | 1 cm |
-| Wallet chain | 40–80 cm | 1 cm |
+Each product file holds its own range, preset buttons and default. Use these published records as examples.
 
-Celtic Visions Standard and Barbed Heavy offer only the whole-repeat lengths that fit within the bracelet range.
+- [Half-Persian Bracelet, Standard](content/products/half-persian-bracelet-standard.json)
+- [Half-Persian Necklace, Standard](content/products/half-persian-necklace-standard.json)
+- [Full Flat Persian Wallet Chain](content/products/full-flat-persian-wallet-chain.json)
+- [Celtic Visions Standard](content/products/celtic-visions-bracelet-standard.json) and [Barbed Heavy](content/products/barbed-celtic-visions-bracelet.json), which use whole repeats
 
 #### Manual lengths and prices
 
@@ -36,27 +35,28 @@ Edit the piece’s own JSON file in `content/products/`. The [sized example](con
 
 Add one `lengthPricing` object in the product file. Remove the top-level `lengthPrices`, `presetLengths`, `defaultLengthCm` and any fixed `price.amount` for that product. The build generates the same price list that the shop and checkout use. Keep a manual list when you need irregular size choices or price each size individually.
 
-**Per centimetre.** This example uses the [Full Flat Persian Wallet Chain](content/products/full-flat-persian-wallet-chain.json). Edit `minLengthCm`, `maxLengthCm` and `stepCm` in the product’s rule to adjust its available range.
+The examples below use sample prices. For workbook-priced products, copy `referenceRetail` and the applicable rate from **Code pricing**. Keep the supplied reference retail adjustment and use `roundTo: 1` for whole-dollar pricing.
+
+**Per centimetre.** Set `minLengthCm`, `maxLengthCm` and `stepCm` to choose the sizes offered. Use `presetLengths` and `defaultLengthCm` for the buttons and the preselected size.
 
 ```json
 {
   "lengthPricing": {
     "method": "per-cm",
-    "presetLengths": [45, 55, 65, 75],
-    "defaultLengthCm": 55,
-    "minLengthCm": 40,
-    "maxLengthCm": 80,
-    "stepCm": 1,
-    "referenceLengthCm": 55,
-    "referenceRetail": 163.7643,
-    "ratePerCm": 2.7159,
-    "roundTo": 1,
-    "priceOverrides": { "70": 204 }
+    "presetLengths": [16, 18],
+    "defaultLengthCm": 18,
+    "minLengthCm": 14,
+    "maxLengthCm": 25,
+    "stepCm": 0.5,
+    "referenceLengthCm": 18,
+    "referenceRetail": 60,
+    "ratePerCm": 2.50,
+    "roundTo": 1
   }
 }
 ```
 
-**Per repeat.** Use this when a weave needs complete units. Measure a finished sample **with the included hardware**. Enter its length as `referenceLengthCm` and the number of units in that sample as `referenceCount`. Measure how much length one complete repeat adds for `lengthPerRepeatCm`. This example has a 12-repeat sample that measures 18.4 cm and gains 0.8 cm per repeat. Customers see finished lengths in centimetres. The repeat count is saved with the order.
+**Per repeat.** Use this when a weave needs complete units. Measure the sample **with the included hardware** for `referenceLengthCm`. Count both end units in `referenceCount`, the preset and default counts, and the minimum and maximum counts. For `lengthPerRepeatCm`, divide the measured middle section by its number of units. Customers see finished lengths in centimetres. The repeat count is saved with the order.
 
 ```json
 {
@@ -71,15 +71,14 @@ Add one `lengthPricing` object in the product file. Remove the top-level `length
     "lengthPerRepeatCm": 0.8,
     "referenceRetail": 64.93,
     "ratePerRepeat": 1.27,
-    "roundTo": 0.50,
-    "priceOverrides": { "14": 68.00 }
+    "roundTo": 1
   }
 }
 ```
 
-- Both endpoints are available. For centimetres, make sure the step lands exactly on the maximum. For repeats, every whole count in the range is available. Put only available sizes in the preset list and choose one of those as the default. Use up to 250 sizes and up to three decimal places for measurements. Customers see lengths rounded to one decimal place, and the build uses the precise values.
+- Centimetre ranges include both endpoints, so the step must land exactly on the maximum. Repeat ranges include every whole count from the minimum to the maximum. Put only available sizes in the preset list and choose one of those as the default. Use up to 250 sizes and up to three decimal places for measurements. Customers see lengths rounded to one decimal place, and the build uses the precise values.
 - `referenceRetail` is the full pre-round price in AUD at the reference size. The reference can sit outside the available range. The build adds or subtracts the AUD rate for the difference in centimetres or repeats, then rounds once to the nearest `roundTo` increment. Ties round up. The default is $0.01. Pre-round amounts and rates accept up to four decimal places.
-- `priceOverrides` is optional. Its keys are centimetres for `per-cm` and whole counts for `per-repeat`. The first example sets the 70 cm price to $204. An override is the final length price before any clasp or pendant adjustments.
+- `priceOverrides` is optional. Its keys are centimetres for `per-cm` and whole counts for `per-repeat`. Each override sets the final length price before any clasp or pendant adjustments. Omit this field for workbook-priced products whose prices come from the generator.
 - For repeat sizing, add an alternative clasp ID to the optional `sameLengthClaspIds` list only after confirming it uses the same finished measurements. Other alternative clasps are flagged in validation, on the product page and in the order so you can confirm the measurement separately.
 - For a clasp you’ve only estimated, add `estimatedClaspOffsetsCm` to the repeat rule. For example, `{"toggle": -1.8}` means the toggle is about 1.8 cm shorter at the same repeat count. The price summary, cart and order show the approximate finished length. Pricing still uses the original repeat count and the clasp’s existing surcharge.
 
@@ -89,7 +88,7 @@ Use `includedClaspId` for the included clasp and `alternativeClasps` for upgrade
 
 A product inherits shared options only when its file names a `preset` from [product-presets.json](content/settings/product-presets.json). Review the affected products before changing a shared preset. Use `lengthPrices` or `lengthPricing` for sized products. A simple fixed-price piece needs no preset.
 
-Use finished lengths including the selected hardware. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece.
+Measure finished lengths with the standard hardware. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece.
 
 ## Publish, unpublish, archive, or restore
 
@@ -113,7 +112,8 @@ Use `displayOrder` for products, collections and stories. Lower numbers appear f
 
 Edit the standard tracked rate and free shipping threshold in [shipping.json](content/settings/shipping.json). International delivery is quote-only. The cart and checkout use these settings for prices and delivery information.
 
-Run `npm run validate` to check files and references. Then check the affected page in `npm run dev` or the Cloudflare branch preview. For a sale item, select its options and check the price in the cart. For a new collection or story, check its links from The Weald. GitHub runs validation again on the pull request.
+Run `npm run validate` before publishing. It checks links, photos and the final price of each compatible configuration. An option discount can be negative as long as the complete item has a positive price. A missing published asset blocks the build. Missing images on drafts or retired records produce warnings.
 
+Then open the affected page in `npm run dev` or the Cloudflare branch preview. Check product options and cart prices, or follow the links for a new collection or story. GitHub runs validation again on the pull request.
 
-Run `npm run validate` before publishing. The validator checks the final price of each compatible configuration, so an option discount can be negative as long as the complete item has a positive price. A missing file referenced by a published record blocks publication. Missing image files on drafts or retired records produce warnings, so the files can be restored when the product returns. In Markdown, use a project image address such as `/assets/images/Photo%20name.jpg`. JSON image fields take the literal filename with its spaces.
+In Markdown, use a project image address such as `/assets/images/Photo%20name.jpg`. JSON image fields take the literal filename with its spaces.
