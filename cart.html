@@ -144,9 +144,20 @@
           <h2 id="summary-title">Order summary</h2>
           <dl>
             <div><dt>Subtotal</dt><dd data-cart-subtotal>$0.00</dd></div>
+            <div data-cart-discount hidden><dt>Discount</dt><dd></dd></div>
             <div><dt>Shipping</dt><dd data-cart-shipping>$0.00</dd></div>
             <div class="summary-total"><dt>Total</dt><dd data-cart-total>$0.00</dd></div>
           </dl>
+          <details class="cart-discount" data-discount-panel hidden>
+            <summary>Have a discount code?</summary>
+            <form class="cart-discount__form" data-discount-form method="post">
+              <label class="visually-hidden" for="discount-code">Discount code</label>
+              <input id="discount-code" name="code" type="text" maxlength="32" required autocomplete="off" spellcheck="false">
+              <button class="quiet-button" type="submit">Apply</button>
+              <button class="quiet-button" type="button" data-remove-discount hidden>Remove</button>
+            </form>
+            <p data-discount-status role="status"></p>
+          </details>
           <p>Your order confirmation will be emailed after payment is confirmed. Keep your payment receipt for your records.</p>
         </aside>
       </div>

@@ -1,4 +1,4 @@
-import { CURRENCY, toCents } from "./money.js";
+import { CURRENCY, percentageDiscountCents, toCents } from "./money.js";
 /*
   Cloudflare Pages Functions checkout helper.
 
@@ -230,6 +230,9 @@ export function paypalOrderPayload(order) {
           currency_code: CURRENCY,
           value: moneyValue(order.shipping.amount),
         },
+        ...(order.discount?.amount > 0 && {
+          discount: { currency_code: CURRENCY, value: moneyValue(order.discount.amount) },
+        }),
       },
     },
     items: order.items.map((item) => ({
@@ -285,6 +288,25 @@ function appendStripeLineItem(form, index, item) {
   appendStripeField(form, `line_items[${index}][price_data][product_data][name]`, item.name);
 }
 
+function stripeMerchandise(order) {
+  if (!order.discount?.amount) return order.items;
+  let subtotalCents = 0;
+  let discountedCents = 0;
+  // Round the cumulative discount so the provider's lines sum to the saved total.
+  return order.items.flatMap(({ name, quantity, lineTotal }) => {
+    const lineCents = toCents(lineTotal);
+    subtotalCents += lineCents;
+    const nextDiscountCents = percentageDiscountCents(subtotalCents, order.discount.percent);
+    const netCents = lineCents - (nextDiscountCents - discountedCents);
+    discountedCents = nextDiscountCents;
+    const unitCents = Math.floor(netCents / quantity);
+    const remainder = netCents % quantity;
+    const lines = [{ name, quantity: quantity - remainder, unitAmount: unitCents / 100 }];
+    if (remainder) lines.push({ name, quantity: remainder, unitAmount: (unitCents + 1) / 100 });
+    return lines;
+  });
+}
+
 const STRIPE_METADATA_PART_SIZE = 500;
 const STRIPE_METADATA_PART_COUNT = 4;
 
@@ -306,6 +328,10 @@ export function stripeMetadataForOrder(order) {
     shipping_label: order.shipping.label,
     shipping_amount: moneyValue(order.shipping.amount),
     subtotal: moneyValue(order.subtotal),
+    ...(order.discount && {
+      discount_amount: moneyValue(order.discount.amount),
+      discount_percent: String(order.discount.percent),
+    }),
     total: moneyValue(order.total),
     currency: CURRENCY,
     address1: order.customer.address1,
@@ -344,12 +370,13 @@ export function stripeCheckoutSessionForm(order, { successUrl, cancelUrl }) {
   appendStripeField(form, "payment_method_types[0]", "card");
   appendStripeField(form, "submit_type", "pay");
 
-  order.items.forEach((item, index) => {
+  const items = stripeMerchandise(order);
+  items.forEach((item, index) => {
     appendStripeLineItem(form, index, item);
   });
 
   if (order.shipping.amount > 0) {
-    appendStripeLineItem(form, order.items.length, {
+    appendStripeLineItem(form, items.length, {
       name: order.shipping.label,
       quantity: 1,
       unitAmount: order.shipping.amount,

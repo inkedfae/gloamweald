@@ -1,8 +1,9 @@
 import { recheckOrder } from "../../src/order-providers.js";
 import { adminIdentity } from "../../src/order-admin-auth.js";
 import { resendNotification } from "../../src/order-notifications.js";
-import { assertDatabaseMode, orderByReference, query } from "../../src/orders.js";
+import { assertDatabaseMode, OrderError, orderByReference, query } from "../../src/orders.js";
 import { readRequestText } from "../../src/checkout-shared.js";
+import { discountExpiryDate, listDiscountCodes, saveDiscountCode, setDiscountCodeActive } from "../../src/order-discounts.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -41,6 +42,7 @@ function detail(row, notifications, activity) {
     ${order.items.map((item) => `<tr><td>${esc(item.name)}</td><td>${esc(item.quantity)}</td>
       <td>${esc(item.unitAmount.toFixed(2))}</td><td>${esc(item.lineTotal.toFixed(2))}</td></tr>`).join("")}</tbody></table>
     <p>Subtotal ${esc(order.subtotal.toFixed(2))} · Shipping ${esc(order.shipping.amount.toFixed(2))}
+      ${order.discount ? `· Discount ${esc(order.discount.code)} (${esc(order.discount.percent)}%) −${esc(order.discount.amount.toFixed(2))}` : ""}
       · Total ${esc(order.total.toFixed(2))} ${esc(order.currency)}</p>
     <h3>Customer and delivery</h3>
     <p>${esc(order.customer.name)} · ${esc(order.customer.email)} · ${esc(order.customer.phone)}</p>
@@ -69,6 +71,38 @@ function detail(row, notifications, activity) {
     <h3>Activity</h3><ul>${activity.map((entry) => `<li>${esc(date(entry.created))} · ${esc(entry.actor)} · ${esc(entry.action)}</li>`).join("")}</ul>`;
 }
 
+function discountManager(codes, message = "") {
+  return `<p><a href="/orders-admin">Back to orders</a></p>
+    <h2>Discount codes</h2>
+    ${message ? `<p role="status">${esc(message)}</p>` : ""}
+    <p>Codes take a percentage off items. Free shipping is based on the subtotal before the discount.
+      Codes with an expiry work through that date in Brisbane. Orders already in progress keep their saved rate.</p>
+    <h3>Create a code</h3>
+    <form method="post">
+      <label>Code <input name="code" required minlength="3" maxlength="32" autocomplete="off" spellcheck="false"></label>
+      <label>Percent off <input name="percent" type="number" min="1" max="99" step="1" required></label>
+      <label>Expiry (optional) <input name="expiry" type="date"></label>
+      <button name="action" value="save-discount">Create code</button>
+    </form>
+    <h3>Existing codes</h3>
+    ${codes.length ? codes.map((row) => `<details>
+      <summary>${esc(row.code)} · ${esc(row.percent)}% · ${!row.active ? "Inactive" : row.expires_at !== null && row.expires_at <= Date.now() ? "Expired" : "Active"}</summary>
+      <form method="post">
+        <input type="hidden" name="code" value="${esc(row.code)}">
+        <input type="hidden" name="edit" value="1">
+        <label>Percent off <input name="percent" type="number" min="1" max="99" step="1" value="${esc(row.percent)}" required></label>
+        <label>Expiry (optional) <input name="expiry" type="date" value="${esc(discountExpiryDate(row.expires_at))}"></label>
+        <button name="action" value="save-discount">Save changes</button>
+      </form>
+      <form method="post">
+        <input type="hidden" name="code" value="${esc(row.code)}">
+        <input type="hidden" name="active" value="${row.active ? "0" : "1"}">
+        <button name="action" value="set-discount-status">${row.active ? "Deactivate" : "Activate"}</button>
+      </form>
+      <p>Last updated ${esc(date(row.updated_at))} by ${esc(row.updated_by)}</p>
+    </details>`).join("") : "<p>No discount codes yet.</p>"}`;
+}
+
 export async function onRequest({ request, env }) {
   const actor = await adminIdentity(request, env);
   if (!actor) return page(403, "<p>Access denied.</p>");
@@ -89,7 +123,19 @@ export async function onRequest({ request, env }) {
       } catch {
         return page(400, "<p>Form is too large.</p>", test);
       }
-      if (form.get("action") === "review-event") {
+      const action = form.get("action");
+      if (action === "save-discount" || action === "set-discount-status") {
+        try {
+          if (action === "save-discount") await saveDiscountCode(db, form, actor);
+          else await setDiscountCodeActive(db, form, actor);
+        } catch (error) {
+          if (!(error instanceof OrderError)) throw error;
+          const { results } = await listDiscountCodes(db);
+          return page(error.status, discountManager(results, error.message), test);
+        }
+        return new Response(null, { status: 303, headers: { ...headers, Location: "/orders-admin?view=discounts&saved=1" } });
+      }
+      if (action === "review-event") {
         const provider = form.get("provider");
         const eventId = form.get("event-id");
         if (!["paypal", "stripe"].includes(provider) || typeof eventId !== "string") return page(400, "<p>Unknown event.</p>", test);
@@ -101,7 +147,6 @@ export async function onRequest({ request, env }) {
       const id = String(form.get("id") || "");
       const row = await orderByReference(db, id);
       if (row?.mode !== env.ORDER_MODE) return page(409, "<p>Order cannot be updated.</p>", test);
-      const action = form.get("action");
       if (action === "recheck-payment") {
         let outcome = "Provider could not verify the payment. Review the provider dashboard.";
         try {
@@ -133,6 +178,10 @@ export async function onRequest({ request, env }) {
       return new Response(null, {status: 303, headers: { ...headers, Location: `/orders-admin?id=${encodeURIComponent(id)}` }});
     }
     if (request.method !== "GET") return page(405, "<p>Method not allowed.</p>", test);
+    if (url.searchParams.get("view") === "discounts") {
+      const { results } = await listDiscountCodes(db);
+      return page(200, discountManager(results, url.searchParams.has("saved") ? "Discount code saved." : ""), test);
+    }
     const id = url.searchParams.get("id");
     if (id) {
       const row = await orderByReference(db, id);
@@ -151,7 +200,8 @@ export async function onRequest({ request, env }) {
        WHERE mode = ? AND ((${filter}) OR reference IN (SELECT reference FROM notifications WHERE status IN ('retry','review','bounced','failed','suppressed')))
        ORDER BY paid_at DESC, created DESC LIMIT 51 OFFSET ?`, env.ORDER_MODE, offset).all();
     const { results: issues } = await query(db, "SELECT * FROM provider_events WHERE issue IS NOT NULL ORDER BY received DESC LIMIT 50").all();
-    return page(200, `<p><a href="/orders-admin">Awaiting fulfilment and issues</a> · <a href="?show=all">All paid orders</a></p>
+    return page(200, `<p><a href="/orders-admin">Awaiting fulfilment and issues</a> · <a href="?show=all">All paid orders</a>
+      · <a href="?view=discounts">Discount codes</a></p>
       <table><thead><tr><th>Order</th><th>Payment</th><th>Fulfilment</th><th>Issue</th></tr></thead><tbody>
       ${orders.slice(0, 50).map((row) => `<tr><td><a href="?id=${encodeURIComponent(row.reference)}">${esc(row.reference)}</a></td><td>${esc(row.financial_status || row.state)} · ${esc(row.provider)}<br>${esc(date(row.paid_at))}</td>
       <td>${esc(row.fulfilment)}</td><td>${esc(row.issue)}</td></tr>`).join("")}

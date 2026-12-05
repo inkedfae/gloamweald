@@ -2,6 +2,7 @@ import { normaliseOrder } from "./checkout-order.js";
 import { checkoutRequestMode, json, parseJsonBody, requireEnv } from "./checkout-shared.js";
 import { assertDatabaseMode, checkoutUnavailable, isCheckoutKey, OrderError, orderDatabase, reserveOrder } from "./orders.js";
 import { startProviderCheckout } from "./order-providers.js";
+import { discountForCheckout } from "./order-discounts.js";
 
 export async function ordersContext(context, provider) {
   const { env, request } = context;
@@ -39,9 +40,10 @@ export function createCheckout(provider, validateOrder = normaliseOrder) {
         throw new OrderError(error.message);
       }
       const { db, env, request, test } = await ordersContext(context, provider);
+      const discount = await discountForCheckout(db, input.discount, input.checkoutKey, env.ORDER_MODE);
       let order;
       try {
-        order = validateOrder(input, { preview: test });
+        order = validateOrder(input, { preview: test, discount });
       } catch (error) {
         throw new OrderError(error.message);
       }

@@ -1,4 +1,4 @@
-import { CURRENCY, toCents } from "./money.js";
+import { CURRENCY, percentageDiscountCents, toCents } from "./money.js";
 import { checkoutConfiguredLineItem } from "./product-catalog.js";
 import { CHECKOUT_SHIPPING_METHODS, checkoutShippingAmount } from "./shipping.js";
 
@@ -107,7 +107,7 @@ function orderReference() {
   return `GLOAM-${Date.now().toString(36).toUpperCase()}-${suffix}`;
 }
 
-export function normaliseOrder(input, { preview = false } = {}) {
+export function normaliseOrder(input, { preview = false, discount } = {}) {
   const items = normaliseItems(input, preview);
   const customer = normaliseCustomer(input.customer);
   const subtotalCents = items.reduce((total, item) => total + toCents(item.lineTotal), 0);
@@ -121,7 +121,9 @@ export function normaliseOrder(input, { preview = false } = {}) {
   const shipping = checkoutShippingForOrder(shippingId, subtotal, customer.country);
   assertAustralianAddress(customer, shipping);
 
-  const total = (subtotalCents + toCents(shipping.amount)) / 100;
+  const discountCents = discount ? percentageDiscountCents(subtotalCents, discount.percent) : 0;
+  const total = (subtotalCents - discountCents + toCents(shipping.amount)) / 100;
+  if (discount && total < 0.50) throw new Error("This discount leaves the order below the minimum payable amount of $0.50 AUD.");
 
   return {
     reference: orderReference(),
@@ -131,6 +133,7 @@ export function normaliseOrder(input, { preview = false } = {}) {
     shipping,
     notes: safeText(input.notes, 1200),
     subtotal,
+    ...(discount && { discount: { ...discount, amount: discountCents / 100 } }),
     total,
     currency: CURRENCY,
     createdAt: new Date().toISOString(),
