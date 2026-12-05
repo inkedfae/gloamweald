@@ -1800,6 +1800,37 @@ a.weight-option:focus-visible,
   margin-top: 0.85rem;
 }
 
+.custom-select--length {
+  position: relative;
+}
+
+.custom-select--length select {
+  appearance: none;
+  padding-inline: 0.75rem 2rem;
+  cursor: pointer;
+}
+
+.custom-select--length::before,
+.custom-select--length::after {
+  position: absolute;
+  inset-inline-end: 0.85rem;
+  inset-block-start: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1px solid var(--bone);
+  border-bottom: 1px solid var(--bone);
+  content: "";
+  pointer-events: none;
+}
+
+.custom-select--length::before {
+  transform: translateY(-0.45rem) rotate(225deg);
+}
+
+.custom-select--length::after {
+  transform: translateY(0.05rem) rotate(45deg);
+}
+
 .size-options {
   display: flex;
   flex-wrap: wrap;
@@ -1830,6 +1861,11 @@ a.weight-option:focus-visible,
   border: 1px solid var(--line);
   color: var(--bone-dim);
   text-align: center;
+}
+
+.size-option--custom {
+  inline-size: min-content;
+  line-height: 1.25;
 }
 
 .size-option small,

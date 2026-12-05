@@ -53,6 +53,7 @@ function renderLengthSelector(product) {
   const presets = config.presetValues
     ? config.presetValues.map((value) => catalog.findLengthOption(product, value)).filter(Boolean)
     : options;
+  const hasCustomLengths = options.length > presets.length;
   const isDefault = (option) => String(option.value) === String(config.defaultValue);
   const useSelect = !config.presetValues && (config.inputType === "select" || options.length > 8);
   const optionPrice = (option) => Number.isFinite(option.retailPrice)
@@ -87,17 +88,17 @@ function renderLengthSelector(product) {
               `,
             )
             .join("")}
+          ${hasCustomLengths ? `
+            <label class="size-option size-option--custom">
+              <input type="radio" name="length" value="custom" aria-controls="${customId}" aria-describedby="${descriptionId}" />
+              <span>Custom length</span>
+            </label>
+          ` : ""}
         </div>
       `;
-  const custom = options.length > presets.length ? `
-    <div class="size-options">
-      <label class="size-option">
-        <input type="radio" name="length" value="custom" aria-controls="${customId}" aria-describedby="${descriptionId}" />
-        <span>Custom length</span>
-      </label>
-    </div>
+  const customDropdown = hasCustomLengths ? `
     <div id="${customId}" data-custom-length-field hidden>
-      <label class="custom-select">
+      <label class="custom-select custom-select--length">
         <span class="visually-hidden">Choose a custom length</span>
         <select name="customLength" aria-describedby="${descriptionId}" disabled>
           ${[...options].sort((a, b) => a.value - b.value).map(dropdownOption).join("")}
@@ -111,7 +112,7 @@ function renderLengthSelector(product) {
       <legend>${escapeHtml(label)}${requiredMark}</legend>
       <p id="${descriptionId}">${escapeHtml(helper)}</p>
       ${control}
-      ${custom}
+      ${customDropdown}
       ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
       ${product.provisionalLength ? `<p class="field-note">Available lengths are provisional.</p>` : ""}
