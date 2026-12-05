@@ -178,7 +178,7 @@ export async function loadContent() {
     if (entry.preset && !Object.hasOwn(presets.products, entry.preset)) error(file, "preset", `Unknown preset "${entry.preset}".`);
     const preset = presets.products[entry.preset];
     if (entry.defaultLengthCm !== undefined && !lengthPrices) {
-      error(file, "defaultLengthCm", "Use this with lengthPrices. For custom lengths, use customisation.length.defaultValue.");
+      error(file, "defaultLengthCm", "Use this with lengthPrices. For options set in customisation.length, use its defaultValue field.");
     }
     if (presetLengths && !lengthPrices) error(file, "presetLengths", "Price each preset length in lengthPrices.");
     if (presetLengths && customisation?.length?.inputType === "select") {

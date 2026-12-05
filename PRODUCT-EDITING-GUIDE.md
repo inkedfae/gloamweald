@@ -13,9 +13,9 @@ Copy the [fixed-price example](content/examples/fixed-price-product.json) or [si
 
 ### Finished lengths and prices
 
-Sizes include the standard hardware. The current shop uses these custom length ranges.
+Sizes include the standard hardware. The **Other lengths** menu offers these ranges. For a custom length outside the listed options, the product page directs shoppers to contact Gloamweald.
 
-| Product type | Custom length range | Step |
+| Product type | Available range | Step |
 | --- | --- | --- |
 | Bracelet | 14–25 cm | 0.5 cm |
 | Necklace | 30–80 cm | 1 cm |
@@ -28,7 +28,7 @@ Celtic Visions Standard and Barbed Heavy offer only the whole-repeat lengths tha
 Edit the piece’s own JSON file in `content/products/`. The [sized example](content/examples/sized-product.json) shows all four sizing fields.
 
 - `lengthPrices` is the full AUD price for every finished length you sell. Add a key such as `"18.5": 65.50` to sell 18.5 cm at $65.50 AUD. Change the amount to change the price everywhere. Remove the key to stop selling that length, and remove it from the preset list if it appears there.
-- `presetLengths` lists the measurements shown as buttons, in display order. Every number in the list needs a price. As soon as you price a length outside that list, customers get a **Custom length** dropdown with all priced lengths.
+- `presetLengths` lists the measurements shown as buttons, in display order. Every number in the list needs a price. As soon as you price a length outside that list, customers get the **Other lengths** dropdown with all priced lengths.
 - `defaultLengthCm` is the button preselected on page load. Choose a length from `presetLengths`.
 - Add an optional `sizingNote` for advice specific to the piece. Lengths include the attached standard hardware.
 
@@ -36,7 +36,7 @@ Edit the piece’s own JSON file in `content/products/`. The [sized example](con
 
 Add one `lengthPricing` object in the product file. Remove the top-level `lengthPrices`, `presetLengths`, `defaultLengthCm` and any fixed `price.amount` for that product. The build generates the same price list that the shop and checkout use. Keep a manual list when you need irregular size choices or price each size individually.
 
-**Per centimetre.** This example uses the [Full Flat Persian Wallet Chain](content/products/full-flat-persian-wallet-chain.json). Edit `minLengthCm`, `maxLengthCm` and `stepCm` in the product’s rule to adjust its custom range.
+**Per centimetre.** This example uses the [Full Flat Persian Wallet Chain](content/products/full-flat-persian-wallet-chain.json). Edit `minLengthCm`, `maxLengthCm` and `stepCm` in the product’s rule to adjust its available range.
 
 ```json
 {

@@ -87,7 +87,7 @@ function productPageSelections(form) {
   const data = new FormData(form);
   const length = data.get("length");
   return {
-    length: (length === "custom" ? data.get("customLength") : length) || "",
+    length: (length === "other" ? data.get("otherLength") : length) || "",
     clasp: data.get("clasp") || "",
     pendant: data.get("pendant") || "",
   };
@@ -129,8 +129,8 @@ function applyCartEditParams(form, product) {
 
   const length = params.get("length") || savedSelections.length?.value;
   const presetSelected = setFormControlValue(form, "length", length);
-  if (setFormControlValue(form, "customLength", length) && !presetSelected) {
-    setFormControlValue(form, "length", "custom");
+  if (setFormControlValue(form, "otherLength", length) && !presetSelected) {
+    setFormControlValue(form, "length", "other");
   }
   setFormControlValue(form, "clasp", params.get("clasp") || savedSelections.clasp?.id);
   setFormControlValue(form, "pendant", params.get("pendant") || savedSelections.pendant?.id);
@@ -165,11 +165,11 @@ function updateProductPurchaseForm(form) {
   const product = productById(form.dataset.productId);
   if (!product) return;
 
-  const customLength = form.querySelector("[data-custom-length-field]");
-  if (customLength) {
-    const active = form.querySelector('[name="length"][value="custom"]').checked;
-    customLength.hidden = !active;
-    customLength.querySelector("select").disabled = !active;
+  const otherLengthsField = form.querySelector("[data-other-lengths-field]");
+  if (otherLengthsField) {
+    const active = form.querySelector('[name="length"][value="other"]').checked;
+    otherLengthsField.hidden = !active;
+    otherLengthsField.querySelector("select").disabled = !active;
   }
   const selections = productPageSelections(form);
   updatePendantGallery(product, selections.pendant);
@@ -380,8 +380,8 @@ export function initialiseProductPage() {
   document.addEventListener("change", (event) => {
     const form = event.target.closest("[data-product-form]");
     if (!form) return;
-    if (event.target.name === "length" && event.target.value !== "custom") {
-      setFormControlValue(form, "customLength", event.target.value);
+    if (event.target.name === "length" && event.target.value !== "other") {
+      setFormControlValue(form, "otherLength", event.target.value);
     }
     updateProductPurchaseForm(form);
   });

@@ -20,12 +20,12 @@
       "slug": "necklaces",
       "label": "Necklace",
       "title": "Necklaces",
-      "description": "The preset necklace lengths are 41, 46, 51 and 56 cm. The Custom length menu shows all available lengths for each design. Lengths include the clasp and standard hardware.",
+      "description": "The preset necklace lengths are 41, 46, 51 and 56 cm. The Other lengths menu shows all available lengths for each design. Lengths include the clasp and standard hardware.",
       "buyingGuideTitle": "Sizing & customisation guide",
       "buyingGuide": [
         "Measure a necklace that falls where you want the new piece to sit, or use string to test the desired drop.",
         "Measure the string against a ruler before choosing a length.",
-        "For a length outside the options on the product page, contact Gloamweald before ordering.",
+        "Contact Gloamweald to request a custom length outside the listed options.",
         "Pendants may alter the visual drop even when the chain length is unchanged."
       ],
       "fallbackUrl": "/types/necklaces"

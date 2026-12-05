@@ -71,7 +71,7 @@
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Length buttons in display order. Include the default and price each entry in lengthPrices. Any additional priced length enables the custom dropdown."
+      "description": "Length buttons in display order. Include the default and price each entry in lengthPrices. Any additional priced length enables the Other lengths dropdown."
     },
     "defaultLengthCm": {
       "description": "Default selected length in centimetres. Must be priced and included among the presetLengths when those are specified.",

@@ -1800,18 +1800,18 @@ a.weight-option:focus-visible,
   margin-top: 0.85rem;
 }
 
-.custom-select--length {
+.custom-select--other-lengths {
   position: relative;
 }
 
-.custom-select--length select {
+.custom-select--other-lengths select {
   appearance: none;
   padding-inline: 0.75rem 2rem;
   cursor: pointer;
 }
 
-.custom-select--length::before,
-.custom-select--length::after {
+.custom-select--other-lengths::before,
+.custom-select--other-lengths::after {
   position: absolute;
   inset-inline-end: 0.85rem;
   inset-block-start: 50%;
@@ -1823,11 +1823,11 @@ a.weight-option:focus-visible,
   pointer-events: none;
 }
 
-.custom-select--length::before {
+.custom-select--other-lengths::before {
   transform: translateY(-0.45rem) rotate(225deg);
 }
 
-.custom-select--length::after {
+.custom-select--other-lengths::after {
   transform: translateY(0.05rem) rotate(45deg);
 }
 
@@ -1863,7 +1863,7 @@ a.weight-option:focus-visible,
   text-align: center;
 }
 
-.size-option--custom {
+.size-option--other-lengths {
   inline-size: min-content;
   line-height: 1.25;
 }

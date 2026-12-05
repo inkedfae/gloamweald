@@ -46,14 +46,14 @@ function renderLengthSelector(product) {
   if (!options.length) return "";
 
   const descriptionId = `length-help-${escapeHtml(product.id)}`;
-  const customId = `custom-length-${escapeHtml(product.id)}`;
+  const otherLengthsId = `other-lengths-${escapeHtml(product.id)}`;
   const label = config.label || "Finished length";
   const requiredMark = config.required ? " *" : "";
   const helper = config.helperText || "Measure the finished piece end to end, including the clasp and standard hardware.";
   const presets = config.presetValues
     ? config.presetValues.map((value) => catalog.findLengthOption(product, value)).filter(Boolean)
     : options;
-  const hasCustomLengths = options.length > presets.length;
+  const hasOtherLengths = options.length > presets.length;
   const isDefault = (option) => String(option.value) === String(config.defaultValue);
   const useSelect = !config.presetValues && (config.inputType === "select" || options.length > 8);
   const optionPrice = (option) => Number.isFinite(option.retailPrice)
@@ -88,19 +88,19 @@ function renderLengthSelector(product) {
               `,
             )
             .join("")}
-          ${hasCustomLengths ? `
-            <label class="size-option size-option--custom">
-              <input type="radio" name="length" value="custom" aria-controls="${customId}" aria-describedby="${descriptionId}" />
-              <span>Custom length</span>
+          ${hasOtherLengths ? `
+            <label class="size-option size-option--other-lengths">
+              <input type="radio" name="length" value="other" aria-controls="${otherLengthsId}" aria-describedby="${descriptionId}" />
+              <span>Other lengths</span>
             </label>
           ` : ""}
         </div>
       `;
-  const customDropdown = hasCustomLengths ? `
-    <div id="${customId}" data-custom-length-field hidden>
-      <label class="custom-select custom-select--length">
-        <span class="visually-hidden">Choose a custom length</span>
-        <select name="customLength" aria-describedby="${descriptionId}" disabled>
+  const otherLengthsDropdown = hasOtherLengths ? `
+    <div id="${otherLengthsId}" data-other-lengths-field hidden>
+      <label class="custom-select custom-select--other-lengths">
+        <span class="visually-hidden">Other lengths</span>
+        <select name="otherLength" aria-describedby="${descriptionId}" disabled>
           ${[...options].sort((a, b) => a.value - b.value).map(dropdownOption).join("")}
         </select>
       </label>
@@ -112,12 +112,12 @@ function renderLengthSelector(product) {
       <legend>${escapeHtml(label)}${requiredMark}</legend>
       <p id="${descriptionId}">${escapeHtml(helper)}</p>
       ${control}
-      ${customDropdown}
+      ${otherLengthsDropdown}
       ${Object.keys(product.repeatSizing?.estimatedLengthsByClasp ?? {}).length
         ? '<p class="field-note">The length choices use the included clasp. When an alternative clasp is selected, the updated length will be shown in the price summary.</p>' : ""}
       ${product.sizingNote ? `<p class="field-note">${escapeHtml(product.sizingNote)}</p>` : ""}
       ${config.toleranceNote ? `<p class="field-note">${escapeHtml(config.toleranceNote)}</p>` : ""}
-      <p class="field-note">Need a length outside the available options? <a href="contact.html">Contact Gloamweald</a>.</p>
+      <p class="field-note">Need a custom length outside the listed options? <a href="contact.html">Contact Gloamweald</a>.</p>
       ${measuringGuideHtml(product)}
     </fieldset>
   `;

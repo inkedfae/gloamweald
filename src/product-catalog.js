@@ -94,7 +94,7 @@ function resolveProduct({
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
   let dimensions;
   if (lengthPrices || isWalletChain) {
-    const lengthLabel = lengthPrices ? "Selected finished length" : "Custom finished length";
+    const lengthLabel = length?.enabled ? "Selected finished length" : "Custom finished length";
     const approximation = details.specifications?.approximateDimensions ? "approximately " : "";
     dimensions = finishedWidthMm && finishedThicknessMm
       ? `${lengthLabel} x ${approximation}${formatMeasurement(finishedWidthMm)}mm x ${formatMeasurement(finishedThicknessMm)}mm`
