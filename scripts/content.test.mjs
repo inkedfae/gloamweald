@@ -234,9 +234,9 @@ test("resolved option combinations, shipping roles and interrupted publication a
   assert.notEqual(run("--validate").status, 0);
   await write(product, ordinary);
   await edit("content/settings/shipping.json", (data) => {
-    data.methods["au-express"].thresholdRate = 0;
+    data.freeStandardThreshold = 0;
     return data;
   });
   result = run("--validate");
-  assert.match(result.stderr, /positive express upgrade/);
+  assert.match(result.stderr, /Free shipping applies.*positive order threshold/);
 });

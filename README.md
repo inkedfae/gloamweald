@@ -9,7 +9,7 @@ Gloamweald is a Cloudflare Pages storefront for handmade chainmail, with stories
 | An independent story or its excerpt | [content/stories](content/stories) |
 | Product categories, shared hardware, and option presets | [catalogue.json](content/settings/catalogue.json) and [product-presets.json](content/settings/product-presets.json) |
 | The Weald introduction | [world-introduction.md](content/settings/world-introduction.md) |
-| Shipping rates, free shipping, or express upgrades | [shipping.json](content/settings/shipping.json) |
+| Delivery rates and the free standard shipping threshold | [shipping.json](content/settings/shipping.json) |
 | Navigation, contact email, logo, or footer | [site.json](content/settings/site.json) |
 | Orders, payment setup, or recovery | [Checkout guide](CHECKOUT-GUIDE.md) |
 

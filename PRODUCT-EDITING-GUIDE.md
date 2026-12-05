@@ -111,7 +111,7 @@ Use `displayOrder` for products, collections and stories. Lower numbers appear f
 
 ## Shipping and preview
 
-Change domestic rates, method labels, free-standard threshold and the express rate after that threshold in [shipping.json](content/settings/shipping.json). The cart and server calculate shipping with this data, and the build uses it to write delivery prices on the cart page.
+Edit the standard tracked rate and free shipping threshold in [shipping.json](content/settings/shipping.json). International delivery is quote-only. The cart and checkout use these settings for prices and delivery information.
 
 Run `npm run validate` to check files and references. Then check the affected page in `npm run dev` or the Cloudflare branch preview. For a sale item, select its options and check the price in the cart. For a new collection or story, check its links from The Weald. GitHub runs validation again on the pull request.
 

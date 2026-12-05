@@ -262,13 +262,8 @@ export async function loadContent() {
     if (method.countries.includes("AU") && (method.quoteRequired || !method.requiresAddress || !method.displayLabel)) {
       error(shippingFile, `methods.${id}`, "Australian tracked methods need a price, address, and displayed description.");
     }
-    if (method.thresholdRate !== undefined && ((id === "au-standard" && method.thresholdRate !== 0) ||
-        (id === "au-express" && (method.thresholdRate <= 0 || standard?.thresholdRate !== 0)) ||
-        !["au-standard", "au-express"].includes(id) || shipping.freeStandardThreshold <= 0)) {
-      error(shippingFile, `methods.${id}.thresholdRate`, "Use zero for free standard shipping and a positive express upgrade at a positive threshold.");
-    }
-    if (method.thresholdRate !== undefined && (method.baseAmount == null || method.thresholdRate > method.baseAmount)) {
-      error("content/settings/shipping.json", `methods.${id}.thresholdRate`, "Enter a discounted domestic rate at or below the base amount.");
+    if (method.thresholdRate === 0 && (id !== "au-standard" || shipping.freeStandardThreshold <= 0)) {
+      error(shippingFile, `methods.${id}.thresholdRate`, "Free shipping applies to Australian standard delivery at a positive order threshold.");
     }
   }
 
