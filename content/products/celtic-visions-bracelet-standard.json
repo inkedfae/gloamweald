@@ -5,16 +5,30 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
-  "lengthPrices": {
-    "16": 88,
-    "17": 93,
-    "18": 97,
-    "19": 101,
-    "20": 106,
-    "21": 106,
-    "22": 110
+  "lengthPricing": {
+    "method": "per-repeat",
+    "presetCounts": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "defaultCount": 13,
+    "minCount": 10,
+    "maxCount": 18,
+    "referenceCount": 14,
+    "referenceLengthCm": 19.65,
+    "lengthPerRepeatCm": 1.217,
+    "referenceRetail": 96.9613,
+    "ratePerRepeat": 4.3561,
+    "roundTo": 1,
+    "sameLengthClaspIds": [],
+    "estimatedClaspOffsetsCm": {
+      "toggle": -1.8
+    }
   },
-  "defaultLengthCm": 19,
   "productFamily": "celtic-visions-bracelet",
   "weave": "Celtic Visions",
   "profile": "standard",

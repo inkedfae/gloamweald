@@ -319,14 +319,14 @@ test("request limits run before creating durable orders or calling the provider"
   assert.equal(provider.mock.callCount(), 0);
 });
 
-test("legacy Stripe recovery resumes after an interrupted write without resending recorded emails", async (t) => {
+test("legacy Stripe recovery keeps retired shipping details and resumes without duplicate emails", async (t) => {
   const db = sqlite();
   const session = {
     id: "cs_test_legacy", livemode: false, payment_status: "paid", status: "complete", payment_intent: "pi_legacy",
-    currency: "aud", amount_total: 6095, created: Math.floor(Date.now() / 1000),
+    currency: "aud", amount_total: 6395, created: Math.floor(Date.now() / 1000),
     metadata: {
-      reference: "ORDER-LEGACY-1", customer_email: "buyer@example.test", shipping_id: "au-standard",
-      shipping_amount: "10.95", shipping_label: "Tracked shipping", subtotal: "50",
+      reference: "ORDER-LEGACY-1", customer_email: "buyer@example.test", shipping_id: "au-express",
+      shipping_amount: "13.95", shipping_label: "Express tracked shipping", subtotal: "50",
       gloamweald_order_email_sent: "true", notes_1: "Leave ", notes_2: "in the mailbox",
     },
   };
@@ -334,7 +334,7 @@ test("legacy Stripe recovery resumes after an interrupted write without resendin
     assert.match(String(url), /\/line_items/);
     return Response.json({ data: [
       { description: "Bracelet – 19 cm · Swivel", quantity: 1, amount_total: 5000 },
-      { description: "Tracked shipping", quantity: 1, amount_total: 1095 },
+      { description: "Express tracked shipping", quantity: 1, amount_total: 1395 },
     ], has_more: false });
   });
   const write = db.batch.bind(db);
@@ -346,7 +346,10 @@ test("legacy Stripe recovery resumes after an interrupted write without resendin
   db.batch = write;
   const recovered = await recoverLegacyStripeOrder(db, env, session);
   assert.equal(recovered.state, "paid");
-  assert.equal(JSON.parse(recovered.snapshot).notes, "Leave in the mailbox");
+  const snapshot = JSON.parse(recovered.snapshot);
+  assert.equal(snapshot.shippingId, "au-express");
+  assert.deepEqual(snapshot.shipping, { label: "Express tracked shipping", amount: 13.95, requiresAddress: true });
+  assert.equal(snapshot.notes, "Leave in the mailbox");
   assert.deepEqual(rows(db, "notifications").map(({ recipient, status }) => [recipient, status]), [
     ["merchant", "sent"], ["customer", "pending"],
   ]);

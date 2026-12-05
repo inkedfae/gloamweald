@@ -85,44 +85,36 @@ function productPageAnchor(id) {
 
 function productPageSelections(form) {
   const data = new FormData(form);
+  const length = data.get("length");
   return {
-    length: data.get("length") || "",
+    length: (length === "other" ? data.get("otherLength") : length) || "",
     clasp: data.get("clasp") || "",
     pendant: data.get("pendant") || "",
-    extender: data.get("extender") || "no",
   };
 }
 
 function setFormControlValue(form, name, value) {
-  if (value === undefined || value === null || value === "") return;
+  if (value === undefined || value === null || value === "") return false;
 
   const controls = Array.from(form.querySelectorAll(`[name="${name}"]`));
-  if (!controls.length) return;
+  if (!controls.length) return false;
 
   if (controls.length === 1 && controls[0].tagName === "SELECT") {
     const control = controls[0];
-    if (Array.from(control.options).some((option) => option.value === String(value))) {
-      control.value = String(value);
-    }
-    return;
+    if (!Array.from(control.options).some((option) => option.value === String(value))) return false;
+    control.value = String(value);
+    return true;
   }
 
   const matching = controls.find((control) => control.value === String(value));
   if (matching && "checked" in matching) {
     matching.checked = true;
+    return true;
   } else if (controls.length === 1 && controls[0].type !== "radio") {
     controls[0].value = String(value);
+    return true;
   }
-}
-
-function extenderControlValue(product, value) {
-  if (value === undefined || value === null || value === "") return "";
-  const raw = String(value);
-  if (raw === "yes" || raw === "true" || raw === "1") {
-    const options = catalog.extenderOptionsForProduct(product);
-    return String(options.find((option) => Number(option.value) === 3)?.value || options[0]?.value || "");
-  }
-  return raw;
+  return false;
 }
 
 function applyCartEditParams(form, product) {
@@ -135,19 +127,13 @@ function applyCartEditParams(form, product) {
     : null;
   const savedSelections = editItem?.selections || {};
 
-  setFormControlValue(form, "length", params.get("length") || savedSelections.length?.value);
+  const length = params.get("length") || savedSelections.length?.value;
+  const presetSelected = setFormControlValue(form, "length", length);
+  if (setFormControlValue(form, "otherLength", length) && !presetSelected) {
+    setFormControlValue(form, "length", "other");
+  }
   setFormControlValue(form, "clasp", params.get("clasp") || savedSelections.clasp?.id);
   setFormControlValue(form, "pendant", params.get("pendant") || savedSelections.pendant?.id);
-
-  const savedExtender = savedSelections.extender;
-  const extender =
-    params.get("extender") ||
-    (savedExtender
-      ? savedExtender.selected
-        ? savedExtender.value || savedExtender.lengthCm || "yes"
-        : "no"
-      : "");
-  setFormControlValue(form, "extender", extenderControlValue(product, extender));
 
   if (editItem) {
     form.dataset.editCartKey = editCartKey;
@@ -175,56 +161,21 @@ function updatePendantGallery(product, pendantId) {
   initialiseProductGalleries(gallery);
 }
 
-function updateExtenderSelection(form, product, selections) {
-  const field = form.querySelector("[data-extender-field]");
-  if (!field) return;
-
-  const control = field.querySelector("[data-extender-control]");
-  const note = field.querySelector("[data-extender-note]");
-  const options = catalog.extenderOptionsForProduct(product).filter((option) =>
-    catalog.claspSupportsExtender(product, selections.clasp, option),
-  );
-  const allowedValues = new Set(options.map((option) => String(option.value)));
-  Array.from(control.options).forEach((option) => {
-    option.disabled = option.value !== "no" && !allowedValues.has(option.value);
-  });
-
-  const wasRemoved = selections.extender !== "no" && !allowedValues.has(selections.extender);
-  if (wasRemoved) {
-    control.value = "no";
-    selections.extender = "no";
-  }
-  field.classList.toggle("is-disabled", !options.length);
-  note.textContent = wasRemoved
-    ? "The extender was removed because it is incompatible with the selected clasp."
-    : options.length ? "" : "Extenders are not available with this clasp style.";
-
-  const selected = options.find((option) => String(option.value) === selections.extender);
-  const details = field.querySelector("[data-extender-details]");
-  if (details) {
-    const image = selected?.image || selected?.images?.[0];
-    const src = typeof image === "string" ? image : image?.src;
-    details.hidden = !selected;
-    details.innerHTML = selected ? `
-      ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt || selected.name || "Extender")}" loading="lazy" />` : ""}
-      ${selected.material ? `<p>${escapeHtml(selected.material)}</p>` : ""}
-      ${selected.dimensions ? `<p>${escapeHtml(selected.dimensions)}</p>` : ""}
-      ${selected.description ? `<p>${escapeHtml(selected.description)}</p>` : ""}
-    ` : "";
-  }
-}
-
 function updateProductPurchaseForm(form) {
   const product = productById(form.dataset.productId);
   if (!product) return;
 
+  const otherLengthsField = form.querySelector("[data-other-lengths-field]");
+  if (otherLengthsField) {
+    const active = form.querySelector('[name="length"][value="other"]').checked;
+    otherLengthsField.hidden = !active;
+    otherLengthsField.querySelector("select").disabled = !active;
+  }
   const selections = productPageSelections(form);
   updatePendantGallery(product, selections.pendant);
-  updateExtenderSelection(form, product, selections);
   const addButton = form.querySelector("[data-product-add-button]");
   const error = form.querySelector("[data-product-form-error]");
   const summary = form.querySelector("[data-price-summary]");
-  const wearingLength = form.querySelector("[data-wearing-length]");
 
   if (!summary) return;
 
@@ -237,7 +188,6 @@ function updateProductPurchaseForm(form) {
       <p class="summary-total">Total: ${escapeHtml(productDisplayPrice(product))}</p>
       <p class="field-note">Choose the required options to see the configured price.</p>
     `;
-    if (wearingLength) wearingLength.textContent = "";
     if (error) error.textContent = "";
     return;
   }
@@ -247,18 +197,11 @@ function updateProductPurchaseForm(form) {
     const total = catalog.configuredUnitAmount(product, configuration);
     if (addButton) addButton.disabled = false;
     if (error) error.textContent = "";
-    if (wearingLength) {
-      const finishedLength = configuration.length?.build?.finishedCm ?? configuration.length?.value;
-      const extendedLength = Number(finishedLength) + Number(configuration.extender?.lengthCm);
-      wearingLength.textContent = configuration.extender?.selected && Number.isFinite(extendedLength)
-        ? `Wearing length with the extender is approximately ${Number(finishedLength).toLocaleString("en-AU", { maximumFractionDigits: 1 })}–${extendedLength.toLocaleString("en-AU", { maximumFractionDigits: 1 })} cm, depending on the usable attachment points.`
-        : "";
-    }
     summary.innerHTML = `
         <h3>${heading}</h3>
         <dl>
           <div><dt>${escapeHtml(configuration.length?.retailPrice !== undefined
-            ? `${product.name} · ${configuration.length.label}`
+            ? `${product.name} · ${catalog.selectedLengthLabel(configuration.length)}`
             : product.name)}</dt><dd>${money.format(catalog.configuredBaseAmount(product, configuration))}</dd></div>
           ${
             configuration.length?.priceDelta
@@ -275,17 +218,11 @@ function updateProductPurchaseForm(form) {
               ? `<div><dt>Pendant: ${escapeHtml(configuration.pendant.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.pendant.priceDelta))}</dd></div>`
               : ""
           }
-          ${
-            configuration.extender?.selected
-              ? `<div><dt>${escapeHtml(configuration.extender.label)}</dt><dd>${escapeHtml(addOnPriceLabel(configuration.extender.priceDelta))}</dd></div>`
-              : ""
-          }
           <div class="summary-total"><dt>Total</dt><dd>${money.format(total)}</dd></div>
         </dl>
     `;
   } catch (validationError) {
     if (addButton) addButton.disabled = true;
-    if (wearingLength) wearingLength.textContent = "";
     summary.innerHTML = "";
     if (error) error.textContent = validationError.message;
   }
@@ -442,7 +379,11 @@ export function initialiseProductPage() {
 
   document.addEventListener("change", (event) => {
     const form = event.target.closest("[data-product-form]");
-    if (form) updateProductPurchaseForm(form);
+    if (!form) return;
+    if (event.target.name === "length" && event.target.value !== "other") {
+      setFormControlValue(form, "otherLength", event.target.value);
+    }
+    updateProductPurchaseForm(form);
   });
 
   document.addEventListener("submit", async (event) => {

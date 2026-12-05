@@ -1,4 +1,5 @@
 import * as catalog from "./product-catalog.js";
+import { toCents } from "./money.js";
 import { allowPlaceholderPrice } from "./storefront-links.js";
 
 const { productById } = catalog;
@@ -93,7 +94,7 @@ export function readCart(repair = false) {
         throw new Error("The saved configuration has changed.");
       }
       const previous = item.finalUnitPrice ?? item.price;
-      if (Number.isFinite(previous) && Math.round(previous * 100) !== Math.round(line.finalUnitPrice * 100)) {
+      if (Number.isFinite(previous) && toCents(previous) !== toCents(line.finalUnitPrice)) {
         const original = priceChanges.get(line.key)?.previous ?? previous;
         if (original === line.finalUnitPrice) priceChanges.delete(line.key);
         else priceChanges.set(line.key, { key: line.key, name: line.productName, previous: original, current: line.finalUnitPrice });
@@ -202,13 +203,13 @@ export function cartLineItems() {
       ...item,
       product: item.product || productById(item.productId || item.id),
       price: item.finalUnitPrice || item.price,
-      lineTotal: Math.round((item.finalUnitPrice || item.price) * item.quantity * 100) / 100,
+      lineTotal: (toCents(item.finalUnitPrice || item.price) * item.quantity) / 100,
     }))
     .filter((item) => item.product && item.price !== null);
 }
 
 export function cartSubtotal() {
-  return cartLineItems().reduce((total, item) => total + item.lineTotal, 0);
+  return cartLineItems().reduce((total, item) => total + toCents(item.lineTotal), 0) / 100;
 }
 
 function addUnits(line, count) {

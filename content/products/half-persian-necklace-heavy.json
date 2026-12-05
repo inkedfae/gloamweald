@@ -5,13 +5,27 @@
   "orderable": true,
   "type": "necklaces",
   "preset": "standard-necklace",
-  "lengthPrices": {
-    "41": 97,
-    "46": 105,
-    "51": 112,
-    "56": 120
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      41,
+      46,
+      51,
+      56
+    ],
+    "defaultLengthCm": 51,
+    "minLengthCm": 30,
+    "maxLengthCm": 80,
+    "stepCm": 1,
+    "referenceLengthCm": 51,
+    "referenceRetail": 112.2588,
+    "ratePerCm": 1.5658,
+    "roundTo": 1,
+    "priceOverrides": {
+      "46": 105,
+      "53": 116
+    }
   },
-  "defaultLengthCm": 51,
   "productFamily": "half-persian-necklace",
   "weave": "Half-Persian 4-in-1",
   "profile": "heavy",

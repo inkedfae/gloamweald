@@ -5,13 +5,26 @@
   "orderable": true,
   "type": "wallet-chains",
   "preset": "standard-wallet-chain",
-  "lengthPrices": {
-    "45": 137,
-    "55": 164,
-    "65": 191,
-    "75": 218
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      45,
+      55,
+      65,
+      75
+    ],
+    "defaultLengthCm": 55,
+    "minLengthCm": 40,
+    "maxLengthCm": 80,
+    "stepCm": 1,
+    "referenceLengthCm": 55,
+    "referenceRetail": 163.7643,
+    "ratePerCm": 2.7159,
+    "roundTo": 1,
+    "priceOverrides": {
+      "70": 204
+    }
   },
-  "defaultLengthCm": 55,
   "productFamily": "full-flat-persian-wallet-chain",
   "weave": "Full Flat Persian 5-in-1",
   "profile": "heavy",

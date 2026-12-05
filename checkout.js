@@ -1,5 +1,6 @@
-import { CURRENCY } from "./src/money.js";
+import { CURRENCY, toCents } from "./src/money.js";
 import "./site-shell.js";
+import { selectedLengthLabel } from "./src/product-catalog.js";
 import {
   CHECKOUT_SHIPPING_METHODS,
   checkoutShippingAmount,
@@ -106,13 +107,6 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     if (selections.length?.value) params.set("length", String(selections.length.value));
     if (selections.clasp?.id) params.set("clasp", selections.clasp.id);
     if (selections.pendant?.id) params.set("pendant", selections.pendant.id);
-    if (selections.extender) {
-      const extenderValue = selections.extender.selected
-        ? selections.extender.value || selections.extender.lengthCm || "yes"
-        : "no";
-      params.set("extender", String(extenderValue));
-    }
-
     return `${url.pathname}${url.search}`;
   }
 
@@ -122,7 +116,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
 
     if (selections.length?.label && selections.length.retailPrice === undefined) {
       rows.push({
-        label: `Length: ${selections.length.label}`,
+        label: `Length: ${selectedLengthLabel(selections.length)}`,
         price: priceDeltaLabel(selections.length.priceDelta),
       });
     }
@@ -141,13 +135,6 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       });
     }
 
-    if (selections.extender?.selected) {
-      rows.push({
-        label: `Extender: ${selections.extender.label}`,
-        price: addOnPriceLabel(selections.extender.priceDelta),
-      });
-    }
-
     if (!rows.length) return "";
 
     const basePrice = Number.isFinite(item.basePrice) ? money.format(item.basePrice) : money.format(item.price);
@@ -156,7 +143,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     return `
       <dl class="cart-line-costs" aria-label="Price details for ${escapeHtml(item.productName || item.product.name)}">
         <div><dt>${selections.length?.retailPrice !== undefined
-          ? escapeHtml(`Piece at ${selections.length.label}`)
+          ? escapeHtml(`Piece at ${selectedLengthLabel(selections.length)}`)
           : "Base piece"}</dt><dd>${basePrice}</dd></div>
         ${rows
           .map(
@@ -238,7 +225,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
 
     subtotalNode.textContent = money.format(subtotal);
     shippingNode.textContent = needsQuote ? "Quote required" : money.format(shippingAmount);
-    totalNode.textContent = needsQuote ? "Quote required" : money.format(subtotal + shippingAmount);
+    totalNode.textContent = needsQuote ? "Quote required" : money.format((toCents(subtotal) + toCents(shippingAmount)) / 100);
 
     if (shippingNote) {
       const detail = checkoutShippingDescription(currentShippingId());
@@ -308,7 +295,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     const subtotal = cartSubtotal();
     const shippingId = currentShippingId();
     const shippingAmount = currentShippingAmount(subtotal);
-    const total = shippingAmount === null ? subtotal : subtotal + shippingAmount;
+    const total = shippingAmount === null ? subtotal : (toCents(subtotal) + toCents(shippingAmount)) / 100;
 
     const customer = {
       name: String(formData.get("name") || "").trim(),

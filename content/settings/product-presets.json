@@ -4,78 +4,13 @@
       "material": "Stainless steel",
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished bracelet length",
-      "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": true,
-        "options": [
-          {
-            "value": 3,
-            "label": "3 cm",
-            "priceDelta": 0
-          },
-          {
-            "value": 5,
-            "label": "5 cm",
-            "priceDelta": 1
-          },
-          {
-            "value": 7,
-            "label": "7 cm",
-            "priceDelta": 2
-          }
-        ]
-      },
-      "provisionalLength": {
-        "label": "Finished bracelet length",
-        "ranges": [
-          {
-            "from": 14,
-            "to": 21,
-            "step": 0.5,
-            "priceDelta": 0
-          },
-          {
-            "from": 21.5,
-            "to": 23,
-            "step": 0.5,
-            "priceDelta": 5
-          },
-          {
-            "from": 23.5,
-            "to": 25,
-            "step": 0.5,
-            "priceDelta": 10
-          }
-        ],
-        "toleranceNote": "I will do my best to come as close to the specified length as possible. This may involve extra rings or modified patterns near the clasp, and may not be exact. If I cannot make it exactly the desired length, I will never make it smaller; it may instead finish up to 5 mm over the desired length. Some weaves also flex and shift with tension, so measurements are taken with the bracelet extended to its full length."
-      }
+      "includedClaspId": "carabiner"
     },
     "standard-necklace": {
       "material": "Stainless steel",
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished necklace length",
       "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": true,
-        "options": [
-          {
-            "value": 5,
-            "label": "5 cm",
-            "name": "5 cm stainless steel extender",
-            "material": "Stainless steel",
-            "dimensions": "5 cm",
-            "priceDelta": 0
-          },
-          {
-            "value": 7,
-            "label": "7 cm",
-            "name": "7 cm stainless steel extender",
-            "material": "Stainless steel",
-            "dimensions": "7 cm",
-            "priceDelta": 1
-          }
-        ]
-      },
       "inches": {
         "41": 16,
         "46": 18,
@@ -88,31 +23,10 @@
       "constructionStyle": "Chainmail",
       "lengthLabel": "Finished wallet-chain length",
       "includedClaspId": "carabiner",
-      "extender": {
-        "enabled": false
-      },
       "pairedHardware": true,
-      "hardwareNote": "A carabiner at each end. The finished length includes both attachments.",
-      "provisionalLength": {
-        "label": "Finished wallet-chain length",
-        "helperText": "Choose the complete end-to-end length, including attachment hardware.",
-        "ranges": [
-          {
-            "from": 45,
-            "to": 65,
-            "step": 5,
-            "priceDelta": 0
-          },
-          {
-            "from": 70,
-            "to": 80,
-            "step": 5,
-            "priceDelta": 10
-          }
-        ]
-      }
+      "hardwareNote": "A carabiner at each end. The finished length includes both attachments."
     }
   },
-  "lengthHelp": "Finished length is measured from end-to-end, inclusive of clasp/s.",
+  "lengthHelp": "Each piece is handcrafted to your selected finished length, measured end to end including the clasp and standard hardware.",
   "defaultTolerance": "The finished length may vary slightly depending on the weave and hardware."
 }

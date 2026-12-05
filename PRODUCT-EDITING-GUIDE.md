@@ -5,17 +5,91 @@
 Copy the [fixed-price example](content/examples/fixed-price-product.json) or [sized example](content/examples/sized-product.json) into `content/products/`. Name the file after its ID, and change the ID in the file. Keep that ID once customers have saved the piece or placed an order. The public URL defaults to `/products/<id>`. You can edit a name without changing its URL. If you need a new URL, set `slug` and add the former slug to `legacySlugs`.
 
 - Use `price.amount` for a fixed price. Leave out `lengthPrices` when there is no size selector.
-- Use `lengthPrices` for a different full AUD price at each length. Set `defaultLengthCm` to an available length. Each clasp, extender, or pendant surcharge is added separately.
+- For a sized piece, set its length buttons and retail prices in the same file.
 - Use `images` in gallery order. Each entry needs a path under `assets/images/` and an alt description. On desktop the second photo is also the hover image. Add an original image at its full size. The build prepares shop and collection thumbnails automatically.
 - Set `material`, `description`, `profile`, `specifications`, and other fields in that piece’s file. Set `productFamily` to the same value on different weights of the same design.
 - Use a type from [catalogue.json](content/settings/catalogue.json). A new entry there creates a type page once published products use it. Products of that type can have any supported pricing or hardware configuration.
 - Set `collection` to the collection’s ID and `storyIds` to a list of any relevant story IDs. The site builds the collection page membership and related story links from these fields.
 
-### Hardware and sizing
+### Finished lengths and prices
 
-A product inherits shared options only when its file names a `preset` from [product-presets.json](content/settings/product-presets.json). Review the affected products before changing a shared preset. Choose either preset sizes, explicit `lengthPrices`, or advanced `customisation.length`. An explicit `customisation.extender` replaces the preset extender. Define special hardware in the product, then offer its ID in the corresponding selector. A simple fixed-price piece needs no preset. In each product file, use `includedClaspId` for the included clasp and `alternativeClasps` to list available upgrades. Use the shared clasp IDs in [catalogue.json](content/settings/catalogue.json), or add a product-specific option under `claspOptions` with a name and price adjustment. A clasp upgrade can explicitly allow extenders with `supportsExtender: true`. Use `claspNote` for a short note shown beneath that piece’s clasp choices.
+Sizes include the standard hardware. The **Other lengths** menu offers these ranges. For a custom length outside the listed options, the product page directs shoppers to contact Gloamweald.
 
-Set `customisation.extender` to `{"enabled": false}` to turn extenders off, or provide an `options` list. Each option has a centimetre `value`, a `label`, and an optional `priceDelta`. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece. Examples of extended settings are in existing wallet-chain and necklace records.
+| Product type | Available range | Step |
+| --- | --- | --- |
+| Bracelet | 14–25 cm | 0.5 cm |
+| Necklace | 30–80 cm | 1 cm |
+| Wallet chain | 40–80 cm | 1 cm |
+
+Celtic Visions Standard and Barbed Heavy offer only the whole-repeat lengths that fit within the bracelet range.
+
+#### Manual lengths and prices
+
+Edit the piece’s own JSON file in `content/products/`. The [sized example](content/examples/sized-product.json) shows all four sizing fields.
+
+- `lengthPrices` is the full AUD price for every finished length you sell. Add a key such as `"18.5": 65.50` to sell 18.5 cm at $65.50 AUD. Change the amount to change the price everywhere. Remove the key to stop selling that length, and remove it from the preset list if it appears there.
+- `presetLengths` lists the measurements shown as buttons, in display order. Every number in the list needs a price. As soon as you price a length outside that list, customers get the **Other lengths** dropdown with all priced lengths.
+- `defaultLengthCm` is the button preselected on page load. Choose a length from `presetLengths`.
+- Add an optional `sizingNote` for advice specific to the piece. Lengths include the attached standard hardware.
+
+#### Generate lengths and prices from a rule
+
+Add one `lengthPricing` object in the product file. Remove the top-level `lengthPrices`, `presetLengths`, `defaultLengthCm` and any fixed `price.amount` for that product. The build generates the same price list that the shop and checkout use. Keep a manual list when you need irregular size choices or price each size individually.
+
+**Per centimetre.** This example uses the [Full Flat Persian Wallet Chain](content/products/full-flat-persian-wallet-chain.json). Edit `minLengthCm`, `maxLengthCm` and `stepCm` in the product’s rule to adjust its available range.
+
+```json
+{
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [45, 55, 65, 75],
+    "defaultLengthCm": 55,
+    "minLengthCm": 40,
+    "maxLengthCm": 80,
+    "stepCm": 1,
+    "referenceLengthCm": 55,
+    "referenceRetail": 163.7643,
+    "ratePerCm": 2.7159,
+    "roundTo": 1,
+    "priceOverrides": { "70": 204 }
+  }
+}
+```
+
+**Per repeat.** Use this when a weave needs complete units. Measure a finished sample **with the included hardware**. Enter its length as `referenceLengthCm` and the number of units in that sample as `referenceCount`. Measure how much length one complete repeat adds for `lengthPerRepeatCm`. This example has a 12-repeat sample that measures 18.4 cm and gains 0.8 cm per repeat. Customers see finished lengths in centimetres. The repeat count is saved with the order.
+
+```json
+{
+  "lengthPricing": {
+    "method": "per-repeat",
+    "presetCounts": [10, 13, 16],
+    "defaultCount": 13,
+    "minCount": 10,
+    "maxCount": 16,
+    "referenceCount": 12,
+    "referenceLengthCm": 18.4,
+    "lengthPerRepeatCm": 0.8,
+    "referenceRetail": 64.93,
+    "ratePerRepeat": 1.27,
+    "roundTo": 0.50,
+    "priceOverrides": { "14": 68.00 }
+  }
+}
+```
+
+- Both endpoints are available. For centimetres, make sure the step lands exactly on the maximum. For repeats, every whole count in the range is available. Put only available sizes in the preset list and choose one of those as the default. Use up to 250 sizes and up to three decimal places for measurements. Customers see lengths rounded to one decimal place, and the build uses the precise values.
+- `referenceRetail` is the full pre-round price in AUD at the reference size. The reference can sit outside the available range. The build adds or subtracts the AUD rate for the difference in centimetres or repeats, then rounds once to the nearest `roundTo` increment. Ties round up. The default is $0.01. Pre-round amounts and rates accept up to four decimal places.
+- `priceOverrides` is optional. Its keys are centimetres for `per-cm` and whole counts for `per-repeat`. The first example sets the 70 cm price to $204. An override is the final length price before any clasp or pendant adjustments.
+- For repeat sizing, add an alternative clasp ID to the optional `sameLengthClaspIds` list only after confirming it uses the same finished measurements. Other alternative clasps are flagged in validation, on the product page and in the order so you can confirm the measurement separately.
+- For a clasp you’ve only estimated, add `estimatedClaspOffsetsCm` to the repeat rule. For example, `{"toggle": -1.8}` means the toggle is about 1.8 cm shorter at the same repeat count. The price summary, cart and order show the approximate finished length. Pricing still uses the original repeat count and the clasp’s existing surcharge.
+
+### Hardware
+
+Use `includedClaspId` for the included clasp and `alternativeClasps` for upgrades. Use the shared clasp IDs in [catalogue.json](content/settings/catalogue.json), or add a product-specific option with a name and price adjustment. Use `claspNote` for a short note shown beneath the clasp choices. Clasp and pendant price adjustments are added to the length price.
+
+A product inherits shared options only when its file names a `preset` from [product-presets.json](content/settings/product-presets.json). Review the affected products before changing a shared preset. Use `lengthPrices` or `lengthPricing` for sized products. A simple fixed-price piece needs no preset.
+
+Use finished lengths including the selected hardware. Use `pendantId` to offer one default pendant plus “No pendant.” For a larger set, use `customisation.pendant` to specify the included choice and allowed IDs, and `pendantOptions` to define choices unique to the piece.
 
 ## Publish, unpublish, archive, or restore
 
@@ -37,7 +111,7 @@ Use `displayOrder` for products, collections and stories. Lower numbers appear f
 
 ## Shipping and preview
 
-Change domestic rates, method labels, free-standard threshold and the express rate after that threshold in [shipping.json](content/settings/shipping.json). The cart and server calculate shipping with this data, and the build uses it to write delivery prices on the cart page.
+Edit the standard tracked rate and free shipping threshold in [shipping.json](content/settings/shipping.json). International delivery is quote-only. The cart and checkout use these settings for prices and delivery information.
 
 Run `npm run validate` to check files and references. Then check the affected page in `npm run dev` or the Cloudflare branch preview. For a sale item, select its options and check the price in the cart. For a new collection or story, check its links from The Weald. GitHub runs validation again on the pull request.
 

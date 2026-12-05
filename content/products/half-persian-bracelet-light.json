@@ -5,16 +5,26 @@
   "orderable": true,
   "type": "bracelets",
   "preset": "standard-bracelet",
-  "lengthPrices": {
-    "16": 67,
-    "17": 69,
-    "18": 71,
-    "19": 74,
-    "20": 76,
-    "21": 78,
-    "22": 80
+  "lengthPricing": {
+    "method": "per-cm",
+    "presetLengths": [
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "defaultLengthCm": 19,
+    "minLengthCm": 14,
+    "maxLengthCm": 25,
+    "stepCm": 0.5,
+    "referenceLengthCm": 19,
+    "referenceRetail": 73.6603,
+    "ratePerCm": 2.2367,
+    "roundTo": 1
   },
-  "defaultLengthCm": 19,
   "productFamily": "half-persian-bracelet",
   "weave": "Half-Persian 4-in-1",
   "profile": "light",
