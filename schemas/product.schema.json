@@ -46,6 +46,10 @@
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
       "description": "Optional named sizing and hardware defaults in content/settings/product-presets.json."
     },
+    "lengthPricing": {
+      "allOf": [{ "$ref": "length-pricing.schema.json" }],
+      "description": "Generate sizes and full retail prices per centimetre or per complete repeat. Use instead of lengthPrices, presetLengths and defaultLengthCm."
+    },
     "lengthPrices": {
       "type": "object",
       "propertyNames": {

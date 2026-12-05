@@ -1,6 +1,6 @@
 // Use the same option resolution and pricing as checkout. An impossible weave/clasp pair
 // is allowed when each offered option still has a usable configuration.
-export function validateResolvedCatalogue(catalogue) {
+export function validateResolvedCatalogue(catalogue, warn) {
   const issues = [];
   const { GLOAMWEALD_PRODUCTS, customisationForProduct, lengthOptionsForProduct, claspOptionsForProduct,
     pendantOptionsForProduct, extenderOptionsForProduct, claspSupportsExtender, normaliseProductConfiguration,
@@ -13,6 +13,15 @@ export function validateResolvedCatalogue(catalogue) {
     const pendants = pendantOptionsForProduct(product);
     const extenders = extenderOptionsForProduct(product);
     const claspIds = new Set(clasps.map(({ id }) => id));
+
+    for (const id of product.repeatSizing?.sameLengthClaspIds ?? []) {
+      if (!clasps.some((clasp) => clasp.id === id && !clasp.isIncluded)) {
+        issue("lengthPricing.sameLengthClaspIds", 'Choose an offered alternative clasp instead of "' + id + '".');
+      }
+    }
+    for (const clasp of clasps.filter((option) => option.needsLengthMeasurement)) {
+      warn(product.id, "lengthPricing", 'Measure the finished length separately with clasp "' + clasp.id + '".');
+    }
 
     for (const name of ["clasp", "pendant"]) {
       const option = config[name];

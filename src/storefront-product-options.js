@@ -141,6 +141,7 @@ function renderClaspSelector(options, note) {
                 <span class="clasp-option__image">${image}</span>
                 <span class="clasp-option__name">${escapeHtml(option.label || option.name)}</span>
                 ${option.provisional ? '<span class="clasp-option__meta">Provisional option</span>' : ""}
+                ${option.needsLengthMeasurement ? '<span class="clasp-option__meta">Finished length to confirm</span>' : ""}
                 <span class="clasp-option__price">${escapeHtml(option.isIncluded && !option.priceDelta ? "Included" : addOnPriceLabel(option.priceDelta))}</span>
               </label>
             `;

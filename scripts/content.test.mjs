@@ -6,6 +6,23 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 import { buildFixture } from "./build-fixture.mjs";
+import { generateLengthPrices } from "./build/length-pricing.mjs";
+
+test("per-centimetre pricing rounds the full amount once and keeps final price overrides", () => {
+  const rule = { method: "per-cm", minLengthCm: 14, maxLengthCm: 14.3, stepCm: 0.1,
+    presetLengths: [14.3, 14], defaultLengthCm: 14, referenceLengthCm: 14.1,
+    referenceRetail: 20.049, ratePerCm: 0.01, roundTo: 0.10, priceOverrides: { "14.3": 20.07 } };
+  assert.deepEqual(generateLengthPrices(rule), {
+    lengthPrices: { 14: 20, "14.1": 20, "14.2": 20.10, "14.3": 20.07 },
+    presetLengths: [14.3, 14], defaultLengthCm: 14,
+  });
+  assert.throws(() => generateLengthPrices({ ...rule, priceOverrides: { "14": 21, "14.0": 22 } }), /Two overrides/);
+  assert.throws(() => generateLengthPrices({ ...rule, presetLengths: [14.25] }), /not in the generated range/);
+  assert.throws(() => generateLengthPrices({ ...rule, defaultLengthCm: 14.2 }), /preset sizes/);
+  assert.throws(() => generateLengthPrices({ ...rule, maxLengthCm: 14.35 }), /land exactly/);
+  assert.throws(() => generateLengthPrices({ ...rule, minLengthCm: 1, maxLengthCm: 999 }), /250 sizes/);
+  assert.throws(() => generateLengthPrices({ ...rule, referenceRetail: 0 }), /must have a retail price/);
+});
 
 test("ordinary edits publish from content files and invalid changes retain the last successful output", async (t) => {
   const { root, edit, write, run, output, dispose } = await buildFixture();
@@ -93,6 +110,27 @@ test("resolved option combinations, shipping roles and interrupted publication a
   const { root, edit, write, run, output, dispose } = await buildFixture();
   t.after(dispose);
   const product = "content/products/fixture-pricing.json";
+  const repeatFile = "content/products/fixture-repeats.json";
+  const repeat = {
+    id: "fixture-repeats", name: "Fixture repeats", publication: "published", orderable: true, type: "bracelets",
+    lengthPricing: {
+      method: "per-repeat", presetCounts: [10, 13, 16], defaultCount: 13, minCount: 10, maxCount: 16,
+      referenceCount: 12, referenceLengthCm: 18.4, lengthPerRepeatCm: 0.8, referenceRetail: 64.93,
+      ratePerRepeat: 1.27, roundTo: 0.50, priceOverrides: { 14: 68.11 }, sameLengthClaspIds: ["fixture-matched"],
+    },
+    includedClaspId: "fixture-standard",
+    claspOptions: {
+      "fixture-standard": { name: "Standard clasp" },
+      "fixture-alt": { name: "Unmeasured clasp" },
+      "fixture-matched": { name: "Measured clasp" },
+    },
+    alternativeClasps: {
+      "fixture-alt": { priceDelta: 1.25 },
+      "fixture-matched": { priceDelta: 2.50 },
+    },
+    pendantOptions: { medallion: { name: "Medallion", priceDelta: 3.75 } },
+    customisation: { pendant: { enabled: true, includedOptionId: "none", allowedOptionIds: ["none", "medallion"] } },
+  };
   const ordinary = { id: "fixture-pricing", name: "Fixture pricing", publication: "published", orderable: true,
     type: "necklaces", price: { amount: 20 }, includedClaspId: "fixture-standard",
     claspOptions: { "fixture-standard": { name: "Fixture clasp" }, "fixture-alt": { name: "Unusual clasp" } },
@@ -100,6 +138,7 @@ test("resolved option combinations, shipping roles and interrupted publication a
     customisation: { extender: { enabled: true, options: [{ value: 6, label: "6 cm", priceDelta: 0 }] } },
   };
   await write(product, ordinary);
+  await write(repeatFile, repeat);
   await write("content/products/fixture-sized.json", {
     id: "fixture-sized", name: "Fixture sized", publication: "published", orderable: true, type: "bracelets",
     preset: "standard-bracelet", presetLengths: [19, 21],
@@ -108,7 +147,31 @@ test("resolved option combinations, shipping roles and interrupted publication a
   let result = run("--original-images");
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /fixture-pricing.json · images/);
+  assert.match(result.stderr, /fixture-repeats.json · lengthPricing · Measure the finished length separately with clasp "fixture-alt"/);
+  assert.doesNotMatch(result.stderr, /Measure the finished length separately with clasp "fixture-matched"/);
   const catalogue = await import(pathToFileURL(path.join(root, "dist/src/product-catalog.js")));
+  const data = (await import(pathToFileURL(path.join(root, "dist/src/catalogue-data.js")))).default;
+  const repeatData = data.products.find(({ id }) => id === "fixture-repeats");
+  assert.deepEqual(repeatData.lengthPrices, { 16.8: 62.50, 17.6: 63.50, 18.4: 65, 19.2: 66, 20: 68.11, 20.8: 68.50, 21.6: 70 });
+  assert.deepEqual(repeatData.presetLengths, [16.8, 19.2, 21.6]);
+  assert.equal(repeatData.defaultLengthCm, 19.2);
+  assert.equal(Object.hasOwn(repeatData, "lengthPricing"), false);
+  const repeatProduct = catalogue.productById("fixture-repeats");
+  assert.equal(catalogue.productDisplayPrice(repeatProduct), "$62.50–$70 AUD");
+  assert.equal(catalogue.normaliseProductConfiguration(repeatProduct).length.repeatCount, 13);
+  assert.throws(() => catalogue.normaliseProductConfiguration(repeatProduct, { length: 18.8 }), /valid finished length/);
+  const { normaliseOrder } = await import(pathToFileURL(path.join(root, "src/checkout-order.js")));
+  const checkout = normaliseOrder({
+    customer: { name: "Fixture", email: "fixture@example.test", address1: "1 Test Street", city: "Brisbane", state: "QLD", postcode: "4000", country: "AU" },
+    items: [20, { value: 20, retailPrice: 0.01 }].map((length) => ({ productId: repeatData.id, price: 0.01,
+      selections: { length, clasp: "fixture-alt", pendant: "medallion" } })),
+  });
+  assert.equal(checkout.items.length, 1);
+  assert.equal(checkout.items[0].quantity, 2);
+  assert.equal(checkout.items[0].unitAmount, 73.11);
+  assert.deepEqual(checkout.items[0].selections.length, { value: 20, label: "20 cm", repeatCount: 14, retailPrice: 68.11 });
+  assert.equal(checkout.items[0].selections.clasp.needsLengthMeasurement, true);
+  assert.match(checkout.items[0].name, /Finished length to confirm/);
   const sized = catalogue.productById("fixture-sized");
   assert.equal(catalogue.configuredUnitAmount(sized,
     catalogue.normaliseProductConfiguration(sized, { length: 20.5 })), 23.5);
@@ -121,6 +184,21 @@ test("resolved option combinations, shipping roles and interrupted publication a
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /fixture-alt.*invalid price/);
   assert.equal(await output("index.html"), previousOutput);
+
+  await write(product, ordinary);
+  for (const [changes, message] of [
+    [{ lengthPricing: { ...repeat.lengthPricing, minCount: 10.5 } }, /minCount.*integer/],
+    [{ lengthPricing: { ...repeat.lengthPricing, lengthPerRepeatCm: 0.0005 } }, /lengthPerRepeatCm.*0.001/],
+    [{ lengthPricing: { ...repeat.lengthPricing, referenceLengthCm: 0.8 } }, /finished length between 0 and 1000/],
+    [{ lengthPricing: { ...repeat.lengthPricing, sameLengthClaspIds: ["missing"] } }, /Choose an offered alternative clasp/],
+    [{ lengthPrices: { 19: 23 }, defaultLengthCm: 19 }, /Remove lengthPrices when using a pricing rule/],
+  ]) {
+    await write(repeatFile, { ...repeat, ...changes });
+    result = run("--validate");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+  }
+  await write(repeatFile, repeat);
 
   for (const [overrides, message] of [
     [{ preset: "standard-bracelet", useStandardLengths: true, lengthPrices: { "19": 20 }, defaultLengthCm: 19 }, /useStandardLengths/],

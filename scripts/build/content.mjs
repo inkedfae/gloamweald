@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import MarkdownIt from "markdown-it";
 import { parse } from "yaml";
 import { assetUrl } from "../../src/asset-paths.js";
+import { generateLengthPrices } from "./length-pricing.mjs";
 import { PUBLIC_PAGES } from "./public-files.mjs";
 
 const read = (file) => fs.readFile(file, "utf8");
@@ -30,7 +31,7 @@ function renderLore(source) {
 }
 
 const definitions = new Ajv({ allErrors: true, strict: false, multipleOfPrecision: 8 });
-const kinds = ["common", "product", "collection", "story", "catalogue", "presets", "shipping", "site", "world"];
+const kinds = ["common", "length-pricing", "product", "collection", "story", "catalogue", "presets", "shipping", "site", "world"];
 
 export class ContentError extends Error {}
 
@@ -153,6 +154,24 @@ export async function loadContent() {
     if (id !== type.slug) route("content/settings/catalogue.json", `types.${id}`, "/types/" + id);
   }
   for (const entry of products) {
+    if (entry.lengthPricing) {
+      const conflictingField = ["lengthPrices", "presetLengths", "defaultLengthCm"].find((field) => Object.hasOwn(entry, field));
+      if (conflictingField || entry.price?.amount !== undefined) {
+        error(entry.file, "lengthPricing", "Remove " + (conflictingField ?? "price.amount") + " when using a pricing rule.");
+        continue;
+      }
+      if (entry.lengthPricing.method === "per-repeat" && entry.customisation?.length?.construction) {
+        error(entry.file, "customisation.length.construction", "Use the per-repeat rule as the source of finished measurements.");
+        continue;
+      }
+      try {
+        Object.assign(entry, generateLengthPrices(entry.lengthPricing));
+        delete entry.lengthPricing;
+      } catch (cause) {
+        error(entry.file, "lengthPricing", cause.message);
+        continue;
+      }
+    }
     const { file, publication, id, collection, legacySlugs, storyIds, lengthPrices, presetLengths, customisation } = entry;
     if (publication === "archived" && !entry.name) error(file, "name", "Keep the name for archived URLs and saved carts.");
     if (entry.type && !Object.hasOwn(settings.types, entry.type)) error(file, "type", `Unknown type "${entry.type}".`);
@@ -162,7 +181,7 @@ export async function loadContent() {
     }
     const preset = presets.products[entry.preset];
     if (entry.useStandardLengths && (lengthPrices || customisation?.length)) {
-      error(file, "useStandardLengths", "Use preset lengths, lengthPrices, or a custom length configuration.");
+      error(file, "useStandardLengths", "Remove this when using lengthPrices, lengthPricing or customisation.length.");
     }
     if (entry.defaultLengthCm !== undefined && !lengthPrices) {
       error(file, "defaultLengthCm", "Use this with lengthPrices. For custom lengths, use customisation.length.defaultValue.");

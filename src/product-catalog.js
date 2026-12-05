@@ -56,7 +56,7 @@ export const storiesById = new Map(data.stories.map((story) => [story.id, story]
 export const PRODUCT_COMPONENTS = Object.freeze(data.settings.components);
 const { products: presets, lengthHelp, defaultTolerance } = data.settings.presets;
 
-function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, overrides) {
+function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, overrides, repeatSizing) {
   return {
     enabled: true,
     required: true,
@@ -69,8 +69,12 @@ function pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, over
     presetValues,
     options: Object.entries(lengthPrices).map(([key, retailPrice]) => {
       const value = Number(key);
-      const inches = preset.inches?.[value];
-      return { value, label: inches ? `${value} cm / ${inches}″` : `${value} cm`, retailPrice };
+      const inches = repeatSizing ? undefined : preset.inches?.[value];
+      const repeatCount = repeatSizing?.countsByLength[key];
+      return {
+        value, label: inches ? `${value} cm / ${inches}″` : `${value} cm`, retailPrice,
+        ...(repeatCount !== undefined && { repeatCount }),
+      };
     }),
   };
 }
@@ -127,7 +131,7 @@ function resolveProduct({
   const isWalletChain = preset.pairedHardware === true;
   const defaultClasp = includedClaspId || preset.includedClaspId;
   const length = lengthPrices
-    ? pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, details.customisation?.length)
+    ? pricedLengths(preset, lengthPrices, defaultLengthCm, presetValues, details.customisation?.length, details.repeatSizing)
     : details.customisation?.length ?? (details.useStandardLengths ? presetLengths(preset.provisionalLength) : undefined);
   const provisionalLength = Boolean(details.useStandardLengths && !lengthPrices);
   const { finishedWidthMm, finishedThicknessMm } = details.specifications || {};
@@ -369,6 +373,8 @@ export function claspOptionsForProduct(product) {
         label: name,
         priceDelta: normalisePriceDelta(priceDelta),
         isIncluded: option.id === includedId,
+        ...(product.repeatSizing && option.id !== includedId && !product.repeatSizing.sameLengthClaspIds.includes(option.id)
+          && { needsLengthMeasurement: true }),
       };
     });
 }
@@ -522,6 +528,7 @@ export function normaliseProductConfiguration(product, selections = {}) {
       normalised.length = {
         value: option.value,
         label: option.label,
+        ...(option.repeatCount !== undefined && { repeatCount: option.repeatCount }),
         ...(Object.hasOwn(option, "retailPrice")
           ? { retailPrice: option.retailPrice }
           : { priceDelta: normalisePriceDelta(option.priceDelta) }),
@@ -537,6 +544,7 @@ export function normaliseProductConfiguration(product, selections = {}) {
       label: option.label || option.name,
       priceDelta: normalisePriceDelta(option.priceDelta),
       ...(product.type !== "bracelets" && { supportsExtender: option.supportsExtender !== false }),
+      ...(option.needsLengthMeasurement && { needsLengthMeasurement: true }),
     };
   }
 
@@ -601,6 +609,7 @@ export function selectionSummary(configuration = {}) {
   return [
     configuration.length?.label,
     configuration.clasp?.label,
+    configuration.clasp?.needsLengthMeasurement ? "Finished length to confirm" : "",
     configuration.pendant?.label,
     configuration.extender?.selected ? configuration.extender.label : "",
   ]

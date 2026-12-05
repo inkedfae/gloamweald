@@ -37,7 +37,11 @@ export async function createBrowserFixture() {
     await fixture.write("content/products/fixture-chain.json", {
       id: "fixture-chain", name: "Fixture Chain", publication: "published", orderable: true,
       type: "fixture-chains", description: "A synthetic item for browser tests.",
-      presetLengths: [60, 75], lengthPrices: { 55: 18.5, 60: 20, 61: 20.5, 75: 24, 80: 27.5 }, defaultLengthCm: 60,
+      lengthPricing: {
+        method: "per-cm", presetLengths: [60, 75], defaultLengthCm: 60, minLengthCm: 55, maxLengthCm: 80,
+        stepCm: 1, referenceLengthCm: 55, referenceRetail: 18.50, ratePerCm: 0.25,
+        priceOverrides: { 60: 20, 61: 20.50, 75: 24, 80: 27.50 },
+      },
       includedClaspId: "fixture-standard", alternativeClasps: { "fixture-upgrade": { priceDelta: 2, name: "Fixture upgrade" } },
       claspOptions: { "fixture-standard": { name: "Fixture standard" }, "fixture-upgrade": { name: "Fixture upgrade" } },
       images: [{ src: oddImage, alt: "Fixture image" }, { src: alternativeImage, alt: "Fixture hover image" }],
