@@ -91,7 +91,7 @@ function renderLengthSelector(product) {
       `;
   const custom = options.length > presets.length ? `
     <div class="size-options">
-      <label class="size-option size-option--custom">
+      <label class="size-option">
         <input type="radio" name="length" value="custom" aria-controls="${customId}" aria-describedby="${descriptionId}" />
         <span>Custom length</span>
       </label>

@@ -1841,10 +1841,6 @@ a.weight-option:focus-visible,
   font-weight: 700;
 }
 
-.size-option--custom {
-  border-style: dashed;
-}
-
 .size-option:has(input:focus-visible),
 .clasp-option:has(input:focus-visible) {
   outline: 2px solid var(--bone);
