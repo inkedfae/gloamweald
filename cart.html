@@ -107,11 +107,13 @@
               </label>
             </div>
 
-            <label class="field-full">
-              Shipping
-              <select name="shipping" data-shipping-method required></select>
-            </label>
-            <p class="shipping-note" data-shipping-note></p>
+            <div>
+              <label class="field-full">
+                Shipping
+                <select name="shipping" aria-describedby="shipping-note" data-shipping-method required></select>
+              </label>
+              <p id="shipping-note" class="shipping-note" data-shipping-note></p>
+            </div>
 
             <label class="field-full">
               Notes <span>optional</span>
