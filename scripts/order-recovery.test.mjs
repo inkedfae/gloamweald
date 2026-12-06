@@ -518,6 +518,8 @@ test("the signed admin identity, host, audience, expiry and form origin are inde
   assert.equal((await access(await token({ email: "someone-else@example.test" }))).status, 403);
   assert.equal((await access(valid, { method: "POST", headers: { Origin: "https://external.example.test" },
     body: new URLSearchParams({ action: "review-event" }) })).status, 403);
+  assert.equal((await access(valid, { method: "POST", headers: { Origin: "null" },
+    body: new URLSearchParams({ action: "review-event" }) })).status, 403);
   db.sql.prepare("INSERT INTO provider_events (provider, event_id, event_type, provider_id, issue, received) VALUES (?, ?, ?, ?, ?, ?)")
     .run("stripe", "evt_fixture", "fixture.event", "fixture", "Needs review", Date.now());
   const updated = await access(valid, { method: "POST", headers: { Origin: "https://gloamweald.com" },
@@ -538,6 +540,7 @@ test("the signed admin identity, host, audience, expiry and form origin are inde
   assert.equal(rows(db, "discount_codes")[0].active, 0);
   const manager = await access(valid, {}, "gloamweald.com", "?view=discounts");
   assert.equal(manager.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(manager.headers.get("Referrer-Policy"), "same-origin");
   assert.match(await manager.text(), /FIXTURE20 · 22% · Inactive/);
 });
 
