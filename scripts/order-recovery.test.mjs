@@ -4,17 +4,23 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { createHmac, randomUUID } from "node:crypto";
 import { createCheckout } from "../src/order-http.js";
+import { stripeCheckoutSessionForm } from "../src/checkout-shared.js";
+import { normaliseOrder } from "../src/checkout-order.js";
+import { GLOAMWEALD_PRODUCTS, canPurchaseProduct } from "../src/product-catalog.js";
 import { onRequestPost as capture } from "../functions/api/capture-paypal-order.js";
+import { onRequestPost as lookupDiscount } from "../functions/api/discount-code.js";
 import { onRequestPost as stripeWebhook } from "../functions/api/stripe-webhook.js";
 import { onRequestPost as paypalWebhook } from "../functions/api/paypal-webhook.js";
 import { onRequestPost as resendWebhook } from "../functions/api/resend-webhook.js";
 import { onRequest as admin } from "../functions/orders-admin/index.js";
 import { deliverDueNotifications, resendNotification } from "../src/order-notifications.js";
+import { sendSavedOrderNotification } from "../src/customer-order-emails.js";
 import { sweepProviderActivity } from "../src/order-reconciliation.js";
 import { reconcileDueOrders } from "../src/order-providers.js";
 
-const migration = ["0001_orders.sql", "0002_payment_adjustments.sql", "0003_financial_review.sql"].map((name) =>
-  fs.readFileSync(new URL("../migrations/" + name, import.meta.url), "utf8")).join("\n");
+const migrations = new URL("../migrations/", import.meta.url);
+const migration = fs.readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()
+  .map((name) => fs.readFileSync(new URL(name, migrations), "utf8")).join("\n");
 function sqlite(mode = "test") {
   const sql = new DatabaseSync(":memory:");
   sql.exec(migration);
@@ -81,6 +87,127 @@ function stripeEvent(db, object, { id = "evt_paid", timestamp = Math.floor(Date.
 }
 
 const rows = (db, table) => db.sql.prepare("SELECT * FROM " + table).all();
+
+function stripeFormTotal(form) {
+  return [...form].reduce((total, [key, value]) => {
+    const prefix = key.match(/^line_items\[\d+\](?=\[price_data\]\[unit_amount\]$)/)?.[0];
+    return prefix ? total + Number(value) * Number(form.get(`${prefix}[quantity]`)) : total;
+  }, 0);
+}
+
+test("Stripe splits quantity groups when cent rounding requires it and keeps the exact saved total", () => {
+  const order = {
+    ...fixture(),
+    items: [{ name: "Three rings", quantity: 3, unitAmount: 14.98, lineTotal: 44.94 },
+      { name: "Two pins", quantity: 2, unitAmount: 7.49, lineTotal: 14.98 }],
+    subtotal: 59.92, discount: { code: "FIXTURE15", percent: 15, amount: 8.99 }, total: 61.88,
+  };
+  const form = stripeCheckoutSessionForm(order, {});
+  assert.equal(stripeFormTotal(form), 6188);
+  assert.equal(form.get("line_items[0][quantity]"), "2");
+  assert.equal(form.get("line_items[0][price_data][unit_amount]"), "1273");
+  assert.equal(form.get("line_items[1][quantity]"), "1");
+  assert.equal(form.get("line_items[1][price_data][unit_amount]"), "1274");
+});
+
+test("both providers charge the saved discount, while checkout rejects manipulated and stale rates", async (t) => {
+  const db = sqlite();
+  const seed = db.sql.prepare("INSERT INTO discount_codes VALUES (?, ?, ?, 1, 'fixture', 1)");
+  seed.run("FIXTURE15", 15, null);
+  seed.run("EXPIRED15", 15, Date.now() - 1);
+  const request = (data) => context(db, data);
+  assert.deepEqual(await (await lookupDiscount(request({ code: "fixture15" }))).json(), { code: "FIXTURE15", percent: 15 });
+  assert.equal((await lookupDiscount(request({ code: "EXPIRED15" }))).status, 400);
+  assert.equal((await lookupDiscount(context(db, { code: "FIXTURE15" }, undefined, { live: true }))).status, 503);
+
+  const product = GLOAMWEALD_PRODUCTS.find((product) => canPurchaseProduct(product));
+  const items = [{ productId: product.id, quantity: 3 }];
+  const details = { items, customer: fixture().customer, shippingId: "au-standard" };
+  const undiscounted = normaliseOrder(details);
+  const discountCents = Math.round(undiscounted.subtotal * 15);
+  const expectedTotalCents = Math.round(undiscounted.total * 100) - discountCents;
+  const calls = [];
+  const emails = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://api.resend.com/emails") {
+      emails.push(JSON.parse(options.body));
+      return Response.json({ id: "fixture-mail" });
+    }
+    if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "fixture" });
+    if (url.endsWith("/v1/checkout/sessions")) {
+      assert.equal(stripeFormTotal(options.body), expectedTotalCents);
+      calls.push("stripe");
+      return Response.json({ id: "cs_test_discount", livemode: false, url: "https://checkout.stripe.com/fixture" });
+    }
+    if (url.endsWith("/checkout/sessions/cs_test_discount")) {
+      return Response.json({
+        id: "cs_test_discount", livemode: false, status: "complete", amount_total: expectedTotalCents,
+        currency: "aud", payment_status: "paid", payment_intent: "pi_test_discount",
+        client_reference_id: rows(db, "orders").find((row) => row.provider === "stripe").reference,
+      });
+    }
+    if (url.includes("/v2/checkout/orders/PAYPALDISCOUNT")) {
+      const capturing = url.endsWith("/capture");
+      const amount = { currency_code: "AUD", value: (expectedTotalCents / 100).toFixed(2) };
+      return Response.json({
+        id: "PAYPALDISCOUNT", status: capturing ? "COMPLETED" : "APPROVED",
+        purchase_units: [{
+          reference_id: rows(db, "orders").find((row) => row.provider === "paypal").reference,
+          amount,
+          ...(capturing && { payments: { captures: [{ id: "DISCOUNTCAPTURE", status: "COMPLETED", amount }] } }),
+        }],
+      });
+    }
+    assert.match(url, /sandbox\.paypal\.com\/v2\/checkout\/orders$/);
+    const { amount } = JSON.parse(options.body).purchase_units[0];
+    assert.equal(amount.breakdown.item_total.value, undiscounted.subtotal.toFixed(2));
+    assert.equal(amount.breakdown.shipping.value, undiscounted.shipping.amount.toFixed(2));
+    assert.equal(amount.breakdown.discount.value, (discountCents / 100).toFixed(2));
+    assert.equal(amount.value, (expectedTotalCents / 100).toFixed(2));
+    calls.push("paypal");
+    return Response.json({ id: "PAYPALDISCOUNT" });
+  });
+
+  const stripe = createCheckout("stripe");
+  const paypal = createCheckout("paypal");
+  const checkoutKey = randomUUID();
+  const paypalKey = randomUUID();
+  const body = { ...details, checkoutKey, discount: { code: "fixture15", percent: 15, amount: 0 } };
+  assert.equal((await stripe(request({ ...body, discount: { code: "FIXTURE15", percent: 99 } }))).status, 409);
+  assert.equal(rows(db, "orders").length, 0);
+  assert.equal((await stripe(request(body))).status, 200);
+  assert.equal((await paypal(request({ ...body, checkoutKey: paypalKey }))).status, 200);
+  db.sql.prepare("UPDATE discount_codes SET active = 0 WHERE code = 'FIXTURE15'").run();
+  assert.equal((await lookupDiscount(request({ code: "FIXTURE15" }))).status, 400);
+  assert.equal((await stripe(request({ ...body, checkoutKey: randomUUID() }))).status, 400);
+  assert.equal((await stripe(request(body))).status, 200);
+  assert.equal((await stripe(request({ ...body, discount: undefined }))).status, 409);
+  assert.deepEqual(calls, ["stripe", "paypal"]);
+  for (const row of rows(db, "orders")) {
+    const saved = JSON.parse(row.snapshot);
+    assert.deepEqual(saved.discount, { code: "FIXTURE15", percent: 15, amount: discountCents / 100 });
+    assert.equal(saved.total, expectedTotalCents / 100);
+    assert.equal(saved.shipping.amount, undiscounted.shipping.amount);
+  }
+  const saved = rows(db, "orders").find((row) => row.provider === "stripe");
+  const payment = {
+    id: "cs_test_discount", amount_total: expectedTotalCents, currency: "aud", payment_status: "paid",
+    payment_intent: "pi_test_discount", client_reference_id: saved.reference,
+  };
+  assert.equal((await stripeEvent(db, payment)).status, 200);
+  assert.equal((await capture(request({ orderID: "PAYPALDISCOUNT", orderToken: paypalKey }))).status, 200);
+  const env = { ...request().env, CONTACT_EMAIL: "merchant@example.test", RESEND_API_KEY: "fixture" };
+  for (const row of rows(db, "orders")) {
+    assert.equal(row.state, "paid");
+    await sendSavedOrderNotification(env, row, { recipient: "customer", generation: 0 });
+  }
+  assert.equal(emails.length, 2);
+  for (const email of emails) {
+    const discountLine = `Discount (15%): −$${(discountCents / 100).toFixed(2)} AUD`;
+    assert.ok(email.text.includes(discountLine));
+    assert.ok(email.html.includes(discountLine));
+  }
+});
 
 test("checkout refuses to contact providers without durable storage or in the wrong environment", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected provider call"));
@@ -378,8 +505,8 @@ test("the signed admin identity, host, audience, expiry and form origin are inde
     const signature = await crypto.subtle.sign(algorithm.name, keys.privateKey, new TextEncoder().encode(content));
     return content + "." + Buffer.from(signature).toString("base64url");
   };
-  const access = (jwt, options = {}, host = "gloamweald.com") => admin({
-    request: new Request("https://" + host + "/orders-admin", { ...options, headers: {
+  const access = (jwt, options = {}, host = "gloamweald.com", search = "") => admin({
+    request: new Request("https://" + host + "/orders-admin" + search, { ...options, headers: {
       "Cf-Access-Jwt-Assertion": jwt, ...options.headers,
     } }), env,
   });
@@ -397,6 +524,21 @@ test("the signed admin identity, host, audience, expiry and form origin are inde
     body: new URLSearchParams({ action: "review-event", provider: "stripe", "event-id": "evt_fixture" }) });
   assert.equal(updated.status, 303);
   assert.equal(rows(db, "provider_events")[0].reviewed, 1);
+  const submitDiscount = (fields) => access(valid, { method: "POST", headers: { Origin: "https://gloamweald.com" },
+    body: new URLSearchParams(fields) });
+  const create = { action: "save-discount", code: "fixture20", percent: "20", expiry: "2099-12-05" };
+  assert.equal((await submitDiscount({ ...create, percent: "100" })).status, 400);
+  assert.equal((await submitDiscount({ ...create, expiry: "2099-02-30" })).status, 400);
+  assert.equal((await submitDiscount(create)).status, 303);
+  assert.equal((await submitDiscount(create)).status, 409);
+  assert.equal(rows(db, "discount_codes")[0].expires_at, Date.parse("2099-12-06T00:00:00+10:00"));
+  assert.equal((await submitDiscount({ ...create, edit: "1", percent: "22" })).status, 303);
+  assert.equal(rows(db, "discount_codes")[0].percent, 22);
+  assert.equal((await submitDiscount({ action: "set-discount-status", code: create.code, active: "0" })).status, 303);
+  assert.equal(rows(db, "discount_codes")[0].active, 0);
+  const manager = await access(valid, {}, "gloamweald.com", "?view=discounts");
+  assert.equal(manager.headers.get("Cache-Control"), "private, no-store");
+  assert.match(await manager.text(), /FIXTURE20 · 22% · Inactive/);
 });
 
 function seedPaidOrder(db, provider = "stripe") {

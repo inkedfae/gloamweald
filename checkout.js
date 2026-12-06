@@ -1,4 +1,4 @@
-import { CURRENCY, toCents } from "./src/money.js";
+import { CURRENCY, percentageDiscountCents, toCents } from "./src/money.js";
 import "./site-shell.js";
 import { selectedLengthLabel } from "./src/product-catalog.js";
 import {
@@ -37,6 +37,64 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     error: "",
   };
   let checkoutConfigPromise = null;
+  const discountStorageKey = `gloamweald-${allowPlaceholderPrice ? "test-" : ""}discount`;
+  const discountForm = document.querySelector("[data-discount-form]");
+  const discountStatus = document.querySelector("[data-discount-status]");
+  let appliedDiscount = readCartDiscount();
+  let discountPending = false;
+
+  function validDiscount(discount) {
+    return typeof discount?.code === "string" && /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(discount.code)
+      && Number.isInteger(discount.percent) && discount.percent >= 1 && discount.percent <= 99;
+  }
+
+  function readCartDiscount() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(discountStorageKey));
+      return validDiscount(saved) ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveCartDiscount(discount) {
+    appliedDiscount = discount;
+    try {
+      if (discount) sessionStorage.setItem(discountStorageKey, JSON.stringify(discount));
+      else sessionStorage.removeItem(discountStorageKey);
+    } catch {
+      // The current page still holds the applied code.
+    }
+    renderCartPage();
+  }
+
+  function cartAmounts(subtotal, shippingAmount) {
+    const subtotalCents = toCents(subtotal);
+    const discountCents = percentageDiscountCents(subtotalCents, appliedDiscount?.percent ?? 0);
+    return { discountCents, total: (subtotalCents - discountCents + toCents(shippingAmount ?? 0)) / 100 };
+  }
+
+  async function applyCartDiscount(event) {
+    event.preventDefault();
+    if (discountPending) return;
+    const input = discountForm.elements.namedItem("code");
+    const buttons = discountForm.querySelectorAll("button");
+    discountPending = true;
+    buttons.forEach((button) => { button.disabled = true; });
+    discountStatus.textContent = "Checking discount code…";
+    try {
+      const discount = await postCheckoutJson("/api/discount-code", { code: input.value.trim() });
+      if (!validDiscount(discount)) throw new Error("Discount codes are temporarily unavailable.");
+      input.value = discount.code;
+      saveCartDiscount(discount);
+      discountStatus.textContent = `${discount.code} applied · ${discount.percent}% off items.`;
+    } catch (error) {
+      discountStatus.textContent = error.message;
+    } finally {
+      discountPending = false;
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  }
 
   function paypalReady() {
     return Boolean(checkoutConfig.loaded && checkoutConfig.paypalConfigured && checkoutConfig.paypalClientId);
@@ -223,9 +281,19 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       )
       .join("");
 
+    const { discountCents, total } = cartAmounts(subtotal, shippingAmount);
+    const discountRow = document.querySelector("[data-cart-discount]");
+    const discountPanel = document.querySelector("[data-discount-panel]");
+    if (discountRow && discountPanel) {
+      discountPanel.hidden = items.length === 0;
+      discountRow.hidden = !appliedDiscount || items.length === 0;
+      discountRow.querySelector("dt").textContent = appliedDiscount ? `Discount (${appliedDiscount.percent}%)` : "Discount";
+      discountRow.querySelector("dd").textContent = money.format(discountCents ? -discountCents / 100 : 0);
+      discountPanel.querySelector("[data-remove-discount]").hidden = !appliedDiscount;
+    }
     subtotalNode.textContent = money.format(subtotal);
     shippingNode.textContent = needsQuote ? "Quote required" : money.format(shippingAmount);
-    totalNode.textContent = needsQuote ? "Quote required" : money.format((toCents(subtotal) + toCents(shippingAmount)) / 100);
+    totalNode.textContent = needsQuote ? "Quote required" : money.format(total);
 
     if (shippingNote) {
       const detail = checkoutShippingDescription(currentShippingId());
@@ -276,6 +344,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       checkoutLineSummary(details.displayItems),
       "",
       `Subtotal: ${money.format(details.subtotal)}`,
+      ...(details.discount ? [`Discount (${details.discount.code}): ${money.format(-details.discountCents / 100)}`] : []),
       `Shipping: ${details.shippingAmount === null ? "Quote required" : money.format(details.shippingAmount)} (${details.shippingLabel})`,
       `Total: ${details.shippingAmount === null ? "Quote required" : money.format(details.total)}`,
       "",
@@ -295,7 +364,7 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
     const subtotal = cartSubtotal();
     const shippingId = currentShippingId();
     const shippingAmount = currentShippingAmount(subtotal);
-    const total = shippingAmount === null ? subtotal : (toCents(subtotal) + toCents(shippingAmount)) / 100;
+    const { discountCents, total } = cartAmounts(subtotal, shippingAmount);
 
     const customer = {
       name: String(formData.get("name") || "").trim(),
@@ -322,6 +391,8 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
       shippingLabel: CHECKOUT_SHIPPING_METHODS[shippingId].label,
       shippingAmount,
       subtotal,
+      discount: appliedDiscount,
+      discountCents,
       total,
       addressSummary: checkoutAddressSummary(formData),
       notes: String(formData.get("notes") || "").trim(),
@@ -445,11 +516,13 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
 
   async function startCheckout(url, details) {
     if (!usableCartStorage()) throw new Error(CART_STORAGE_WARNING);
+    if (discountPending) throw new Error("Wait for the discount code to finish applying before paying.");
     const payload = {
       items: details.items,
       customer: details.customer,
       shippingId: details.shippingId,
       notes: details.notes,
+      ...(details.discount && { discount: { code: details.discount.code, percent: details.discount.percent } }),
     };
     const getKey = () => withCheckoutLock(checkoutKey);
     let key = await getKey();
@@ -467,9 +540,15 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   }
 
   async function createBackendPayPalOrder(form) {
-    const data = await startCheckout(PAYPAL_CREATE_ORDER_ENDPOINT, currentCheckoutDetails(form));
-    form.dataset.paypalOrderToken = data.orderToken || "";
-    return data.id;
+    const details = currentCheckoutDetails(form);
+    try {
+      const data = await startCheckout(PAYPAL_CREATE_ORDER_ENDPOINT, details);
+      form.dataset.paypalOrderToken = data.orderToken || "";
+      return data.id;
+    } catch (error) {
+      if (details.discount) renderCheckoutResult(details, error.message);
+      throw error;
+    }
   }
 
   function createBackendStripeSession(form) {
@@ -951,6 +1030,16 @@ import { CONTACT_EMAIL, addOnPriceLabel, allowPlaceholderPrice, escapeHtml, mone
   document.querySelector("[data-shipping-method]")?.addEventListener("change", renderCartPage);
   document.querySelector("[data-checkout-form]")?.addEventListener("submit", handleCheckoutSubmit);
   document.querySelector("[data-stripe-checkout-button]")?.addEventListener("click", handleStripeCheckout);
+  discountForm?.addEventListener("submit", applyCartDiscount);
+  if (discountForm && appliedDiscount) {
+    discountForm.elements.namedItem("code").value = appliedDiscount.code;
+  }
+  document.querySelector("[data-remove-discount]")?.addEventListener("click", () => {
+    saveCartDiscount(null);
+    discountForm.reset();
+    discountForm.elements.namedItem("code").focus();
+    discountStatus.textContent = "Discount removed.";
+  });
 
   document.querySelector("[data-dismiss-cart-notice]")?.addEventListener("click", () => {
     dismissCartNotices();

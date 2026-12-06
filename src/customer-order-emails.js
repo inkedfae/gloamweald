@@ -161,6 +161,7 @@ function customerEmailText({
   customerPhone,
   items,
   totalPaid,
+  discountLine = "",
   currency = CURRENCY,
   paymentMethod,
   orderReference,
@@ -182,6 +183,7 @@ function customerEmailText({
     "Your offering has been received, and your payment is confirmed.",
     "",
     `Total received: ${moneyLine(totalPaid, currency)}`,
+    discountLine,
     `Payment method: ${paymentMethod}`,
     `Order reference: ${orderReference}`,
     `Payment reference: ${paymentReference}`,
@@ -226,6 +228,7 @@ function customerEmailHtml({
   customerPhone,
   items,
   totalPaid,
+  discountLine = "",
   currency = CURRENCY,
   paymentMethod,
   orderReference,
@@ -253,6 +256,7 @@ function customerEmailHtml({
 
           <h2 style="margin:24px 0 8px;color:#c9b99f;font-size:18px;">Payment details</h2>
           <p style="margin:0 0 4px;">Total received: ${escapeHtml(moneyLine(totalPaid, currency))}</p>
+          ${discountLine ? `<p style="margin:0 0 4px;">${escapeHtml(discountLine)}</p>` : ""}
           <p style="margin:0 0 4px;">Payment method: ${escapeHtml(paymentMethod)}</p>
           <p style="margin:0 0 4px;">Order reference: ${escapeHtml(orderReference)}</p>
           <p style="margin:0 0 4px;">Payment reference: ${escapeHtml(paymentReference)}</p>
@@ -288,6 +292,10 @@ function customerEmailHtml({
   `;
 }
 
+function discountSummary(amount, percent, currency) {
+  return Number(amount) > 0 ? `Discount (${percent}%): −${moneyLine(amount, currency)}` : "";
+}
+
 function paypalMerchantEmailText(order, captureData = {}) {
   const purchaseUnit = captureData.purchase_units?.[0] || {};
   const capture = purchaseUnit.payments?.captures?.[0] || {};
@@ -306,6 +314,7 @@ function paypalMerchantEmailText(order, captureData = {}) {
     ...order.items.map((item) => `${item.quantity} x ${item.name} - ${moneyLine(item.lineTotal, order.currency)}`),
     "",
     `Subtotal: ${moneyLine(order.subtotal, order.currency)}`,
+    discountSummary(order.discount?.amount, order.discount?.percent, order.currency),
     `Shipping: ${moneyLine(order.shipping.amount, order.currency)} (${order.shipping.label})`,
     `Total: ${moneyLine(order.total, order.currency)}`,
     "",
@@ -335,6 +344,7 @@ function paypalCustomerEmailPayload(env, order, captureData) {
     customerPhone: order.customer.phone,
     items: orderItemRows(order),
     totalPaid: order.total,
+    discountLine: discountSummary(order.discount?.amount, order.discount?.percent, order.currency),
     currency: order.currency || CURRENCY,
     paymentMethod: "PayPal",
     orderReference: order.reference,
@@ -396,6 +406,7 @@ function stripeMerchantEmailText(session) {
     ...stripeItemRows(session).map((item) => `${item.quantity} x ${item.name} - ${moneyLine(item.lineTotal, item.currency)}`),
     "",
     `Subtotal: $${metadata.subtotal || ""} ${currency}`,
+    discountSummary(metadata.discount_amount, metadata.discount_percent, currency),
     `Shipping: $${metadata.shipping_amount || ""} ${currency} (${metadata.shipping_label || ""})`,
     `Total: $${paidAmount || metadata.total || ""} ${currency}`,
     "",
@@ -429,6 +440,7 @@ function stripeCustomerEmailPayload(env, session) {
     customerPhone: customer.phone,
     items: stripeItemRows(session),
     totalPaid: paidAmount,
+    discountLine: discountSummary(metadata.discount_amount, metadata.discount_percent, currency),
     currency,
     paymentMethod: "Card",
     orderReference: metadata.reference || session.client_reference_id || session.id,

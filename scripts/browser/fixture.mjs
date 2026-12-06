@@ -16,6 +16,7 @@ export async function createBrowserFixture() {
       data.types["fixture-chains"] = { slug: "fixture-chains", label: "Fixture chain", title: "Fixture chains" };
       return data;
     });
+    await fixture.edit("content/settings/shipping.json", (data) => ({ ...data, freeStandardThreshold: 150 }));
     await fixture.edit("content/settings/world.json", (data) => ({ ...data, categories: [...new Set([...data.categories, "Fixture"])] }));
     const oddImage = "assets/images/Éarring #1 (proof).jpg";
     const alternativeImage = "assets/images/Weâld & detail.jpg";

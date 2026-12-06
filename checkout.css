@@ -47,3 +47,41 @@
   gap: 0.55rem;
   padding: 0 1rem 1rem;
 }
+
+.cart-discount {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--bone-dim);
+  font: 0.85rem/1.4 var(--sans);
+}
+
+.cart-discount summary {
+  cursor: pointer;
+}
+
+.cart-discount__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.cart-discount__form input {
+  flex: 1 1 9rem;
+  width: 0;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  background: #050605;
+  color: var(--bone);
+  font: inherit;
+}
+
+.cart-discount [role="status"] {
+  margin: 0.45rem 0 0;
+}
+
+.cart-discount [role="status"]:empty {
+  margin: 0;
+}

@@ -87,6 +87,55 @@ test("Other lengths share prices with presets and are restored when editing the 
   assert.equal(await amount.innerText(), "$20.50");
 });
 
+test("a discount applies to items, survives refresh and can be removed without changing shipping", async (t) => {
+  const { page, visit } = await setup(t, { viewport: { width: 390, height: 844 } });
+  await page.route("**/api/discount-code", async (route) => {
+    if (route.request().postDataJSON().code === "fixture15") {
+      await route.fulfill({ json: { code: "FIXTURE15", percent: 15 } });
+    } else {
+      await route.fulfill({ status: 400, json: { error: "That discount code is invalid or has expired." } });
+    }
+  });
+  await visit("/cart.html");
+  await page.evaluate(() => localStorage.setItem("gloamweald-cart", JSON.stringify([
+    { id: "fixture-chain", quantity: 8, selections: { length: 60 } },
+  ])));
+  await page.reload();
+  await page.locator(".cart-line").waitFor();
+  const input = page.getByRole("textbox", { name: "Discount code" });
+  assert.equal(await input.isVisible(), false);
+  await page.getByText("Have a discount code?", { exact: true }).click();
+  await input.fill("invalid");
+  await input.press("Enter");
+  await page.getByText("That discount code is invalid or has expired.", { exact: true }).waitFor();
+  assert.equal(await page.locator("[data-cart-discount]").isVisible(), false);
+  await input.fill("fixture15");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await page.locator("[data-cart-discount]").waitFor();
+  assert.equal(await page.locator("[data-cart-subtotal]").innerText(), "$160.00");
+  assert.equal(await page.locator("[data-cart-discount] dd").innerText(), "-$24.00");
+  assert.equal(await page.locator("[data-cart-shipping]").innerText(), "$0.00");
+  assert.equal(await page.locator("[data-cart-total]").innerText(), "$136.00");
+  await page.reload();
+  await page.locator("[data-cart-discount]").waitFor();
+  await page.route("**/api/create-stripe-session", (route) =>
+    route.fulfill({ status: 409, json: { error: "Fixture checkout stopped." } }));
+  for (const [name, value] of Object.entries({
+    name: "Test Buyer", email: "buyer@example.test", address1: "1 Test Street",
+    city: "Brisbane", state: "QLD", postcode: "4000",
+  })) {
+    await page.locator(`[data-checkout-form] [name="${name}"]`).fill(value);
+  }
+  const checkoutRequest = page.waitForRequest((request) => request.url().endsWith("/api/create-stripe-session"));
+  await page.getByRole("button", { name: "Continue to Stripe" }).click();
+  assert.deepEqual((await checkoutRequest).postDataJSON().discount, { code: "FIXTURE15", percent: 15 });
+  await page.locator("[data-stripe-status]").getByText("Fixture checkout stopped.", { exact: true }).waitFor();
+  await page.getByText("Have a discount code?", { exact: true }).click();
+  await page.locator("[data-remove-discount]").click();
+  await page.locator("[data-cart-discount]").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("[data-cart-total]").innerText(), "$160.00");
+});
+
 test("saved price changes, removed options, and interrupted checkout are apparent", async (t) => {
   const { page, visit } = await setup(t, {}, {
     "/api/checkout-status": { state: "pending", provider: "stripe", canCancel: true, resumeUrl: "https://checkout.stripe.com/c/fixture" },
