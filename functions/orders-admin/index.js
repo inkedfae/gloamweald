@@ -16,7 +16,8 @@ const headers = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "private, no-store",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-  "referrer-policy": "no-referrer",
+  // Same-origin form submissions need their Origin header for the CSRF check.
+  "referrer-policy": "same-origin",
   "x-robots-tag": "noindex, nofollow",
   "x-content-type-options": "nosniff",
 };
