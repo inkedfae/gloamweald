@@ -102,6 +102,7 @@ test("a discount applies to items, survives refresh and can be removed without c
   ])));
   await page.reload();
   await page.locator(".cart-line").waitFor();
+  assert.equal(await page.locator("[data-discount-panel] + [data-paypal-checkout]").count(), 1);
   const input = page.getByRole("textbox", { name: "Discount code" });
   assert.equal(await input.isVisible(), false);
   await page.getByText("Have a discount code?", { exact: true }).click();
@@ -126,6 +127,8 @@ test("a discount applies to items, survives refresh and can be removed without c
   })) {
     await page.locator(`[data-checkout-form] [name="${name}"]`).fill(value);
   }
+  await page.getByRole("button", { name: "Prepare enquiry email" }).click();
+  await page.getByRole("heading", { name: "Enquiry email ready" }).waitFor();
   const checkoutRequest = page.waitForRequest((request) => request.url().endsWith("/api/create-stripe-session"));
   await page.getByRole("button", { name: "Continue to Stripe" }).click();
   assert.deepEqual((await checkoutRequest).postDataJSON().discount, { code: "FIXTURE15", percent: 15 });
